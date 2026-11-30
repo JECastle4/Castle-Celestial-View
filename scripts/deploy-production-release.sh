@@ -43,6 +43,7 @@ BACKUP_DIR=""
 ROLLBACK_DIR=""
 ROLLBACK_ARMED=false
 FIRST_INSTALL=false
+VENV_RESTORED=false
 
 # ─── Colours ──────────────────────────────────────────────────────────────────
 RED='\033[0;31m'
@@ -186,6 +187,7 @@ rollback() {
       mv "$ROLLBACK_DIR/failed-venv" "$API_VENV_DIR" || true
       return 1
     fi
+    VENV_RESTORED=true
     info "Previous API virtual environment restored"
   fi
 
@@ -226,8 +228,17 @@ cleanup() {
     rollback || rollback_failed=true
   fi
   if [[ "$rollback_failed" == "true" ]]; then
-    err "ROLLBACK FAILED. Recovery snapshot kept at: $ROLLBACK_DIR"
-    err "Restore manually from it (venv/ -> $API_VENV_DIR, fe/ -> $FE_INSTALL_DIR), then start $SERVICE_API"
+    err "ROLLBACK FAILED. Recovery data kept at: $ROLLBACK_DIR"
+    if [[ "$VENV_RESTORED" == "true" ]]; then
+      err "The previous venv is already back in place at $API_VENV_DIR (do NOT restore over it)."
+      err "The failed environment was kept at $ROLLBACK_DIR/failed-venv; do not copy that back."
+    else
+      err "Restore manually: $ROLLBACK_DIR/venv -> $API_VENV_DIR (the venv has NOT been restored)"
+    fi
+    if [[ -d "$ROLLBACK_DIR/fe" ]]; then
+      err "Frontend snapshot still available: $ROLLBACK_DIR/fe -> $FE_INSTALL_DIR"
+    fi
+    err "Then start $SERVICE_API and verify it"
   elif [[ -n "$ROLLBACK_DIR" && -d "$ROLLBACK_DIR" ]]; then
     rm -rf "$ROLLBACK_DIR"
   fi
