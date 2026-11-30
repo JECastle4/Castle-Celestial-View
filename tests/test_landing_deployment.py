@@ -126,6 +126,8 @@ def test_regional_documents(landing_server, locale, route):
     ("/en-gb/bodies/mars/", "/en-GB/bodies/mars"),
     ("/en-US/bodies/mars.html", "/en-US/bodies/mars"),
     ("/EN-us/BODIES/venus", "/en-US/bodies/venus"),
+    ("/en-GB/bodies/Mars", "/en-GB/bodies/mars"),
+    ("/en-US/bodies/NEPTUNE/", "/en-US/bodies/neptune"),
     ("/en-GB/bodies/pluto/", "/en-GB/bodies/pluto"),
 ])
 def test_canonical_redirects_preserve_queries(landing_server, path, target):
@@ -203,14 +205,18 @@ def test_missing_discovery_assets_never_return_spa_html(landing_server):
     assert b"static-landing" not in body
     assert_security_headers(headers)
 
-@pytest.mark.parametrize("locale", ["en-GB", "en-US"])
-@pytest.mark.parametrize("path", ["/en-GB/bodies", "/en-US/bodies/earth", "/en-GB/bodies/Mars"])
-def test_body_urls_never_loop_or_return_403(landing_server, path):
+@pytest.mark.parametrize("path, expected", [
+    ("/en-GB/bodies", 200),
+    ("/en-US/bodies/earth", 200),
+    ("/en-GB/bodies/Mars", 301),
+    ("/en-GB/bodies/Pluto", 404),
+])
+def test_body_urls_never_loop_or_return_403(landing_server, path, expected):
     request, _ = landing_server
     status, _, _ = request(path)
-    assert status in (200, 404)
+    assert status == expected
 
-
+@pytest.mark.parametrize("locale", ["en-GB", "en-US"])
 def test_unknown_body_returns_404_with_index_link(landing_server, locale):
     request, _ = landing_server
     status, _, body = request(f"/{locale}/bodies/pluto")

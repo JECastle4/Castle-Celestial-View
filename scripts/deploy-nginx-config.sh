@@ -15,6 +15,9 @@ NGINX_SITE_FILE="${NGINX_SITE_FILE:-/etc/nginx/sites-available/castle-celestial}
 NGINX_SITE_LINK="${NGINX_SITE_LINK:-/etc/nginx/sites-enabled/castle-celestial}"
 NGINX_BACKUP_DIR="${NGINX_BACKUP_DIR:-/var/backups/castle-celestial-nginx}"
 SITE_HOST="${SITE_HOST:-castlecelestialview.net}"
+# Server-specific paths baked into the repository config; override to match this server.
+FE_INSTALL_DIR="${FE_INSTALL_DIR:-/home/deployuser/dist}"
+SSL_LIVE_DIR="${SSL_LIVE_DIR:-/etc/letsencrypt/live/castlecelestialview.net}"
 # Set false when this script runs before the new frontend is installed.
 SMOKE_TEST_ENABLED=true
 
@@ -33,7 +36,9 @@ Usage: sudo $0 <ref> [--dry-run] [--no-verify]
   --dry-run    Download and validate the config's presence only; change nothing
   --no-verify  Skip the post-reload HTTP smoke tests
 
-Environment overrides: NGINX_SITE_FILE, NGINX_SITE_LINK, NGINX_BACKUP_DIR, SITE_HOST
+Environment overrides: NGINX_SITE_FILE, NGINX_SITE_LINK, NGINX_BACKUP_DIR, SITE_HOST,
+FE_INSTALL_DIR (frontend root) and SSL_LIVE_DIR (certificate directory); these are
+substituted into the downloaded config so customised servers keep their settings.
 EOF
 }
 
@@ -74,6 +79,16 @@ if ! grep -q "server_name" "$WORK_FILE"; then
   exit 1
 fi
 info "Downloaded config for $REF"
+
+# Render server-specific paths. Only the exact repository defaults are replaced.
+sed -i \
+  -e "s#root /home/deployuser/dist;#root $FE_INSTALL_DIR;#" \
+  -e "s#/etc/letsencrypt/live/castlecelestialview.net/#$SSL_LIVE_DIR/#g" \
+  "$WORK_FILE"
+if ! grep -q "root $FE_INSTALL_DIR;" "$WORK_FILE"; then
+  err "Could not apply FE_INSTALL_DIR to the downloaded config"
+  exit 1
+fi
 
 if [[ "$DRY_RUN" == "true" ]]; then
   if [[ -f "$NGINX_SITE_FILE" ]] && diff -q "$NGINX_SITE_FILE" "$WORK_FILE" >/dev/null; then
@@ -122,7 +137,11 @@ if ! nginx -t; then
 fi
 info "nginx -t passed"
 
-systemctl reload nginx
+if ! systemctl reload nginx; then
+  err "nginx reload failed"
+  restore_backup
+  exit 1
+fi
 info "nginx reloaded"
 
 smoke_status() {
