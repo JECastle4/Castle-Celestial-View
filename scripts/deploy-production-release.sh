@@ -292,6 +292,10 @@ check_prerequisites() {
   if [[ ! -d "$API_VENV_DIR" ]]; then
     err "API venv directory does not exist: $API_VENV_DIR"
     missing=1
+  elif [[ -L "$API_VENV_DIR" || -L "$FE_INSTALL_DIR" ]]; then
+    err "API_VENV_DIR and FE_INSTALL_DIR must be real directories, not symlinks (rollback snapshots and swaps them)"
+    err "Point them at the physical paths: $(readlink -f "$API_VENV_DIR") / $(readlink -f "$FE_INSTALL_DIR")"
+    missing=1
   else
     info "API venv found: $API_VENV_DIR"
   fi
