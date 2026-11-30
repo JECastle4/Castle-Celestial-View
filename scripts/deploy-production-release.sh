@@ -43,7 +43,6 @@ BACKUP_DIR=""
 ROLLBACK_DIR=""
 ROLLBACK_ARMED=false
 FIRST_INSTALL=false
-API_SITE_DIR=""
 
 # ─── Colours ──────────────────────────────────────────────────────────────────
 RED='\033[0;31m'
@@ -179,20 +178,15 @@ rollback() {
     return 1
   fi
 
-  local entry
-  if [[ -n "$API_SITE_DIR" && -d "$ROLLBACK_DIR/api" ]]; then
-    rm -rf "$API_SITE_DIR/api" "$API_SITE_DIR"/astronomy_tools-*.dist-info \
-      "$API_SITE_DIR"/castle_celestial_view-*.dist-info || return 1
-    if [[ "$FIRST_INSTALL" == "true" ]]; then
-      info "First install: removed the partially installed API"
-    else
-      for entry in "$ROLLBACK_DIR"/api/*; do
-        [[ -e "$entry" ]] || continue
-        cp -a "$entry" "$API_SITE_DIR/" || return 1
-      done
-      [[ -d "$API_SITE_DIR/api" ]] || { err "Rollback: restored API package missing"; return 1; }
-      info "Previous API files restored"
+  # Restore the whole venv (packages, dist-info and entry-point scripts) by
+  # swapping directories on the same filesystem; undo the swap if it fails.
+  if [[ -d "$ROLLBACK_DIR/venv" ]]; then
+    mv "$API_VENV_DIR" "$ROLLBACK_DIR/failed-venv" || return 1
+    if ! mv "$ROLLBACK_DIR/venv" "$API_VENV_DIR"; then
+      mv "$ROLLBACK_DIR/failed-venv" "$API_VENV_DIR" || true
+      return 1
     fi
+    info "Previous API virtual environment restored"
   fi
 
   if [[ -d "$ROLLBACK_DIR/fe" ]]; then
@@ -229,7 +223,7 @@ cleanup() {
   fi
   if [[ "$rollback_failed" == "true" ]]; then
     err "ROLLBACK FAILED. Recovery snapshot kept at: $ROLLBACK_DIR"
-    err "Restore manually from it (api/ -> $API_SITE_DIR, fe/ -> $FE_INSTALL_DIR), then start $SERVICE_API"
+    err "Restore manually from it (venv/ -> $API_VENV_DIR, fe/ -> $FE_INSTALL_DIR), then start $SERVICE_API"
   elif [[ -n "$ROLLBACK_DIR" && -d "$ROLLBACK_DIR" ]]; then
     rm -rf "$ROLLBACK_DIR"
   fi
@@ -496,67 +490,53 @@ install_api() {
     exit 1
   fi
 
+  # The distribution was renamed (astronomy_tools -> castle_celestial_view) and
+  # both ship the same api package. Remove the other name first so none of its
+  # files linger and mix with the new release. Safe because the whole venv is
+  # snapshotted and restored on failure.
+  local other_dist=""
+  case "$WHL_FILENAME" in
+    castle_celestial_view-*) other_dist="astronomy-tools" ;;
+    astronomy_tools-*) other_dist="castle-celestial-view" ;;
+  esac
+  if [[ -n "$other_dist" ]]; then
+    run_command "Removing renamed distribution $other_dist (if installed)" \
+      "$pip_cmd" uninstall -y "$other_dist"
+  fi
+
   run_command "Installing/upgrading $WHL_FILENAME" \
     "$pip_cmd" install --upgrade --force-reinstall \
     "$WORK_DIR/$WHL_FILENAME"
 
-  remove_stale_distribution_metadata
-
   debug "API installation completed (or would be in dry-run)"
 }
 
-# Copy the installed api package, its distribution metadata and the frontend so
-# rollback() can restore them. Independent of --skip-backup because it guards
-# the live site. On a first install (no api package yet) rollback removes what
-# was installed instead of restoring. Failures here abort before any change.
+# Snapshot the whole API venv (so dependency and entry-point changes are
+# recoverable) and the frontend, for rollback(). Independent of --skip-backup
+# because it guards the live site. Failures here abort before any change.
 snapshot_for_rollback() {
   [[ "$DRY_RUN" == "true" ]] && return 0
 
   step "Snapshotting current installation for rollback"
 
-  local site_dir entry
-  site_dir=$("$API_VENV_DIR/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
-  ROLLBACK_DIR=$(mktemp -d)
-  mkdir "$ROLLBACK_DIR/api"
+  ROLLBACK_DIR=$(mktemp -d "$(dirname "$API_VENV_DIR")/.deploy-rollback.XXXXXX")
 
-  for entry in "$site_dir/api" "$site_dir"/astronomy_tools-*.dist-info \
-    "$site_dir"/castle_celestial_view-*.dist-info; do
-    if [[ -e "$entry" ]]; then
-      cp -a "$entry" "$ROLLBACK_DIR/api/"
-    fi
-  done
-  if [[ ! -d "$ROLLBACK_DIR/api/api" ]]; then
-    FIRST_INSTALL=true
-    warn "No installed api package in $site_dir; treating this as a first install"
+  local need_kb avail_kb
+  need_kb=$(du -sk "$API_VENV_DIR" "$FE_INSTALL_DIR" | awk '{s+=$1} END {print s}')
+  avail_kb=$(df -Pk "$ROLLBACK_DIR" | awk 'NR==2 {print $4}')
+  if (( avail_kb < need_kb * 2 )); then
+    err "Not enough free space for a rollback snapshot (need ~$((need_kb * 2)) KB, have $avail_kb KB in $ROLLBACK_DIR)"
+    exit 1
   fi
+
+  if ! (cd / && "$API_VENV_DIR/bin/python" -c 'import api') 2>/dev/null; then
+    FIRST_INSTALL=true
+    warn "No installed api package in $API_VENV_DIR; treating this as a first install"
+  fi
+  cp -a "$API_VENV_DIR" "$ROLLBACK_DIR/venv"
   cp -a "$FE_INSTALL_DIR" "$ROLLBACK_DIR/fe"
 
-  API_SITE_DIR="$site_dir"
   info "Snapshot stored at $ROLLBACK_DIR"
-}
-
-# The distribution was renamed (astronomy_tools -> castle_celestial_view). Both
-# ship the same api package, so after a successful install drop only the other
-# name's dist-info. Files are never deleted, so a failed install can't remove a
-# working API, and this works for upgrades and for rollbacks to old releases.
-remove_stale_distribution_metadata() {
-  local stale=""
-  case "$WHL_FILENAME" in
-    castle_celestial_view-*) stale="astronomy_tools" ;;
-    astronomy_tools-*) stale="castle_celestial_view" ;;
-    *) return 0 ;;
-  esac
-
-  [[ "$DRY_RUN" == "true" ]] && return 0
-
-  local site_dir dist_info
-  site_dir=$("$API_VENV_DIR/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
-  for dist_info in "$site_dir/${stale}"-*.dist-info; do
-    if [[ -d "$dist_info" ]]; then
-      info "Removing stale distribution metadata: $(basename "$dist_info")"
-      rm -rf "$dist_info"
-    fi
-  done
 }
 
 # ─── Install frontend ──────────────────────────────────────────────────────────
