@@ -14,6 +14,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ### Added
 - Google Search Console ownership verification file served at
   `/googlefcc1289a3c92f432.html` (follow-up to #216).
+- Bing Webmaster Tools ownership verification file served at
+  `/BingSiteAuth.xml`.
 
 ## [1.2.0] - 2026-11-27
 
