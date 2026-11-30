@@ -42,6 +42,7 @@ WHL_FILENAME=""
 BACKUP_DIR=""
 ROLLBACK_DIR=""
 ROLLBACK_ARMED=false
+FIRST_INSTALL=false
 API_SITE_DIR=""
 
 # ─── Colours ──────────────────────────────────────────────────────────────────
@@ -182,18 +183,27 @@ rollback() {
   if [[ -n "$API_SITE_DIR" && -d "$ROLLBACK_DIR/api" ]]; then
     rm -rf "$API_SITE_DIR/api" "$API_SITE_DIR"/astronomy_tools-*.dist-info \
       "$API_SITE_DIR"/castle_celestial_view-*.dist-info || return 1
-    for entry in "$ROLLBACK_DIR"/api/*; do
-      [[ -e "$entry" ]] || continue
-      cp -a "$entry" "$API_SITE_DIR/" || return 1
-    done
-    [[ -d "$API_SITE_DIR/api" ]] || { err "Rollback: restored API package missing"; return 1; }
-    info "Previous API files restored"
+    if [[ "$FIRST_INSTALL" == "true" ]]; then
+      info "First install: removed the partially installed API"
+    else
+      for entry in "$ROLLBACK_DIR"/api/*; do
+        [[ -e "$entry" ]] || continue
+        cp -a "$entry" "$API_SITE_DIR/" || return 1
+      done
+      [[ -d "$API_SITE_DIR/api" ]] || { err "Rollback: restored API package missing"; return 1; }
+      info "Previous API files restored"
+    fi
   fi
 
   if [[ -d "$ROLLBACK_DIR/fe" ]]; then
     rm -rf "$FE_INSTALL_DIR" || return 1
     cp -a "$ROLLBACK_DIR/fe" "$FE_INSTALL_DIR" || return 1
     info "Previous frontend restored"
+  fi
+
+  if [[ "$FIRST_INSTALL" == "true" ]]; then
+    warn "Rollback complete; there was no previous API, so $SERVICE_API stays stopped"
+    return 0
   fi
 
   systemctl start "$SERVICE_API" || return 1
@@ -497,7 +507,8 @@ install_api() {
 
 # Copy the installed api package, its distribution metadata and the frontend so
 # rollback() can restore them. Independent of --skip-backup because it guards
-# the live site. Any failure here aborts the deploy before anything is changed.
+# the live site. On a first install (no api package yet) rollback removes what
+# was installed instead of restoring. Failures here abort before any change.
 snapshot_for_rollback() {
   [[ "$DRY_RUN" == "true" ]] && return 0
 
@@ -515,8 +526,8 @@ snapshot_for_rollback() {
     fi
   done
   if [[ ! -d "$ROLLBACK_DIR/api/api" ]]; then
-    err "Installed api package not found in $site_dir; cannot snapshot for rollback"
-    exit 1
+    FIRST_INSTALL=true
+    warn "No installed api package in $site_dir; treating this as a first install"
   fi
   cp -a "$FE_INSTALL_DIR" "$ROLLBACK_DIR/fe"
 
