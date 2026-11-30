@@ -9,7 +9,7 @@ import { i18n } from '@/i18n';
 
 expect.extend(toHaveNoViolations);
 
-const currentRoute = vi.hoisted(() => ({ params: { slug: 'sun' } as Record<string, string>, query: {} }));
+const currentRoute = vi.hoisted(() => ({ params: { slug: 'sun' } as Record<string, string>, query: {} as Record<string, string> }));
 vi.mock('vue-router', async () => {
   const actual = await vi.importActual<typeof import('vue-router')>('vue-router');
   return { ...actual, useRoute: () => currentRoute };
@@ -47,6 +47,23 @@ describe('body information pages', () => {
     jupiter.unmount();
   });
 
+  it('shows the fiction note on Earth only when answer=42', async () => {
+    currentRoute.query = {};
+    let wrapper = await mountBody('earth');
+    expect(wrapper.text()).not.toContain('Mostly harmless');
+    wrapper.unmount();
+
+    currentRoute.query = { answer: '42' };
+    wrapper = await mountBody('earth');
+    expect(wrapper.text()).toContain('Mostly harmless');
+    expect(wrapper.find('a[href*="hitchhikers"]').exists()).toBe(true);
+    wrapper.unmount();
+
+    wrapper = await mountBody('mars');
+    expect(wrapper.text()).not.toContain('Mostly harmless');
+    wrapper.unmount();
+    currentRoute.query = {};
+  });
   it('shows a not-found state with a link to the index for unknown slugs', async () => {
     const wrapper = await mountBody('pluto');
     expect(wrapper.findAll('h1')).toHaveLength(1);

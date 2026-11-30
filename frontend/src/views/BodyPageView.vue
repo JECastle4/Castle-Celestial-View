@@ -72,6 +72,16 @@
           </article>
         </section>
 
+        <section v-if="showEgg" aria-labelledby="egg-heading">
+          <h2 id="egg-heading">{{ t('bodyInfo.page.eggHeading') }}</h2>
+          <article class="item">
+            <h3>{{ t('bodyInfo.page.eggTitle') }} <span class="badge unknown">{{ t('bodyInfo.page.eggBadge') }}</span></h3>
+            <p>{{ t('bodyInfo.page.eggText') }}</p>
+            <p class="note">
+              <a :href="HHGTTG_URL" target="_blank" rel="noopener noreferrer">{{ t('bodyInfo.page.eggLink') }}</a>
+            </p>
+          </article>
+        </section>
         <section v-if="info.notableMoons.length" aria-labelledby="moons-heading">
           <h2 id="moons-heading">{{ t('bodyInfo.page.notableMoons') }}</h2>
           <p class="note">{{ t('bodyInfo.ringsNotMoons') }}</p>
@@ -137,6 +147,8 @@ const route = useRoute();
 
 const info = computed(() => getBodyInfo(String(route.params.slug)));
 const image = computed(() => images.images.find(item => item.id === info.value?.imageId));
+const HHGTTG_URL = 'https://hitchhikers.fandom.com/wiki/Earth';
+const showEgg = computed(() => info.value?.slug === 'earth' && route.query.answer === '42');
 const bodyName = computed(() => (info.value ? t(`astronomy.bodyNames.${info.value.slug}`) : ''));
 const intlLocale = computed(() => normalizeLocaleForIntl(locale.value));
 
