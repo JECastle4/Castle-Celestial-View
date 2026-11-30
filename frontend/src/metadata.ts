@@ -77,7 +77,19 @@ export function getPageMetadata(page: Page, locale: ProductionLocale) {
 
 export function updatePageMetadata(page: Page, locale: string) {
   const productionLocale = PRODUCTION_LOCALES.find(language => language === locale)
-  const metadata = getPageMetadata(page, productionLocale ?? 'en-GB')
+  applyMetadata(getPageMetadata(page, productionLocale ?? 'en-GB'), Boolean(productionLocale))
+}
+
+export interface ApplicableMetadata {
+  title: string
+  description: string
+  language: string
+  canonical: string
+  socialTags: { attribute: string; key: string; content: string }[]
+  alternates: { language: string; href: string }[]
+}
+
+export function applyMetadata(metadata: ApplicableMetadata, isProduction: boolean, noindex = false) {
   document.title = metadata.title
   document.documentElement.lang = metadata.language
 
@@ -89,13 +101,20 @@ export function updatePageMetadata(page: Page, locale: string) {
   }
   description.content = metadata.description
 
-  document.head.querySelectorAll('link[rel="canonical"], link[rel="alternate"][hreflang]')
+  document.head.querySelectorAll('link[rel="canonical"], link[rel="alternate"][hreflang], meta[name="robots"]')
     .forEach(element => element.remove())
   document.head.querySelectorAll('meta[property^="og:"], meta[name^="twitter:"]')
     .forEach(element => element.remove())
 
+  if (noindex) {
+    const robots = document.createElement('meta')
+    robots.name = 'robots'
+    robots.content = 'noindex'
+    document.head.append(robots)
+  }
+
   // The development pseudo-locale must not advertise production URLs.
-  if (!productionLocale) return
+  if (!isProduction) return
 
   const canonical = document.createElement('link')
   canonical.rel = 'canonical'

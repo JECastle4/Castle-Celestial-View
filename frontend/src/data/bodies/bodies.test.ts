@@ -8,7 +8,7 @@ import enUS from '../../locales/en-US.json';
 import xxReverse from '../../../dev-locales/xx-reverse.json';
 
 const bodiesDir = resolve(__dirname, '../../../public/bodies');
-const manifest = JSON.parse(readFileSync(resolve(bodiesDir, 'manifest.json'), 'utf8')) as {
+const manifest = JSON.parse(readFileSync(resolve(__dirname, 'images.json'), 'utf8')) as {
   images: Record<string, string | number>[];
 };
 

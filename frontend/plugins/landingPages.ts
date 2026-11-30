@@ -2,7 +2,8 @@ import type { Plugin } from 'vite'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { getPagePath, PAGES, PRODUCTION_LOCALES } from '../src/metadata'
-import { renderLandingPage } from '../src/landing'
+import { BODY_PAGE_SLUGS, getBodyPagePath } from '../src/bodyPages'
+import { renderBodyLandingPage, renderLandingPage } from '../src/landing'
 import { renderRobots, renderSitemap } from '../src/discovery'
 
 export function landingPages(): Plugin {
@@ -27,7 +28,15 @@ export function landingPages(): Plugin {
             })
           }
         }
-        // The root stays usable without JavaScript until the server redirects it.
+        for (const locale of PRODUCTION_LOCALES) {
+          for (const slug of BODY_PAGE_SLUGS) {
+            this.emitFile({
+              type: 'asset',
+              fileName: `${getBodyPagePath(slug, locale).slice(1)}.html`,
+              source: renderBodyLandingPage(template, slug, locale),
+            })
+          }
+        } // The root stays usable without JavaScript until the server redirects it.
         index.source = renderLandingPage(template, 'home', 'en-GB')
         this.emitFile({ type: 'asset', fileName: 'robots.txt', source: renderRobots() })
         this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: renderSitemap() })
@@ -53,6 +62,12 @@ export function landingPages(): Plugin {
               if (url.pathname === route) {
                 request.url = `${route}${page === 'home' ? 'index' : ''}.html${url.search}`
               }
+            }
+          }
+          for (const locale of PRODUCTION_LOCALES) {
+            for (const slug of BODY_PAGE_SLUGS) {
+              const route = getBodyPagePath(slug, locale)
+              if (url.pathname === route) request.url = `${route}.html${url.search}`
             }
           }
         }

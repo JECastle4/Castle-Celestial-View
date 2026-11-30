@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { setCurrentLocale } from './i18n'
 import { PRODUCTION_LOCALES, updatePageMetadata } from './metadata'
+import { updateBodyPageMetadata } from './bodyPages'
 
 // Include xx-reverse in dev mode so router accepts /xx-reverse/ URLs
 // The string is tree-shaken from production builds
@@ -43,6 +44,17 @@ const routes: RouteRecordRaw[] = [
     name: 'events',
     component: () => import('./views/EventsView.vue'),
   },
+  // Body information pages under locale prefix
+  {
+    path: `/:locale(${localePattern})/bodies`,
+    name: 'bodies',
+    component: () => import('./views/BodiesIndexView.vue'),
+  },
+  {
+    path: `/:locale(${localePattern})/bodies/:slug`,
+    name: 'body',
+    component: () => import('./views/BodyPageView.vue'),
+  },
   // Catch-all: redirect unknown paths to English
   {
     path: '/:pathMatch(.*)*',
@@ -74,8 +86,11 @@ router.beforeEach((to) => {
 })
 
 router.afterEach((to, _from, failure) => {
-  if (!failure && (to.name === 'home' || to.name === 'events' || to.name === 'about')) {
+  if (failure) return
+  if (to.name === 'home' || to.name === 'events' || to.name === 'about') {
     updatePageMetadata(to.name, String(to.params.locale))
+  } else if (to.name === 'bodies' || to.name === 'body') {
+    updateBodyPageMetadata(to.name === 'body' ? String(to.params.slug) : null, String(to.params.locale))
   }
 })
 

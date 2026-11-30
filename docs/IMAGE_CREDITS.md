@@ -2,7 +2,7 @@
 
 Body images in `frontend/public/bodies/` are NASA media, stored locally (not hotlinked). NASA media is generally not subject to copyright in the US, but NASA must be credited and the images must not imply NASA endorsement. See the [NASA media usage guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).
 
-The machine-readable record is `frontend/public/bodies/manifest.json` (title, creator, co-credits, source URL, licence, image date, retrieval date, notes). All images were retrieved on 2026-11-30.
+The machine-readable record is `frontend/src/data/bodies/images.json` (title, creator, co-credits, source URL, licence, image date, retrieval date, notes). All images were retrieved on 2026-11-30.
 
 | Body | Image | Credit | Source |
 |---|---|---|---|

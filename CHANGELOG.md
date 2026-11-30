@@ -16,7 +16,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
   `/googlefcc1289a3c92f432.html` (follow-up to #216).
 - Bing Webmaster Tools ownership verification file served at
   `/BingSiteAuth.xml`.
-- Data for the planned body information pages (#204): sourced, dated and status-labelled facts for the Sun, Moon and eight planets (`frontend/src/data/bodies/`), prose under `bodyInfo` in en-GB, en-US and xx-reverse, and ten locally stored NASA images with a per-image manifest (`frontend/public/bodies/manifest.json`, `docs/IMAGE_CREDITS.md`). No UI yet.
+- Body information pages (#204): an "About {body}" link in the side panel opens `/{locale}/bodies/{slug}` with sourced, dated and status-labelled facts, defining features, notable moons, disputes and image credits for the Sun, Moon and eight planets, plus an index at `/{locale}/bodies`. Data lives in `frontend/src/data/bodies/`, prose under `bodyInfo` in en-GB, en-US and xx-reverse, and ten locally stored NASA images are credited in `frontend/src/data/bodies/images.json` and `docs/IMAGE_CREDITS.md`.
 
 ## [1.2.0] - 2026-11-27
 

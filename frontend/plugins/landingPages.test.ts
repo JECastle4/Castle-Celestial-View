@@ -21,10 +21,13 @@ describe('landing build integration', () => {
         build: { write: true },
       })
       if (Array.isArray(output) || !('output' in output)) throw new Error('Expected one build output')
-      expect(output.output.map(asset => asset.fileName).sort()).toEqual([
+      const files = output.output.map(asset => asset.fileName).sort()
+      expect(files).toEqual(expect.arrayContaining([
         'en-GB/about.html', 'en-GB/events.html', 'en-GB/index.html',
         'en-US/about.html', 'en-US/events.html', 'en-US/index.html', 'index.html', 'robots.txt', 'sitemap.xml',
-      ])
+        'en-GB/bodies.html', 'en-US/bodies/jupiter.html', 'en-GB/bodies/neptune.html',
+      ]))
+      expect(files.filter(file => file.includes('/bodies/'))).toHaveLength(20)
       const server = await preview({
         configFile: false, root, plugins: [landingPages()], logLevel: 'silent',
         preview: { host: '127.0.0.1', port: 0 },
@@ -32,7 +35,7 @@ describe('landing build integration', () => {
       try {
         const { port } = server.httpServer.address() as AddressInfo
         for (const locale of ['en-GB', 'en-US']) {
-          for (const route of ['/', '/events', '/about']) {
+          for (const route of ['/', '/events', '/about', '/bodies', '/bodies/venus']) {
             const response = await fetch(`http://127.0.0.1:${port}/${locale}${route}?source=search`)
             expect(response.status).toBe(200)
             expect(response.headers.get('content-type')).toContain('text/html')
