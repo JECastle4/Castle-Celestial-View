@@ -1,5 +1,5 @@
 <template>
-  <div class="body-page">
+  <main class="body-page">
     <div class="body-card">
       <nav class="crumbs">
         <RouterLink :to="`/${locale}/`">← {{ t('bodyInfo.page.backToView') }}</RouterLink>
@@ -13,7 +13,7 @@
         </li>
       </ul>
     </div>
-  </div>
+  </main>
 </template>
 
 <script setup lang="ts">

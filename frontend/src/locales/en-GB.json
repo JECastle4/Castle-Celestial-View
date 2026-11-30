@@ -493,10 +493,6 @@
 						"title": "Why is it tilted?",
 						"text": "A collision with an Earth-sized object long ago has been suggested. This is a hypothesis, and the cause is not established."
 					},
-					"greatDarkSpot": {
-						"title": "A dark spot seen in 1986",
-						"text": "Voyager 2 saw a Great Dark Spot and a small dark spot during its 1986 flyby. More recent observations show dynamic, changing clouds."
-					},
 					"rings": {
 						"title": "Faint rings",
 						"text": "Uranus is surrounded by faint rings."
@@ -611,6 +607,7 @@
 			"retrograde": "retrograde",
 			"derived": "Calculated from a published radius",
 			"alsoReported": "Other published figure: {value}",
+			"measurement": "Measurement: {value}",
 			"eggHeading": "Fiction corner",
 			"eggTitle": "Mostly harmless",
 			"eggText": "The revised entry for Earth in The Hitchhiker's Guide to the Galaxy. Not a measurement; included for fun.",

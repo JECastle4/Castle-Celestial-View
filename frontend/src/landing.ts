@@ -1,6 +1,6 @@
 import { getLandingContent, getPageMetadata } from './metadata'
 import type { Page, ProductionLocale } from './metadata'
-import { getBodyLandingContent, getBodyPageMetadata } from './bodyPages'
+import { getBodyLandingContent, getBodyNotFoundContent, getBodyPageMetadata } from './bodyPages'
 
 export function escapeHtml(value: string) {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -10,7 +10,8 @@ export function escapeHtml(value: string) {
 interface LandingMetadata {
   title: string
   description: string
-  canonical: string
+  canonical: string | null
+  noindex?: boolean
   socialTags: { attribute: string; key: string; content: string }[]
   alternates: { language: string; href: string }[]
 }
@@ -31,7 +32,8 @@ function buildDocument(template: string, locale: ProductionLocale, metadata: Lan
   const head = [
     `<title>${escapeHtml(metadata.title)}</title>`,
     `<meta name="description" content="${escapeHtml(metadata.description)}">`,
-    `<link rel="canonical" href="${escapeHtml(metadata.canonical)}">`,
+    ...(metadata.canonical ? [`<link rel="canonical" href="${escapeHtml(metadata.canonical)}">`] : []),
+    ...(metadata.noindex ? ['<meta name="robots" content="noindex">'] : []),
     ...metadata.socialTags.map(tag =>
       `<meta ${tag.attribute}="${tag.key}" content="${escapeHtml(tag.content)}">`),
     ...metadata.alternates.map(alternate =>
@@ -87,6 +89,32 @@ export function renderBodyLandingPage(template: string, slug: string | null, loc
     navigation: home.navigation.map(link => ({ ...link, current: false })),
     heading: content.heading,
     introduction: content.introduction,
+    extraHtml: list,
+    interactiveNotice: home.interactiveNotice,
+    startupError: home.startupError,
+    languages: content.languages,
+  })
+}
+
+export function renderBodyNotFoundPage(template: string, locale: ProductionLocale) {
+  const home = getLandingContent('home', locale)
+  const content = getBodyLandingContent(null, locale)
+  const page = getBodyNotFoundContent(locale)
+  const list = `<ul><li><a href="${page.indexHref}">${escapeHtml(page.indexLabel)}</a></li>${content.bodies.map(body =>
+    `<li><a href="${body.href}">${escapeHtml(body.label)}</a></li>`).join('')}</ul>`
+  return buildDocument(template, locale, {
+    title: page.title,
+    description: page.text,
+    canonical: null,
+    noindex: true,
+    socialTags: [],
+    alternates: [],
+  }, {
+    projectTitle: home.projectTitle,
+    navigationLabel: home.navigationLabel,
+    navigation: home.navigation.map(link => ({ ...link, current: false })),
+    heading: page.heading,
+    introduction: page.text,
     extraHtml: list,
     interactiveNotice: home.interactiveNotice,
     startupError: home.startupError,

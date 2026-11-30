@@ -490,10 +490,6 @@
             "title": "?detlit ti si yhW",
             "text": ".dehsilbatse ton si esuac eht dna ,sisehtopyh a si sihT .detseggus neeb sah oga gnol tcejbo dezis-htraE na htiw noisilloc A"
           },
-          "greatDarkSpot": {
-            "title": "6891 ni nees tops krad A",
-            "text": ".sduolc gnignahc ,cimanyd wohs snoitavresbo tnecer eroM .ybylf 6891 sti gnirud tops krad llams a dna topS kraD taerG a was 2 regayoV"
-          },
           "rings": {
             "title": "sgnir tniaF",
             "text": ".sgnir tniaf yb dednuorrus si sunarU"
@@ -608,6 +604,7 @@
       "retrograde": "edargorter",
       "derived": "suidar dehsilbup a morf detaluclaC",
       "alsoReported": "{value} :erugif dehsilbup rehtO",
+      "measurement": "{value} :tnemerusaeM",
       "eggHeading": "renroc noitciF",
       "eggTitle": "sselmrah yltsoM",
       "eggText": ".nuf rof dedulcni ;tnemerusaem a toN .yxalaG eht ot ediuG s'reklihhctiH ehT ni htraE rof yrtne desiver ehT",

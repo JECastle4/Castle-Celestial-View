@@ -47,6 +47,16 @@ describe('body information pages', () => {
     jupiter.unmount();
   });
 
+  it('renders feature measurements and the American spelling in the image caption', async () => {
+    const moon = await mountBody('moon');
+    expect(moon.text()).toContain('3.8 cm per year');
+    moon.unmount();
+    i18n.global.locale.value = 'en-US';
+    const wrapper = mount(BodyPageView, { attachTo: document.body });
+    await flushPromises();
+    expect(wrapper.find('figcaption').text()).toMatch(/License: NASA/);
+    wrapper.unmount();
+  });
   it('shows the fiction note on Earth only when answer=42', async () => {
     currentRoute.query = {};
     let wrapper = await mountBody('earth');

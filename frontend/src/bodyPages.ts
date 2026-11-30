@@ -63,6 +63,17 @@ export function getBodyPageMetadata(slug: string | null, locale: ProductionLocal
   }
 }
 
+export function getBodyNotFoundContent(locale: ProductionLocale) {
+  const copy = messages[locale]
+  return {
+    title: copy.bodyInfo.page.notFoundTitle,
+    heading: copy.bodyInfo.page.notFoundHeading,
+    text: copy.bodyInfo.page.notFoundText,
+    indexLabel: copy.bodyInfo.page.allBodies,
+    indexHref: getBodyPagePath(null, locale),
+  }
+}
+
 export function getBodyLandingContent(slug: string | null, locale: ProductionLocale) {
   const copy = messages[locale]
   const metadata = getBodyPageMetadata(slug, locale)

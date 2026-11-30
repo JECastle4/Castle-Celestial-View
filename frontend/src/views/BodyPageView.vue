@@ -1,5 +1,5 @@
 <template>
-  <div class="body-page">
+  <main class="body-page">
     <div class="body-card">
       <template v-if="info">
         <nav class="crumbs" :aria-label="t('bodyInfo.page.allBodies')">
@@ -62,6 +62,7 @@
           <article v-for="item in info.features" :key="item.id" class="item">
             <h3>{{ t(item.titleKey) }} <span :class="['badge', item.status]">{{ t(`bodyInfo.status.${item.status}`) }}</span></h3>
             <p>{{ t(item.textKey) }}</p>
+            <p v-if="item.value != null && item.unit" class="note">{{ t('bodyInfo.page.measurement', { value: formatMeasurement(item.value, item.unit) }) }}</p>
             <p v-if="item.dispute" class="dispute">
               <strong>{{ t('bodyInfo.page.disputed') }}</strong> {{ t(item.dispute.noteKey) }}
               {{ t('bodyInfo.disputeLabel.furtherReading') }}:
@@ -130,7 +131,7 @@
         <RouterLink :to="`/${locale}/bodies`">{{ t('bodyInfo.page.allBodies') }}</RouterLink>
       </template>
     </div>
-  </div>
+  </main>
 </template>
 
 <script setup lang="ts">
@@ -159,12 +160,16 @@ const sourceOf = (id: string): Source => SOURCES_BY_ID.get(id) as Source;
 
 const FIELDS = ['diameter', 'rotationPeriod', 'solarDay', 'orbitalPeriod', 'axialTilt', 'satellites', 'composition', 'discovery'] as const;
 
+function formatMeasurement(value: number, unitKey: string) {
+  const number = formatNumber(Math.abs(value));
+  const unit = t(`bodyInfo.units.${unitKey}`);
+  if (!unit) return number;
+  return ['deg', 'C', '%'].includes(unitKey) ? `${number}${unit}` : `${number} ${unit}`;
+}
+
 function formatNumeric(fact: NumericFact) {
   if (fact.value === null) return t('bodyInfo.page.unknownValue');
-  const number = formatNumber(Math.abs(fact.value));
-  const unit = t(`bodyInfo.units.${fact.unit}`);
-  if (!unit) return number;
-  return ['deg', 'C', '%'].includes(fact.unit) ? `${number}${unit}` : `${number} ${unit}`;
+  return formatMeasurement(fact.value, fact.unit);
 }
 
 function formatText(fact: Extract<Fact, { kind: 'text' }>, field: string) {

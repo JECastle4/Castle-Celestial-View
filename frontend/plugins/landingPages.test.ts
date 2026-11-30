@@ -26,6 +26,7 @@ describe('landing build integration', () => {
         'en-GB/about.html', 'en-GB/events.html', 'en-GB/index.html',
         'en-US/about.html', 'en-US/events.html', 'en-US/index.html', 'index.html', 'robots.txt', 'sitemap.xml',
         'en-GB/bodies.html', 'en-US/bodies/jupiter.html', 'en-GB/bodies/neptune.html',
+        'bodies-not-found-en-GB.html', 'bodies-not-found-en-US.html',
       ]))
       expect(files.filter(file => file.includes('/bodies/'))).toHaveLength(20)
       const server = await preview({
@@ -44,6 +45,14 @@ describe('landing build integration', () => {
             expect(html).toContain(`href="https://castlecelestialview.net/${locale}${route}"`)
             expect(html).toContain('class="static-landing"')
           }
+        }
+        for (const locale of ['en-GB', 'en-US']) {
+          const unknown = await fetch(`http://127.0.0.1:${port}/${locale}/bodies/pluto`)
+          expect(unknown.status).toBe(404)
+          const html = await unknown.text()
+          expect(html).toContain('name="robots" content="noindex"')
+          expect(html).toContain(`href="/${locale}/bodies"`)
+          expect(html).not.toContain('rel="canonical"')
         }
         const rootResponse = await fetch(`http://127.0.0.1:${port}/`)
         expect(await rootResponse.text()).toContain('href="https://castlecelestialview.net/en-GB/"')

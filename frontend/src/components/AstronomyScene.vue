@@ -439,7 +439,7 @@ const framesPerDay = ref(48);
 
 // Celestial body carousel state
 const requestedBody = String(route?.query?.body ?? '');
-const selectedBodyId = ref(CELESTIAL_BODIES.some(body => body.id === requestedBody) ? requestedBody : 'sun');
+const selectedBodyId = ref(CELESTIAL_BODIES.some(body => body.id === requestedBody && body.enabled) ? requestedBody : 'sun');
 
 // Canvas reference
 const canvasRef = ref<HTMLCanvasElement | null>(null);

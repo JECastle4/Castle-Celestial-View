@@ -1,9 +1,9 @@
 import type { Plugin } from 'vite'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { getPagePath, PAGES, PRODUCTION_LOCALES } from '../src/metadata'
 import { BODY_PAGE_SLUGS, getBodyPagePath } from '../src/bodyPages'
-import { renderBodyLandingPage, renderLandingPage } from '../src/landing'
+import { renderBodyLandingPage, renderBodyNotFoundPage, renderLandingPage } from '../src/landing'
 import { renderRobots, renderSitemap } from '../src/discovery'
 
 export function landingPages(): Plugin {
@@ -36,22 +36,28 @@ export function landingPages(): Plugin {
               source: renderBodyLandingPage(template, slug, locale),
             })
           }
-        } // The root stays usable without JavaScript until the server redirects it.
+          this.emitFile({
+            type: 'asset',
+            fileName: `bodies-not-found-${locale}.html`,
+            source: renderBodyNotFoundPage(template, locale),
+          })
+        }
+        // The root stays usable without JavaScript until the server redirects it.
         index.source = renderLandingPage(template, 'home', 'en-GB')
         this.emitFile({ type: 'asset', fileName: 'robots.txt', source: renderRobots() })
         this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: renderSitemap() })
       },
     },
     configurePreviewServer(server) {
-      server.middlewares.use((request, _response, next) => {
+      server.middlewares.use((request, response, next) => {
         if (request.url) {
           const url = new URL(request.url, 'http://localhost')
           if (url.pathname.startsWith('/social/') || ['/robots.txt', '/sitemap.xml'].includes(url.pathname)) {
             const allowed = /^\/social\/[a-z0-9-]+\.png$/.test(url.pathname)
               || ['/robots.txt', '/sitemap.xml'].includes(url.pathname)
             if (!allowed || !existsSync(resolve(server.config.root, server.config.build.outDir, `.${url.pathname}`))) {
-              _response.statusCode = 404
-              _response.end('Not found')
+              response.statusCode = 404
+              response.end('Not found')
               return
             }
             return next()
@@ -63,6 +69,14 @@ export function landingPages(): Plugin {
                 request.url = `${route}${page === 'home' ? 'index' : ''}.html${url.search}`
               }
             }
+          }
+          const unknownBody = /^\/(en-GB|en-US)\/bodies\/([^/]+)$/.exec(url.pathname)
+          if (unknownBody && !BODY_PAGE_SLUGS.includes(unknownBody[2])) {
+            const file = resolve(server.config.root, server.config.build.outDir, `bodies-not-found-${unknownBody[1]}.html`)
+            response.statusCode = 404
+            response.setHeader('Content-Type', 'text/html; charset=utf-8')
+            response.end(readFileSync(file))
+            return
           }
           for (const locale of PRODUCTION_LOCALES) {
             for (const slug of BODY_PAGE_SLUGS) {

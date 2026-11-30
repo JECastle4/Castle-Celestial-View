@@ -373,7 +373,6 @@ export const BODIES: BodyInfo[] = [
     features: [
       feature('uranus', 'tilt', 'established', ['nasa-uranus', 'nssdca-planets'], { value: 97.77, unit: 'deg' }),
       feature('uranus', 'tiltOrigin', 'unknown', ['nasa-uranus']),
-      feature('uranus', 'greatDarkSpot', 'established', ['nasa-uranus']),
       feature('uranus', 'rings', 'well-supported', ['nasa-uranus'], { value: 13, unit: 'count' }),
       feature('uranus', 'prediscovery', 'unknown', [], { value: null })
     ],

@@ -38,7 +38,8 @@ test.describe('body pages with JavaScript', () => {
   });
 
   test('unknown body shows a not-found state', async ({ page }) => {
-    await page.goto('/en-GB/bodies/pluto');
+    const response = await page.goto('/en-GB/bodies/pluto');
+    expect(response?.status()).toBe(404);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   });
 });
