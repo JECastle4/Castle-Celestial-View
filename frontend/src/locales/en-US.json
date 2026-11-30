@@ -283,5 +283,276 @@
 			"centralPhaseEnds": "Central Phase Ends",
 			"eclipseEnds": "Eclipse Ends"
 		}
+	},
+	"bodyInfo": {
+		"status": {
+			"established": "Established",
+			"well-supported": "Well supported",
+			"contested": "Contested",
+			"unknown": "Unknown"
+		},
+		"antiquity": "Known since antiquity. No individual discoverer is recorded.",
+		"satellitesNote": "Satellite counts differ between NASA sources. The headline figure is the IAU-recognized count published by NASA/JPL; the NSSDCA planetary fact sheet figure is listed for comparison. Counts change as new moons are confirmed.",
+		"ringsNotMoons": "Ring particles are not counted as moons.",
+		"qualifier": {
+			"oneBar": "Measured at the 1 bar pressure level.",
+			"sunLatitude": "The adopted value at a mid-latitude reference point; the Sun rotates at different rates at different latitudes.",
+			"sunDiameter": "Twice the volumetric mean radius.",
+			"moonOrbit": "The Moon's orbital period around Earth.",
+			"moonTilt": "Measured relative to the Moon's orbit around Earth.",
+			"mercuryTilt": "The NSSDCA fact sheet value is about two arcminutes. NASA's Mercury page rounds this to about 2 degrees, which appears to be a unit mismatch; the fact sheet value is shown here.",
+			"solarDay": "The time from one sunrise to the next, as opposed to one turn relative to the stars."
+		},
+		"bodies": {
+			"sun": {
+				"composition": "A ball of hot, electrically charged gas (plasma), made mostly of hydrogen and helium.",
+				"imageAlt": "The full disc of the Sun in extreme ultraviolet light, showing bright active regions against a darker surface.",
+				"features": {
+					"spectralType": {
+						"title": "Spectral type G2 V",
+						"text": "The Sun is classified as a G2 V star."
+					},
+					"differentialRotation": {
+						"title": "Differential rotation",
+						"text": "The Sun has no single rotation period. It spins faster at the equator than near the poles."
+					}
+				}
+			},
+			"moon": {
+				"composition": "Made mostly of oxygen, silicon, magnesium, iron, calcium and aluminum, with small amounts of titanium, uranium, thorium, potassium and hydrogen.",
+				"imageAlt": "The full Moon photographed from the Apollo 11 spacecraft, showing dark patches and bright cratered regions.",
+				"features": {
+					"recession": {
+						"title": "Drifting away from Earth",
+						"text": "The Moon is slowly moving away from Earth."
+					}
+				}
+			},
+			"mercury": {
+				"composition": "A rocky planet with a large metallic core, a rocky mantle and a solid crust. Its thin exosphere is mostly oxygen, sodium, hydrogen, helium and potassium.",
+				"imageAlt": "Mercury, a heavily cratered gray globe, in a global view assembled from MESSENGER spacecraft images.",
+				"features": {
+					"relativisticPrecession": {
+						"title": "Orbit predicted by general relativity",
+						"text": "Mercury's orbit slowly rotates around the Sun. After the pull of the other planets is accounted for, a small remaining advance of its closest point to the Sun matches the prediction of general relativity."
+					},
+					"solarDay": {
+						"title": "A day longer than two years",
+						"text": "One full day and night on Mercury lasts just over two Mercury years."
+					},
+					"polarIce": {
+						"title": "Possible polar ice",
+						"text": "Water ice may exist at the poles, inside deep craters that stay in permanent shadow."
+					},
+					"largeCore": {
+						"title": "A large metallic core",
+						"text": "The metallic core makes up most of the planet's radius."
+					}
+				}
+			},
+			"venus": {
+				"composition": "A rocky planet with an atmosphere that is mostly carbon dioxide, and dense clouds of sulfuric acid.",
+				"imageAlt": "A global radar-based view of the surface of Venus, centerd on 180 degrees east, shown in shades of orange.",
+				"features": {
+					"runawayGreenhouse": {
+						"title": "Runaway greenhouse atmosphere",
+						"text": "A thick atmosphere traps heat in a runaway greenhouse effect, making Venus the hottest planet in the Solar System."
+					},
+					"retrogradeRotation": {
+						"title": "Backwards rotation",
+						"text": "Venus spins in the opposite direction to most planets (retrograde), and very slowly."
+					},
+					"cloudStreaks": {
+						"title": "Unexplained dark streaks",
+						"text": "Persistent dark streaks in the cloud tops absorb ultraviolet light. Their cause is not yet explained. Fine particles, ice crystals and iron chloride have been proposed."
+					}
+				}
+			},
+			"earth": {
+				"composition": "Rock and metal, arranged in four main layers: a solid iron and nickel inner core, an outer core, a mantle and a crust.",
+				"imageAlt": "Earth seen by the Apollo 17 crew, showing Africa and the Arabian Peninsula, with heavy cloud over the southern hemisphere and the Antarctic ice cap.",
+				"features": {
+					"layers": {
+						"title": "Four main layers",
+						"text": "Earth has an inner core, an outer core, a mantle and a crust."
+					}
+				}
+			},
+			"mars": {
+				"composition": "A rocky planet with a core of iron, nickel and sulfur, a rocky mantle, and a crust of iron, magnesium, aluminum, calcium and potassium. Dust in its atmosphere makes it look red from a distance.",
+				"imageAlt": "A global color view of Mars, mosaicked from Viking orbiter images, showing a rusty surface with darker regions.",
+				"features": {
+					"waterHistory": {
+						"title": "A wetter, warmer past",
+						"text": "NASA missions have found a lot of evidence that Mars was wetter and warmer, with a thicker atmosphere, billions of years ago."
+					},
+					"astrobiology": {
+						"title": "Was there ever life?",
+						"text": "Whether Mars ever supported life is an open question."
+					}
+				},
+				"moons": {
+					"phobos": {
+						"title": "Phobos",
+						"text": "The larger of Mars's two moons. Both Martian moons may be captured asteroids."
+					},
+					"deimos": {
+						"title": "Deimos",
+						"text": "The smaller of Mars's two moons. It may be a captured asteroid."
+					}
+				}
+			},
+			"jupiter": {
+				"composition": "Mostly hydrogen and helium, similar to the Sun.",
+				"imageAlt": "Jupiter's banded cloud tops, in a simulated globe view built from Cassini spacecraft images, with the shadow of Europa on the planet.",
+				"features": {
+					"greatRedSpot": {
+						"title": "The Great Red Spot",
+						"text": "A swirling oval storm wider than Earth. It has been observed for centuries, but whether today's spot is the same storm as the earliest sightings is disputed.",
+						"dispute": "NASA describes the spot as observed for more than 300 years. A 2024 study of historical records concludes that today's spot was probably first reported in 1831, and is probably not the 'Permanent Spot' that Giovanni Cassini recorded from 1665 to 1713."
+					},
+					"greatRedSpotSize": {
+						"title": "A shrinking storm",
+						"text": "Hubble observations show that the Great Red Spot is smaller than it used to be."
+					},
+					"jetStreams": {
+						"title": "Deep jet streams",
+						"text": "Juno found that Jupiter's east-west jet streams reach deep below the cloud tops."
+					},
+					"trojans": {
+						"title": "Trojan asteroids",
+						"text": "Asteroids share Jupiter's orbit, ahead of and behind the planet. No count is given here because a primary-source figure and its counting rule have not yet been confirmed."
+					}
+				},
+				"moons": {
+					"galilean": {
+						"title": "The Galilean moons",
+						"text": "Io, Europa, Ganymede and Callisto are the four largest moons. Galileo Galilei published their discovery in 1610.",
+						"dispute": "Galileo is usually credited with the discovery. Simon Marius claimed to have observed the moons independently from December 1609, and the names in use today are the ones he proposed in 1614."
+					},
+					"io": {
+						"title": "Io",
+						"text": "The most volcanically active body in the Solar System."
+					},
+					"europa": {
+						"title": "Europa",
+						"text": "NASA describes Europa as one of the likeliest places to find life elsewhere in the Solar System. Whether life exists there is unknown."
+					},
+					"ganymede": {
+						"title": "Ganymede",
+						"text": "The largest moon in the Solar System, bigger than the planet Mercury."
+					}
+				}
+			},
+			"saturn": {
+				"composition": "Mostly hydrogen and helium, like Jupiter.",
+				"imageAlt": "Saturn and its rings in natural color, a mosaic of Cassini images, with the planet's shadow falling across the rings.",
+				"features": {
+					"rings": {
+						"title": "The rings",
+						"text": "Billions of chunks of ice and rock coated with dust, ranging from tiny grains to pieces as large as a house."
+					},
+					"ringAge": {
+						"title": "How old are the rings?",
+						"text": "The age of the rings is disputed.",
+						"dispute": "Cassini measurements led to an estimate that the rings formed between 10 million and 100 million years ago. Other researchers argue that the uncertainties are too large for a firm age, and that rings as old as Saturn itself, about 4.5 billion years, cannot be ruled out."
+					},
+					"cassiniDivision": {
+						"title": "The Cassini Division",
+						"text": "The main rings are named with letters in the order they were discovered. A wide gap, the Cassini Division, separates ring A from ring B."
+					},
+					"northHexagon": {
+						"title": "The north polar hexagon",
+						"text": "A hexagon-shaped jet stream surrounds Saturn's north pole, with a rotating storm at its center."
+					}
+				},
+				"moons": {
+					"titan": {
+						"title": "Titan",
+						"text": "A moon with a haze-shrouded surface and lakes of methane. Titan is thought to have an internal ocean and could possibly support life; whether it does is unknown."
+					},
+					"enceladus": {
+						"title": "Enceladus",
+						"text": "Jets of water spray from this moon. It is thought to have an internal ocean and could possibly support life; whether it does is unknown."
+					},
+					"cassiniMoons": {
+						"title": "Four moons found by Cassini",
+						"text": "Giovanni Domenico Cassini discovered Iapetus, Rhea, Tethys and Dione between 1671 and 1684."
+					}
+				}
+			},
+			"uranus": {
+				"composition": "Most of its mass is a hot, dense fluid of 'icy' materials (water, methane and ammonia) above a small rocky core. Methane gives it its blue color.",
+				"imageAlt": "Uranus as a pale blue-green featureless disc, photographed by Voyager 2 in 1986.",
+				"features": {
+					"tilt": {
+						"title": "Tipped on its side",
+						"text": "Uranus is the only planet whose equator is nearly at a right angle to its orbit. This gives it the most extreme seasons in the Solar System."
+					},
+					"tiltOrigin": {
+						"title": "Why is it tilted?",
+						"text": "A collision with an Earth-sized object long ago has been suggested. This is a hypothesis, and the cause is not established."
+					},
+					"greatDarkSpot": {
+						"title": "A dark spot seen in 1986",
+						"text": "Voyager 2 saw a Great Dark Spot and a small dark spot during its 1986 flyby. More recent observations show dynamic, changing clouds."
+					},
+					"rings": {
+						"title": "Faint rings",
+						"text": "Uranus is surrounded by faint rings."
+					},
+					"prediscovery": {
+						"title": "Sightings before 1781",
+						"text": "Earlier recorded sightings of Uranus as a star have not been checked against a source here."
+					}
+				},
+				"moons": {
+					"major": {
+						"title": "The five major moons",
+						"text": "Titania and Oberon were found by William Herschel in 1787, Ariel and Umbriel by William Lassell in 1851, and Miranda by Gerard Kuiper in 1948."
+					},
+					"s2025u1": {
+						"title": "A new moon found in 2025",
+						"text": "NASA's Webb telescope found a new small moon, S/2025 U1, in 2025."
+					}
+				}
+			},
+			"neptune": {
+				"composition": "Most of its mass is a hot, dense fluid of 'icy' materials (water, methane and ammonia) above a small rocky core. Its atmosphere is mostly hydrogen and helium, with a little methane.",
+				"imageAlt": "Neptune photographed by Voyager 2, showing the Great Dark Spot and bright white clouds on a deep blue globe.",
+				"features": {
+					"winds": {
+						"title": "The windiest planet",
+						"text": "Neptune's winds are the fastest in the Solar System, whipping clouds of frozen methane around the planet."
+					},
+					"greatDarkSpot": {
+						"title": "The Great Dark Spot",
+						"text": "In 1989 Voyager 2 saw a storm large enough to contain the whole Earth. It has since disappeared, and new storms have appeared elsewhere on the planet."
+					},
+					"ringArcs": {
+						"title": "Clumpy ring arcs",
+						"text": "In Neptune's outermost ring, material clumps into arcs. The reason is not explained."
+					},
+					"galileoObservation": {
+						"title": "Seen by Galileo",
+						"text": "Galileo recorded Neptune as a star in 1612 and 1613. He never recognized it as a planet."
+					}
+				},
+				"moons": {
+					"triton": {
+						"title": "Triton",
+						"text": "Triton's orbit runs opposite to Neptune's rotation (retrograde), which suggests that it may once have been an independent object that Neptune captured. Voyager 2 saw geysers spewing icy material from its very cold surface."
+					}
+				},
+				"discoveryNote": "The planet was identified at the Berlin Observatory in September 1846, from calculations by Urbain Le Verrier. Credit for the prediction is disputed.",
+				"dispute": "Le Verrier published a prediction and Johann Galle found the planet within a degree of it. John Couch Adams had made an unpublished calculation in Britain, and British astronomers argued for equal credit, though Adams himself acknowledged Le Verrier's priority. Adams's correspondence was lost by the Royal Greenwich Observatory and rediscovered in Chile in the late 1990s."
+			}
+		},
+		"discovery": {
+			"herschelUranus": "Found by William Herschel in 1781. He first thought it was a comet or a star, and it was accepted as a planet two years later."
+		},
+		"disputeLabel": {
+			"furtherReading": "Further reading"
+		}
 	}
 }
