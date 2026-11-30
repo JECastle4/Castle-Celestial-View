@@ -40,6 +40,10 @@ VERBOSE=false
 WORK_DIR=""
 WHL_FILENAME=""
 BACKUP_DIR=""
+ROLLBACK_DIR=""
+ROLLBACK_ARMED=false
+FIRST_INSTALL=false
+VENV_RESTORED=false
 
 # ─── Colours ──────────────────────────────────────────────────────────────────
 RED='\033[0;31m'
@@ -49,11 +53,11 @@ BLUE='\033[0;34m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-info()  { echo -e "  ${GREEN}✓${NC} $*"; }
-warn()  { echo -e "  ${YELLOW}!${NC} $*"; }
-err()   { echo -e "  ${RED}✗${NC} $*" >&2; }
-step()  { echo -e "\n${BOLD}── $* ──${NC}"; }
-debug() { if [[ "$VERBOSE" == "true" ]]; then echo -e "  ${BLUE}◇${NC} $*"; fi; }
+info()  { echo -e "  ${GREEN}✓${NC} $*" || true; }
+warn()  { echo -e "  ${YELLOW}!${NC} $*" || true; }
+err()   { echo -e "  ${RED}✗${NC} $*" >&2 || true; }
+step()  { echo -e "\n${BOLD}── $* ──${NC}" || true; }
+debug() { if [[ "$VERBOSE" == "true" ]]; then echo -e "  ${BLUE}◇${NC} $*" || true; fi; }
 
 # ─── Help ─────────────────────────────────────────────────────────────────────
 usage() {
@@ -100,7 +104,7 @@ ${BOLD}Configuration:${NC}
 
 ${BOLD}Setup required (option B):${NC}
   1. Create systemd service for gunicorn at: /etc/systemd/system/$SERVICE_API.service
-     See DEPLOYMENT_GUIDE.md for template
+     See docs/DEPLOYMENT_GUIDE.md for template
   2. Enable the service: sudo systemctl daemon-reload && sudo systemctl enable $SERVICE_API
   3. Start the service: sudo systemctl start $SERVICE_API
   4. Verify: sudo systemctl status $SERVICE_API
@@ -160,11 +164,88 @@ check_privileges() {
   fi
 }
 
+# Restore the pre-deploy API and frontend and bring the service back. Every
+# step is checked explicitly (it runs under `||`, where errexit is disabled).
+# Returns non-zero on any failure so cleanup keeps the snapshot.
+rollback() {
+  [[ "$ROLLBACK_ARMED" == "true" ]] || return 0
+
+  warn "Deployment failed; rolling back to the previous installation"
+
+  # Never replace files under a running service.
+  systemctl stop "$SERVICE_API" || true
+  if systemctl is-active --quiet "$SERVICE_API"; then
+    err "Rollback: $SERVICE_API is still running; refusing to replace its files"
+    return 1
+  fi
+
+  # Restore the whole venv (packages, dist-info and entry-point scripts) by
+  # swapping directories on the same filesystem; undo the swap if it fails.
+  if [[ -d "$ROLLBACK_DIR/venv" ]]; then
+    mv "$API_VENV_DIR" "$ROLLBACK_DIR/failed-venv" || return 1
+    if ! mv "$ROLLBACK_DIR/venv" "$API_VENV_DIR"; then
+      mv "$ROLLBACK_DIR/failed-venv" "$API_VENV_DIR" || true
+      return 1
+    fi
+    VENV_RESTORED=true
+    info "Previous API virtual environment restored"
+  fi
+
+  if [[ -d "$ROLLBACK_DIR/fe" ]]; then
+    rm -rf "$FE_INSTALL_DIR" || return 1
+    cp -a "$ROLLBACK_DIR/fe" "$FE_INSTALL_DIR" || return 1
+    info "Previous frontend restored"
+  fi
+
+  if [[ "$FIRST_INSTALL" == "true" ]]; then
+    warn "Rollback complete; there was no previous API, so $SERVICE_API stays stopped"
+    return 0
+  fi
+
+  systemctl start "$SERVICE_API" || return 1
+  sleep 2
+  systemctl is-active --quiet "$SERVICE_API" || { err "Rollback: $SERVICE_API did not start"; return 1; }
+
+  if [[ "$NGINX_RELOAD" == "true" && -d "$ROLLBACK_DIR/fe" ]]; then
+    systemctl reload nginx || { err "Rollback: nginx reload failed"; return 1; }
+  fi
+
+  warn "Rollback complete; previous version is running"
+}
+
 # ─── Cleanup (runs on EXIT regardless of success/failure) ─────────────────────
 cleanup() {
   local exit_code=$?
 
+  # Rollback must not be interrupted by a further signal (e.g. a second Ctrl-C
+  # or an SSH hangup); a half-finished restore would leave production stopped.
+  trap '' INT TERM HUP PIPE
+  # Cleanup must run to completion: a failing log write (closed terminal or
+  # pipe) or any other command must not skip the rollback. rollback() checks
+  # each of its own steps explicitly.
+  set +e
+
   step "Cleaning up"
+
+  local rollback_failed=false
+  if [[ "$exit_code" -ne 0 ]]; then
+    rollback || rollback_failed=true
+  fi
+  if [[ "$rollback_failed" == "true" ]]; then
+    err "ROLLBACK FAILED. Recovery data kept at: $ROLLBACK_DIR"
+    if [[ "$VENV_RESTORED" == "true" ]]; then
+      err "The previous venv is already back in place at $API_VENV_DIR (do NOT restore over it)."
+      err "The failed environment was kept at $ROLLBACK_DIR/failed-venv; do not copy that back."
+    else
+      err "Restore manually: $ROLLBACK_DIR/venv -> $API_VENV_DIR (the venv has NOT been restored)"
+    fi
+    if [[ -d "$ROLLBACK_DIR/fe" ]]; then
+      err "Frontend snapshot still available: $ROLLBACK_DIR/fe -> $FE_INSTALL_DIR"
+    fi
+    err "Then start $SERVICE_API and verify it"
+  elif [[ -n "$ROLLBACK_DIR" && -d "$ROLLBACK_DIR" ]]; then
+    rm -rf "$ROLLBACK_DIR"
+  fi
 
   if [[ -n "$WORK_DIR" && -d "$WORK_DIR" ]]; then
     debug "Removing temp directory $WORK_DIR"
@@ -193,6 +274,12 @@ cleanup() {
 }
 
 trap cleanup EXIT
+# Turn termination signals into a normal exit so cleanup (and rollback) always runs.
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+# A closed log pipe must not kill the deploy mid-way; writes just fail quietly.
+trap '' PIPE
 
 # ─── Prerequisites ────────────────────────────────────────────────────────────
 check_prerequisites() {
@@ -229,6 +316,10 @@ check_prerequisites() {
   # Verify venv and installation directories exist
   if [[ ! -d "$API_VENV_DIR" ]]; then
     err "API venv directory does not exist: $API_VENV_DIR"
+    missing=1
+  elif [[ -L "$API_VENV_DIR" || -L "$FE_INSTALL_DIR" ]]; then
+    err "API_VENV_DIR and FE_INSTALL_DIR must be real directories, not symlinks (rollback snapshots and swaps them)"
+    err "Point them at the physical paths: $(readlink -f "$API_VENV_DIR") / $(readlink -f "$FE_INSTALL_DIR")"
     missing=1
   else
     info "API venv found: $API_VENV_DIR"
@@ -401,6 +492,11 @@ backup_installation() {
 stop_services() {
   step "Stopping services"
 
+  # From here on a failure must restore the previous version
+  if [[ "$DRY_RUN" != "true" && -n "$ROLLBACK_DIR" ]]; then
+    ROLLBACK_ARMED=true
+  fi
+
   run_command "Stopping $SERVICE_API" \
     systemctl stop "$SERVICE_API"
 
@@ -423,11 +519,53 @@ install_api() {
     exit 1
   fi
 
+  # The distribution was renamed (astronomy_tools -> castle_celestial_view) and
+  # both ship the same api package. Remove the other name first so none of its
+  # files linger and mix with the new release. Safe because the whole venv is
+  # snapshotted and restored on failure.
+  local other_dist=""
+  case "$WHL_FILENAME" in
+    castle_celestial_view-*) other_dist="astronomy-tools" ;;
+    astronomy_tools-*) other_dist="castle-celestial-view" ;;
+  esac
+  if [[ -n "$other_dist" ]]; then
+    run_command "Removing renamed distribution $other_dist (if installed)" \
+      "$pip_cmd" uninstall -y "$other_dist"
+  fi
+
   run_command "Installing/upgrading $WHL_FILENAME" \
     "$pip_cmd" install --upgrade --force-reinstall \
     "$WORK_DIR/$WHL_FILENAME"
 
   debug "API installation completed (or would be in dry-run)"
+}
+
+# Snapshot the whole API venv (so dependency and entry-point changes are
+# recoverable) and the frontend, for rollback(). Independent of --skip-backup
+# because it guards the live site. Failures here abort before any change.
+snapshot_for_rollback() {
+  [[ "$DRY_RUN" == "true" ]] && return 0
+
+  step "Snapshotting current installation for rollback"
+
+  ROLLBACK_DIR=$(mktemp -d "$(dirname "$API_VENV_DIR")/.deploy-rollback.XXXXXX")
+
+  local need_kb avail_kb
+  need_kb=$(du -sk "$API_VENV_DIR" "$FE_INSTALL_DIR" | awk '{s+=$1} END {print s}')
+  avail_kb=$(df -Pk "$ROLLBACK_DIR" | awk 'NR==2 {print $4}')
+  if (( avail_kb < need_kb * 2 )); then
+    err "Not enough free space for a rollback snapshot (need ~$((need_kb * 2)) KB, have $avail_kb KB in $ROLLBACK_DIR)"
+    exit 1
+  fi
+
+  if ! (cd / && "$API_VENV_DIR/bin/python" -c 'import api') 2>/dev/null; then
+    FIRST_INSTALL=true
+    warn "No installed api package in $API_VENV_DIR; treating this as a first install"
+  fi
+  cp -a "$API_VENV_DIR" "$ROLLBACK_DIR/venv"
+  cp -a "$FE_INSTALL_DIR" "$ROLLBACK_DIR/fe"
+
+  info "Snapshot stored at $ROLLBACK_DIR"
 }
 
 # ─── Install frontend ──────────────────────────────────────────────────────────
@@ -489,21 +627,28 @@ main() {
   display_config
   download_artifacts
   backup_installation
+  snapshot_for_rollback
   stop_services
   install_api
   install_frontend
   start_services
 
+  # The new version is up and verified; nothing after this point (such as
+  # printing hints to a closed terminal) may roll back a successful deploy.
+  ROLLBACK_ARMED=false
+
   step "Post-deployment verification"
   if [[ "$DRY_RUN" != "true" ]]; then
-    info "You can verify the deployment with:"
-    echo "    curl http://localhost:8000/api/health"
-    echo "    systemctl status $SERVICE_API"
-    echo "    systemctl status nginx"
-    echo ""
-    info "To check service logs:"
-    echo "    journalctl -u $SERVICE_API -n 50"
-    echo "    journalctl -u nginx -n 50"
+    {
+      info "You can verify the deployment with:"
+      echo "    curl http://localhost:8000/api/health"
+      echo "    systemctl status $SERVICE_API"
+      echo "    systemctl status nginx"
+      echo ""
+      info "To check service logs:"
+      echo "    journalctl -u $SERVICE_API -n 50"
+      echo "    journalctl -u nginx -n 50"
+    } || true
   fi
 }
 
