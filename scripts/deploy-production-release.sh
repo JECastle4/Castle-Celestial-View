@@ -40,7 +40,8 @@ VERBOSE=false
 WORK_DIR=""
 WHL_FILENAME=""
 BACKUP_DIR=""
-API_SNAPSHOT_DIR=""
+ROLLBACK_DIR=""
+ROLLBACK_ARMED=false
 API_SITE_DIR=""
 
 # ─── Colours ──────────────────────────────────────────────────────────────────
@@ -162,23 +163,48 @@ check_privileges() {
   fi
 }
 
-# Restore the API files snapshotted before install and restart the service, so
-# a failed deploy doesn't leave the site down with a half-installed API.
-rollback_api() {
-  [[ -n "$API_SNAPSHOT_DIR" && -d "$API_SNAPSHOT_DIR" && -n "$API_SITE_DIR" ]] || return 0
+# Restore the pre-deploy API and frontend and bring the service back. Every
+# step is checked explicitly (it runs under `||`, where errexit is disabled).
+# Returns non-zero on any failure so cleanup keeps the snapshot.
+rollback() {
+  [[ "$ROLLBACK_ARMED" == "true" ]] || return 0
 
-  warn "Deployment failed; restoring previous API installation"
-  local entry
-  rm -rf "$API_SITE_DIR/api" "$API_SITE_DIR"/astronomy_tools-*.dist-info \
-    "$API_SITE_DIR"/castle_celestial_view-*.dist-info || true
-  for entry in "$API_SNAPSHOT_DIR"/*; do
-    [[ -e "$entry" ]] && cp -a "$entry" "$API_SITE_DIR/"
-  done
-  if systemctl start "$SERVICE_API"; then
-    warn "Previous API restored and $SERVICE_API restarted"
-  else
-    err "Rollback could not restart $SERVICE_API (check: systemctl status $SERVICE_API)"
+  warn "Deployment failed; rolling back to the previous installation"
+
+  # Never replace files under a running service.
+  systemctl stop "$SERVICE_API" || true
+  if systemctl is-active --quiet "$SERVICE_API"; then
+    err "Rollback: $SERVICE_API is still running; refusing to replace its files"
+    return 1
   fi
+
+  local entry
+  if [[ -n "$API_SITE_DIR" && -d "$ROLLBACK_DIR/api" ]]; then
+    rm -rf "$API_SITE_DIR/api" "$API_SITE_DIR"/astronomy_tools-*.dist-info \
+      "$API_SITE_DIR"/castle_celestial_view-*.dist-info || return 1
+    for entry in "$ROLLBACK_DIR"/api/*; do
+      [[ -e "$entry" ]] || continue
+      cp -a "$entry" "$API_SITE_DIR/" || return 1
+    done
+    [[ -d "$API_SITE_DIR/api" ]] || { err "Rollback: restored API package missing"; return 1; }
+    info "Previous API files restored"
+  fi
+
+  if [[ -d "$ROLLBACK_DIR/fe" ]]; then
+    rm -rf "$FE_INSTALL_DIR" || return 1
+    cp -a "$ROLLBACK_DIR/fe" "$FE_INSTALL_DIR" || return 1
+    info "Previous frontend restored"
+  fi
+
+  systemctl start "$SERVICE_API" || return 1
+  sleep 2
+  systemctl is-active --quiet "$SERVICE_API" || { err "Rollback: $SERVICE_API did not start"; return 1; }
+
+  if [[ "$NGINX_RELOAD" == "true" && -d "$ROLLBACK_DIR/fe" ]]; then
+    systemctl reload nginx || { err "Rollback: nginx reload failed"; return 1; }
+  fi
+
+  warn "Rollback complete; previous version is running"
 }
 
 # ─── Cleanup (runs on EXIT regardless of success/failure) ─────────────────────
@@ -187,11 +213,15 @@ cleanup() {
 
   step "Cleaning up"
 
+  local rollback_failed=false
   if [[ "$exit_code" -ne 0 ]]; then
-    rollback_api || err "Rollback failed; previous API may need manual restoration"
+    rollback || rollback_failed=true
   fi
-  if [[ -n "$API_SNAPSHOT_DIR" && -d "$API_SNAPSHOT_DIR" ]]; then
-    rm -rf "$API_SNAPSHOT_DIR"
+  if [[ "$rollback_failed" == "true" ]]; then
+    err "ROLLBACK FAILED. Recovery snapshot kept at: $ROLLBACK_DIR"
+    err "Restore manually from it (api/ -> $API_SITE_DIR, fe/ -> $FE_INSTALL_DIR), then start $SERVICE_API"
+  elif [[ -n "$ROLLBACK_DIR" && -d "$ROLLBACK_DIR" ]]; then
+    rm -rf "$ROLLBACK_DIR"
   fi
 
   if [[ -n "$WORK_DIR" && -d "$WORK_DIR" ]]; then
@@ -429,6 +459,11 @@ backup_installation() {
 stop_services() {
   step "Stopping services"
 
+  # From here on a failure must restore the previous version
+  if [[ "$DRY_RUN" != "true" && -n "$ROLLBACK_DIR" ]]; then
+    ROLLBACK_ARMED=true
+  fi
+
   run_command "Stopping $SERVICE_API" \
     systemctl stop "$SERVICE_API"
 
@@ -451,8 +486,6 @@ install_api() {
     exit 1
   fi
 
-  snapshot_api
-
   run_command "Installing/upgrading $WHL_FILENAME" \
     "$pip_cmd" install --upgrade --force-reinstall \
     "$WORK_DIR/$WHL_FILENAME"
@@ -462,21 +495,33 @@ install_api() {
   debug "API installation completed (or would be in dry-run)"
 }
 
-# Copy the installed api package and distribution metadata so rollback_api can
-# restore them. Independent of --skip-backup because it guards the live API.
-snapshot_api() {
+# Copy the installed api package, its distribution metadata and the frontend so
+# rollback() can restore them. Independent of --skip-backup because it guards
+# the live site. Any failure here aborts the deploy before anything is changed.
+snapshot_for_rollback() {
   [[ "$DRY_RUN" == "true" ]] && return 0
 
-  local site_dir snapshot entry
+  step "Snapshotting current installation for rollback"
+
+  local site_dir entry
   site_dir=$("$API_VENV_DIR/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
-  snapshot=$(mktemp -d)
+  ROLLBACK_DIR=$(mktemp -d)
+  mkdir "$ROLLBACK_DIR/api"
+
   for entry in "$site_dir/api" "$site_dir"/astronomy_tools-*.dist-info \
     "$site_dir"/castle_celestial_view-*.dist-info; do
-    [[ -e "$entry" ]] && cp -a "$entry" "$snapshot/"
+    if [[ -e "$entry" ]]; then
+      cp -a "$entry" "$ROLLBACK_DIR/api/"
+    fi
   done
+  if [[ ! -d "$ROLLBACK_DIR/api/api" ]]; then
+    err "Installed api package not found in $site_dir; cannot snapshot for rollback"
+    exit 1
+  fi
+  cp -a "$FE_INSTALL_DIR" "$ROLLBACK_DIR/fe"
+
   API_SITE_DIR="$site_dir"
-  API_SNAPSHOT_DIR="$snapshot"
-  info "Snapshot of current API taken for rollback"
+  info "Snapshot stored at $ROLLBACK_DIR"
 }
 
 # The distribution was renamed (astronomy_tools -> castle_celestial_view). Both
@@ -562,6 +607,7 @@ main() {
   display_config
   download_artifacts
   backup_installation
+  snapshot_for_rollback
   stop_services
   install_api
   install_frontend
