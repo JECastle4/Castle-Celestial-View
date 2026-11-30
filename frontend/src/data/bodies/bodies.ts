@@ -345,7 +345,7 @@ export const BODIES: BodyInfo[] = [
       moon('saturn', 'titan', 'unknown', ['jpl-sats', 'nasa-saturn'], { year: 1655, discoverers: ['Christiaan Huygens'] }),
       moon('saturn', 'enceladus', 'unknown', ['jpl-sats', 'nasa-saturn'], { year: 1789, discoverers: ['William Herschel'] }),
       moon('saturn', 'cassiniMoons', 'established', ['jpl-sats'], {
-        year: 1671,
+        year: null,
         discoverers: ['Giovanni Domenico Cassini']
       })
     ]
@@ -378,7 +378,7 @@ export const BODIES: BodyInfo[] = [
     ],
     notableMoons: [
       moon('uranus', 'major', 'established', ['jpl-sats'], {
-        year: 1787,
+        year: null,
         discoverers: ['William Herschel', 'William Lassell', 'Gerard Kuiper']
       }),
       moon('uranus', 's2025u1', 'well-supported', ['nasa-webb-s2025u1', 'jpl-sats'], {
