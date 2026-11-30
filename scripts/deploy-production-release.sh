@@ -40,6 +40,8 @@ VERBOSE=false
 WORK_DIR=""
 WHL_FILENAME=""
 BACKUP_DIR=""
+API_SNAPSHOT_DIR=""
+API_SITE_DIR=""
 
 # ─── Colours ──────────────────────────────────────────────────────────────────
 RED='\033[0;31m'
@@ -160,11 +162,37 @@ check_privileges() {
   fi
 }
 
+# Restore the API files snapshotted before install and restart the service, so
+# a failed deploy doesn't leave the site down with a half-installed API.
+rollback_api() {
+  [[ -n "$API_SNAPSHOT_DIR" && -d "$API_SNAPSHOT_DIR" && -n "$API_SITE_DIR" ]] || return 0
+
+  warn "Deployment failed; restoring previous API installation"
+  local entry
+  rm -rf "$API_SITE_DIR/api" "$API_SITE_DIR"/astronomy_tools-*.dist-info \
+    "$API_SITE_DIR"/castle_celestial_view-*.dist-info || true
+  for entry in "$API_SNAPSHOT_DIR"/*; do
+    [[ -e "$entry" ]] && cp -a "$entry" "$API_SITE_DIR/"
+  done
+  if systemctl start "$SERVICE_API"; then
+    warn "Previous API restored and $SERVICE_API restarted"
+  else
+    err "Rollback could not restart $SERVICE_API (check: systemctl status $SERVICE_API)"
+  fi
+}
+
 # ─── Cleanup (runs on EXIT regardless of success/failure) ─────────────────────
 cleanup() {
   local exit_code=$?
 
   step "Cleaning up"
+
+  if [[ "$exit_code" -ne 0 ]]; then
+    rollback_api || err "Rollback failed; previous API may need manual restoration"
+  fi
+  if [[ -n "$API_SNAPSHOT_DIR" && -d "$API_SNAPSHOT_DIR" ]]; then
+    rm -rf "$API_SNAPSHOT_DIR"
+  fi
 
   if [[ -n "$WORK_DIR" && -d "$WORK_DIR" ]]; then
     debug "Removing temp directory $WORK_DIR"
@@ -423,6 +451,8 @@ install_api() {
     exit 1
   fi
 
+  snapshot_api
+
   run_command "Installing/upgrading $WHL_FILENAME" \
     "$pip_cmd" install --upgrade --force-reinstall \
     "$WORK_DIR/$WHL_FILENAME"
@@ -430,6 +460,23 @@ install_api() {
   remove_stale_distribution_metadata
 
   debug "API installation completed (or would be in dry-run)"
+}
+
+# Copy the installed api package and distribution metadata so rollback_api can
+# restore them. Independent of --skip-backup because it guards the live API.
+snapshot_api() {
+  [[ "$DRY_RUN" == "true" ]] && return 0
+
+  local site_dir snapshot entry
+  site_dir=$("$API_VENV_DIR/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
+  snapshot=$(mktemp -d)
+  for entry in "$site_dir/api" "$site_dir"/astronomy_tools-*.dist-info \
+    "$site_dir"/castle_celestial_view-*.dist-info; do
+    [[ -e "$entry" ]] && cp -a "$entry" "$snapshot/"
+  done
+  API_SITE_DIR="$site_dir"
+  API_SNAPSHOT_DIR="$snapshot"
+  info "Snapshot of current API taken for rollback"
 }
 
 # The distribution was renamed (astronomy_tools -> castle_celestial_view). Both
