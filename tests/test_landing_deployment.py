@@ -121,6 +121,14 @@ def test_regional_documents(landing_server, locale, route):
     ("/en-GB/about/", "/en-GB/about"),
     ("/en-US/ABOUT.html", "/en-US/about"),
     ("/en-UK/saved/path", "/en-GB/saved/path"),
+    ("/en-GB/bodies/", "/en-GB/bodies"),
+    ("/en-US/bodies.html", "/en-US/bodies"),
+    ("/en-gb/bodies/mars/", "/en-GB/bodies/mars"),
+    ("/en-US/bodies/mars.html", "/en-US/bodies/mars"),
+    ("/EN-us/BODIES/venus", "/en-US/bodies/venus"),
+    ("/en-GB/bodies/Mars", "/en-GB/bodies/mars"),
+    ("/en-US/bodies/NEPTUNE/", "/en-US/bodies/neptune"),
+    ("/en-GB/bodies/pluto/", "/en-GB/bodies/pluto"),
 ])
 def test_canonical_redirects_preserve_queries(landing_server, path, target):
     request, _ = landing_server
@@ -166,7 +174,8 @@ def test_real_discovery_files_and_images(landing_server):
     assert "no-cache" in headers["Cache-Control"]
     assert_security_headers(headers)
     entries = ET.fromstring(body).findall("{http://www.sitemaps.org/schemas/sitemap/0.9}url")
-    assert len(entries) == 4
+    # home + events, plus the bodies index and ten body pages, in two locales
+    assert len(entries) == 2 * (2 + 1 + 10)
     for name in ("home", "events"):
         status, headers, body = request(f"/social/{name}-v1.png")
         assert status == 200
@@ -195,3 +204,26 @@ def test_missing_discovery_assets_never_return_spa_html(landing_server):
     assert status == 404
     assert b"static-landing" not in body
     assert_security_headers(headers)
+
+@pytest.mark.parametrize("path, expected", [
+    ("/en-GB/bodies", 200),
+    ("/en-US/bodies/earth", 200),
+    ("/en-GB/bodies/Mars", 301),
+    ("/en-GB/bodies/Pluto", 404),
+])
+def test_body_urls_never_loop_or_return_403(landing_server, path, expected):
+    request, _ = landing_server
+    status, _, _ = request(path)
+    assert status == expected
+
+@pytest.mark.parametrize("locale", ["en-GB", "en-US"])
+def test_unknown_body_returns_404_with_index_link(landing_server, locale):
+    request, _ = landing_server
+    status, _, body = request(f"/{locale}/bodies/pluto")
+    html = body.decode()
+    assert status == 404
+    assert 'name="robots" content="noindex"' in html
+    assert f'href="/{locale}/bodies"' in html
+    assert 'rel="canonical"' not in html
+    status, _, _ = request(f"/{locale}/bodies/mars")
+    assert status == 200

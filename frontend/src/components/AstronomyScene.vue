@@ -381,7 +381,7 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted, defineAsyncComp
 import * as THREE from 'three';
 import { useToast } from '@/composables/useToast';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useAstronomyData } from '@/composables/useAstronomyData';
 import { SceneManager } from '@/three/scene';
 import { Sun } from '@/three/objects/Sun';
@@ -395,6 +395,7 @@ import { Uranus } from '@/three/objects/Uranus';
 import { Neptune } from '@/three/objects/Neptune';
 import { Earth } from '@/three/objects/Earth';
 import { FEATURE_FLAGS } from '@/config/features';
+import { CELESTIAL_BODIES } from '@/config/celestialBodies';
 import type { ObservationFrame } from '@/types/api.types';
 import AppHeader from './Header.vue';
 import BodyInfoPanel from './BodyInfoPanel.vue';
@@ -405,6 +406,7 @@ const DateRangePicker = defineAsyncComponent(() => import('./DateRangePicker.vue
 
 const { t, locale } = useI18n();
 const router = useRouter();
+const route = useRoute();
 
 function onSelectMode(mode: 'solarSystem' | 'eclipses') {
   if (mode === 'eclipses') {
@@ -436,7 +438,8 @@ const params = ref({
 const framesPerDay = ref(48);
 
 // Celestial body carousel state
-const selectedBodyId = ref('sun');
+const requestedBody = String(route?.query?.body ?? '');
+const selectedBodyId = ref(CELESTIAL_BODIES.some(body => body.id === requestedBody && body.enabled) ? requestedBody : 'sun');
 
 // Canvas reference
 const canvasRef = ref<HTMLCanvasElement | null>(null);

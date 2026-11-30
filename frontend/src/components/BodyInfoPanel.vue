@@ -1,5 +1,16 @@
 <template>
   <div class="body-info-panel" role="region" :aria-label="t('astronomy.celestialCoordinates')">
+    <RouterLink
+      v-if="hasRouter && hasBodyPage"
+      class="about-body-link"
+      :to="`/${locale}/bodies/${bodyId}`"
+      target="_blank"
+      rel="noopener"
+    >
+      <i class="fa fa-circle-info" aria-hidden="true"></i>
+      {{ t('bodyInfo.page.aboutBody', { body: t(`astronomy.bodyNames.${bodyId}`) }) }}
+      <span class="sr-only">{{ t('bodyInfo.page.opensNewTab') }}</span>
+    </RouterLink>
     <template v-if="bodyData">
       <!-- Visibility Status -->
       <div class="info-section visibility-section">
@@ -226,12 +237,16 @@
 </template>
 
 <script setup lang="ts">
+import { computed, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { RouterLink, routerKey } from 'vue-router';
 import type { CelestialPosition, MoonPhaseData, VenusPhaseData, MercuryPhaseData, MarsPhaseData, OuterPlanetData } from '@/types/api.types';
+import { getBodyInfo } from '@/data/bodies';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const hasRouter = Boolean(inject(routerKey, null));
 
-defineProps<{
+const props = defineProps<{
   bodyId: string;
   bodyData?: CelestialPosition;
   moonPhaseData?: MoonPhaseData;
@@ -240,6 +255,8 @@ defineProps<{
   marsPhaseData?: MarsPhaseData;
   outerPlanetData?: OuterPlanetData;
 }>();
+
+const hasBodyPage = computed(() => Boolean(getBodyInfo(props.bodyId)));
 
 const OUTER_PLANET_IDS = ['jupiter', 'saturn', 'uranus', 'neptune'];
 const isOuterPlanet = (bodyId: string): boolean => OUTER_PLANET_IDS.includes(bodyId);
@@ -341,6 +358,28 @@ const translateRetrogradeStatus = (status: string): string => {
 </script>
 
 <style scoped>
+.about-body-link {
+  display: inline-block;
+  margin: 0 0 0.75rem;
+  color: #7eb8f7;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.about-body-link:hover,
+.about-body-link:focus-visible {
+  text-decoration: underline;
+}
+
 .body-info-panel {
   display: flex;
   flex-direction: column;

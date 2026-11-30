@@ -402,6 +402,7 @@ jobs:
         run: |
           npx playwright test tests/e2e/crawlable-landing-pages.spec.ts \
             tests/e2e/discovery-assets.spec.ts tests/e2e/regional-landing-pages.spec.ts \
+            tests/e2e/body-info-pages.spec.ts \
             --config=playwright.prod.config.ts
       - name: Upload production landing test results
         if: always()

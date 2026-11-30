@@ -24,6 +24,7 @@ FE_INSTALL_DIR="/home/$DEPLOY_USER/dist" # Frontend static files directory
 
 # Nginx configuration (frontend is served as static files by nginx)
 NGINX_RELOAD=true                       # Reload nginx after updating frontend files
+NGINX_CONFIG_UPDATE=true                # Also install scripts/castle-celestial.nginx.conf from the release tag (see deploy-nginx-config.sh)
 
 # ─── Constants ────────────────────────────────────────────────────────────────
 REPO="JECastle4/Castle-Celestial-View"
@@ -101,6 +102,7 @@ ${BOLD}Configuration:${NC}
     API_VENV_DIR      (currently: $API_VENV_DIR)
     FE_INSTALL_DIR    (currently: $FE_INSTALL_DIR)
     NGINX_RELOAD      (currently: $NGINX_RELOAD)
+    NGINX_CONFIG_UPDATE (currently: $NGINX_CONFIG_UPDATE; installs the tag's nginx config via deploy-nginx-config.sh)
 
 ${BOLD}Setup required (option B):${NC}
   1. Create systemd service for gunicorn at: /etc/systemd/system/$SERVICE_API.service
@@ -568,6 +570,28 @@ snapshot_for_rollback() {
   info "Snapshot stored at $ROLLBACK_DIR"
 }
 
+# ─── Fetch nginx helper ─────────────────────────────────────────────────────────
+# Standalone installs only have this script, so fetch the helper from the
+# release tag before anything is stopped or replaced.
+NGINX_HELPER=""
+fetch_nginx_helper() {
+  [[ "$NGINX_CONFIG_UPDATE" == "true" ]] || return 0
+  step "Fetching nginx config helper"
+
+  NGINX_HELPER="$WORK_DIR/deploy-nginx-config.sh"
+  local url="https://raw.githubusercontent.com/$REPO/$TAG/scripts/deploy-nginx-config.sh"
+  if ! curl -fsSL "$url" -o "$NGINX_HELPER"; then
+    err "Could not download deploy-nginx-config.sh from $TAG (set NGINX_CONFIG_UPDATE=false to skip)"
+    exit 1
+  fi
+  if [[ "$(head -n 1 "$NGINX_HELPER")" != "#!/usr/bin/env bash" ]] || ! bash -n "$NGINX_HELPER"; then
+    err "Downloaded deploy-nginx-config.sh from $TAG is not a valid script"
+    exit 1
+  fi
+  chmod 0755 "$NGINX_HELPER"
+  info "nginx helper ready ($TAG)"
+}
+
 # ─── Install frontend ──────────────────────────────────────────────────────────
 install_frontend() {
   step "Installing frontend distribution"
@@ -591,7 +615,13 @@ start_services() {
   run_command "Starting $SERVICE_API" \
     systemctl start "$SERVICE_API"
 
-  if [[ "$NGINX_RELOAD" == "true" ]]; then
+  if [[ "$NGINX_CONFIG_UPDATE" == "true" ]]; then
+    # Installs the config from the same tag, tests it, reloads nginx and
+    # restores the previous config itself if validation or smoke tests fail.
+    local nginx_args=(env "FE_INSTALL_DIR=$FE_INSTALL_DIR" bash "$NGINX_HELPER" "$TAG")
+    [[ "$DRY_RUN" == "true" ]] && nginx_args+=(--dry-run)
+    run_command "Deploying nginx config from $TAG" "${nginx_args[@]}"
+  elif [[ "$NGINX_RELOAD" == "true" ]]; then
     run_command "Reloading nginx (frontend updated)" \
       systemctl reload nginx
   fi
@@ -626,6 +656,7 @@ main() {
   check_prerequisites
   display_config
   download_artifacts
+  fetch_nginx_helper
   backup_installation
   snapshot_for_rollback
   stop_services

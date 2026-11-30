@@ -280,5 +280,349 @@
       "centralPhaseEnds": "sdnE esahP lartneC",
       "eclipseEnds": "sdnE espilcE"
     }
+  },
+  "bodyInfo": {
+    "status": {
+      "established": "dehsilbatsE",
+      "well-supported": "detroppus lleW",
+      "contested": "detsetnoC",
+      "unknown": "nwonknU"
+    },
+    "antiquity": ".dedrocer si rerevocsid laudividni oN .ytiuqitna ecnis nwonK",
+    "satellitesNote": ".demrifnoc era snoom wen sa egnahc stnuoC .nosirapmoc rof detsil si erugif teehs tcaf yratenalp ACDSSN eht ;LPJ/ASAN yb dehsilbup tnuoc desingocer-UAI eht si erugif enildaeh ehT .secruos ASAN neewteb reffid stnuoc etilletaS",
+    "ringsNotMoons": ".snoom sa detnuoc ton era selcitrap gniR",
+    "qualifier": {
+      "oneBar": ".level erusserp rab 1 eht ta derusaeM",
+      "sunLatitude": ".sedutital tnereffid ta setar tnereffid ta setator nuS eht ;tniop ecnerefer edutital-dim a ta eulav detpoda ehT",
+      "sunDiameter": ".suidar naem cirtemulov eht eciwT",
+      "moonOrbit": ".htraE dnuora doirep latibro s'nooM ehT",
+      "moonTilt": ".htraE dnuora tibro s'nooM eht ot evitaler derusaeM",
+      "mercuryTilt": ".ereh nwohs si eulav teehs tcaf eht ;hctamsim tinu a eb ot sraeppa hcihw ,seerged 2 tuoba ot siht sdnuor egap yrucreM s'ASAN .setunimcra owt tuoba si eulav teehs tcaf ACDSSN ehT",
+      "solarDay": ".srats eht ot evitaler nrut eno ot desoppo sa ,txen eht ot esirnus eno morf emit ehT"
+    },
+    "bodies": {
+      "sun": {
+        "composition": ".muileh dna negordyh fo yltsom edam ,)amsalp( sag degrahc yllacirtcele ,toh fo llab A",
+        "imageAlt": ".ecafrus rekrad a tsniaga snoiger evitca thgirb gniwohs ,thgil teloivartlu emertxe ni nuS eht fo csid lluf ehT",
+        "features": {
+          "spectralType": {
+            "title": "V 2G epyt lartcepS",
+            "text": ".rats V 2G a sa deifissalc si nuS ehT"
+          },
+          "differentialRotation": {
+            "title": "noitator laitnereffiD",
+            "text": ".selop eht raen naht rotauqe eht ta retsaf snips tI .doirep noitator elgnis on sah nuS ehT"
+          }
+        }
+      },
+      "moon": {
+        "composition": ".negordyh dna muissatop ,muiroht ,muinaru ,muinatit fo stnuoma llams htiw ,muinimula dna muiclac ,nori ,muisengam ,nocilis ,negyxo fo yltsom edaM",
+        "imageAlt": ".snoiger deretarc thgirb dna sehctap krad gniwohs ,tfarcecaps 11 ollopA eht morf dehpargotohp nooM lluf ehT",
+        "features": {
+          "recession": {
+            "title": "htraE morf yawa gnitfirD",
+            "text": ".htraE morf yawa gnivom ylwols si nooM ehT"
+          }
+        }
+      },
+      "mercury": {
+        "composition": ".muissatop dna muileh ,negordyh ,muidos ,negyxo yltsom si erehpsoxe niht stI .tsurc dilos a dna eltnam ykcor a ,eroc cillatem egral a htiw tenalp ykcor A",
+        "imageAlt": ".segami tfarcecaps REGNESSEM morf delbmessa weiv labolg a ni ,ebolg yerg deretarc ylivaeh a ,yrucreM",
+        "features": {
+          "relativisticPrecession": {
+            "title": "ytivitaler lareneg yb detciderp tibrO",
+            "text": ".ytivitaler lareneg fo noitciderp eht sehctam nuS eht ot tniop tsesolc sti fo ecnavda gniniamer llams a ,rof detnuocca si stenalp rehto eht fo llup eht retfA .nuS eht dnuora setator ylwols tibro s'yrucreM"
+          },
+          "solarDay": {
+            "title": "sraey owt stsal yad A",
+            "text": ".)raey yad-88 na tsniaga syad htraE 671 tuoba( sraey yrucreM owt yltcaxe tsomla stsal yrucreM no thgin dna yad lluf enO"
+          },
+          "polarIce": {
+            "title": "eci ralop elbissoP",
+            "text": ".wodahs tnenamrep ni yats taht sretarc peed edisni ,selop eht ta tsixe yam eci retaW"
+          },
+          "largeCore": {
+            "title": "eroc cillatem egral A",
+            "text": ".suidar s'tenalp eht fo tsom pu sekam eroc cillatem ehT"
+          }
+        }
+      },
+      "venus": {
+        "composition": ".dica ciruhplus fo sduolc esned dna ,edixoid nobrac yltsom si taht erehpsomta na htiw tenalp ykcor A",
+        "imageAlt": ".egnaro fo sedahs ni nwohs ,tsae seerged 081 no dertnec ,suneV fo ecafrus eht fo weiv desab-radar labolg A",
+        "features": {
+          "runawayGreenhouse": {
+            "title": "erehpsomta esuohneerg yawanuR",
+            "text": ".metsyS raloS eht ni tenalp tsettoh eht suneV gnikam ,tceffe esuohneerg yawanur a ni taeh spart erehpsomta kciht A"
+          },
+          "retrogradeRotation": {
+            "title": "noitator sdrawkcaB",
+            "text": ".ylwols yrev dna ,)edargorter( stenalp tsom ot noitcerid etisoppo eht ni snips suneV"
+          },
+          "cloudStreaks": {
+            "title": "skaerts krad denialpxenU",
+            "text": ".desoporp neeb evah edirolhc nori dna slatsyrc eci ,selcitrap eniF .denialpxe tey ton si esuac riehT .thgil teloivartlu brosba spot duolc eht ni skaerts krad tnetsisreP"
+          }
+        }
+      },
+      "earth": {
+        "composition": ".tsurc a dna eltnam a ,eroc retuo na ,eroc renni lekcin dna nori dilos a :sreyal niam ruof ni degnarra ,latem dna kcoR",
+        "imageAlt": ".pac eci citcratnA eht dna erehpsimeh nrehtuos eht revo duolc yvaeh htiw ,alusnineP naibarA eht dna acirfA gniwohs ,werc 71 ollopA eht yb nees htraE",
+        "features": {
+          "layers": {
+            "title": "sreyal niam ruoF",
+            "text": ".tsurc a dna eltnam a ,eroc retuo na ,eroc renni na sah htraE"
+          }
+        }
+      },
+      "mars": {
+        "composition": ".ecnatsid a morf der kool ti sekam erehpsomta sti ni tsuD .muissatop dna muiclac ,muinimula ,muisengam ,nori fo tsurc a dna ,eltnam ykcor a ,ruhplus dna lekcin ,nori fo eroc a htiw tenalp ykcor A",
+        "imageAlt": ".snoiger rekrad htiw ecafrus ytsur a gniwohs ,segami retibro gnikiV morf dekciasom ,sraM fo weiv ruoloc labolg A",
+        "features": {
+          "waterHistory": {
+            "title": "tsap remraw ,rettew A",
+            "text": ".oga sraey fo snoillib ,erehpsomta rekciht a htiw ,remraw dna rettew saw sraM taht ecnedive fo tol a dnuof evah snoissim ASAN"
+          },
+          "astrobiology": {
+            "title": "?efil reve ereht saW",
+            "text": ".noitseuq nepo na si efil detroppus reve sraM rehtehW"
+          }
+        },
+        "moons": {
+          "phobos": {
+            "title": "sobohP",
+            "text": ".sdioretsa derutpac eb yam snoom naitraM htoB .snoom owt s'sraM fo regral ehT"
+          },
+          "deimos": {
+            "title": "somieD",
+            "text": ".dioretsa derutpac a eb yam tI .snoom owt s'sraM fo rellams ehT"
+          }
+        }
+      },
+      "jupiter": {
+        "composition": ".nuS eht ot ralimis ,muileh dna negordyh yltsoM",
+        "imageAlt": ".tenalp eht no aporuE fo wodahs eht htiw ,segami tfarcecaps inissaC morf tliub weiv ebolg detalumis a ni ,spot duolc dednab s'retipuJ",
+        "features": {
+          "greatRedSpot": {
+            "title": "topS deR taerG ehT",
+            "text": ".detupsid si sgnithgis tseilrae eht sa mrots emas eht si tops s'yadot rehtehw tub ,seirutnec rof devresbo neeb sah tI .htraE naht rediw mrots lavo gnilriws A",
+            "dispute": ".3171 ot 5661 morf dedrocer inissaC innavoiG taht 'topS tnenamreP' eht ton ylbaborp si dna ,1381 ni detroper tsrif ylbaborp saw tops s'yadot taht sedulcnoc sdrocer lacirotsih fo yduts 4202 A .sraey 003 naht erom rof devresbo sa tops eht sebircsed ASAN"
+          },
+          "greatRedSpotSize": {
+            "title": "mrots gniknirhs A",
+            "text": ".eb ot desu ti naht rellams si topS deR taerG eht taht wohs snoitavresbo elbbuH"
+          },
+          "jetStreams": {
+            "title": "smaerts tej peeD",
+            "text": ".spot duolc eht woleb peed hcaer smaerts tej tsew-tsae s'retipuJ taht dnuof onuJ"
+          },
+          "trojans": {
+            "title": "sdioretsa najorT",
+            "text": ".demrifnoc neeb tey ton evah elur gnitnuoc sti dna erugif ecruos-yramirp a esuaceb ereh nevig si tnuoc oN .tenalp eht dniheb dna fo daeha ,tibro s'retipuJ erahs sdioretsA"
+          }
+        },
+        "moons": {
+          "galilean": {
+            "title": "snoom naelilaG ehT",
+            "text": ".0161 ni yrevocsid rieht dehsilbup ielilaG oelilaG .snoom tsegral ruof eht era otsillaC dna edemynaG ,aporuE ,oI",
+            "dispute": ".4161 ni desoporp eh seno eht era yadot esu ni seman eht dna ,9061 rebmeceD morf yltnednepedni snoom eht devresbo evah ot demialc suiraM nomiS .yrevocsid eht htiw detiderc yllausu si oelilaG"
+          },
+          "io": {
+            "title": "oI",
+            "text": ".metsyS raloS eht ni ydob evitca yllacinaclov tsom ehT"
+          },
+          "europa": {
+            "title": "aporuE",
+            "text": ".nwonknu si ereht stsixe efil rehtehW .metsyS raloS eht ni erehwesle efil dnif ot secalp tseilekil eht fo eno sa aporuE sebircsed ASAN"
+          },
+          "ganymede": {
+            "title": "edemynaG",
+            "text": ".yrucreM tenalp eht naht reggib ,metsyS raloS eht ni noom tsegral ehT"
+          }
+        }
+      },
+      "saturn": {
+        "composition": ".retipuJ ekil ,muileh dna negordyh yltsoM",
+        "imageAlt": ".sgnir eht ssorca gnillaf wodahs s'tenalp eht htiw ,segami inissaC fo ciasom a ,ruoloc larutan ni sgnir sti dna nrutaS",
+        "features": {
+          "rings": {
+            "title": "sgnir ehT",
+            "text": ".esuoh a sa egral sa seceip ot sniarg ynit morf gnignar ,tsud htiw detaoc kcor dna eci fo sknuhc fo snoilliB"
+          },
+          "ringAge": {
+            "title": "?sgnir eht era dlo woH",
+            "text": ".detupsid si sgnir eht fo ega ehT",
+            "dispute": ".tuo delur eb tonnac ,sraey noillib 5.4 tuoba ,flesti nrutaS sa dlo sa sgnir taht dna ,ega mrif a rof egral oot era seitniatrecnu eht taht eugra srehcraeser rehtO .oga sraey noillim 001 dna noillim 01 neewteb demrof sgnir eht taht etamitse na ot del stnemerusaem inissaC"
+          },
+          "cassiniDivision": {
+            "title": "noisiviD inissaC ehT",
+            "text": ".B gnir morf A gnir setarapes ,noisiviD inissaC eht ,pag ediw A .derevocsid erew yeht redro eht ni srettel htiw deman era sgnir niam ehT"
+          },
+          "northHexagon": {
+            "title": "nogaxeh ralop htron ehT",
+            "text": ".ertnec sti ta mrots gnitator a htiw ,elop htron s'nrutaS sdnuorrus maerts tej depahs-nogaxeh A"
+          }
+        },
+        "moons": {
+          "titan": {
+            "title": "natiT",
+            "text": ".nwonknu si seod ti rehtehw ;efil troppus ylbissop dluoc dna naeco lanretni na evah ot thguoht si natiT .enahtem fo sekal dna ecafrus deduorhs-ezah a htiw noom A"
+          },
+          "enceladus": {
+            "title": "sudalecnE",
+            "text": ".nwonknu si seod ti rehtehw ;efil troppus ylbissop dluoc dna naeco lanretni na evah ot thguoht si tI .noom siht morf yarps retaw fo steJ"
+          },
+          "cassiniMoons": {
+            "title": "inissaC yb dnuof snoom ruoF",
+            "text": ".4861 dna 1761 neewteb enoiD dna syhteT ,aehR ,sutepaI derevocsid inissaC ocinemoD innavoiG"
+          }
+        }
+      },
+      "uranus": {
+        "composition": ".ruoloc eulb sti ti sevig enahteM .eroc ykcor llams a evoba )ainomma dna enahtem ,retaw( slairetam 'yci' fo diulf esned ,toh a si ssam sti fo tsoM",
+        "imageAlt": ".6891 ni 2 regayoV yb dehpargotohp ,csid sselerutaef neerg-eulb elap a sa sunarU",
+        "features": {
+          "tilt": {
+            "title": "edis sti no deppiT",
+            "text": ".metsyS raloS eht ni snosaes emertxe tsom eht ti sevig sihT .tibro sti ot elgna thgir a ta ylraen si rotauqe esohw tenalp ylno eht si sunarU"
+          },
+          "tiltOrigin": {
+            "title": "?detlit ti si yhW",
+            "text": ".dehsilbatse ton si esuac eht dna ,sisehtopyh a si sihT .detseggus neeb sah oga gnol tcejbo dezis-htraE na htiw noisilloc A"
+          },
+          "rings": {
+            "title": "sgnir tniaF",
+            "text": ".sgnir tniaf yb dednuorrus si sunarU"
+          },
+          "prediscovery": {
+            "title": "1871 erofeb sgnithgiS",
+            "text": ".ereh ecruos a tsniaga dekcehc neeb ton evah rats a sa sunarU fo sgnithgis dedrocer reilraE"
+          }
+        },
+        "moons": {
+          "major": {
+            "title": "snoom rojam evif ehT",
+            "text": ".8491 ni repiuK drareG yb adnariM dna ,1581 ni llessaL mailliW yb leirbmU dna leirA ,7871 ni lehcsreH mailliW yb dnuof erew norebO dna ainatiT"
+          },
+          "s2025u1": {
+            "title": "5202 ni dnuof noom wen A",
+            "text": ".5202 ni ,1U 5202/S ,noom llams wen a dnuof epocselet bbeW s'ASAN"
+          }
+        }
+      },
+      "neptune": {
+        "composition": ".enahtem elttil a htiw ,muileh dna negordyh yltsom si erehpsomta stI .eroc ykcor llams a evoba )ainomma dna enahtem ,retaw( slairetam 'yci' fo diulf esned ,toh a si ssam sti fo tsoM",
+        "imageAlt": ".ebolg eulb peed a no sduolc etihw thgirb dna topS kraD taerG eht gniwohs ,2 regayoV yb dehpargotohp enutpeN",
+        "features": {
+          "winds": {
+            "title": "tenalp tseidniw ehT",
+            "text": ".tenalp eht dnuora enahtem nezorf fo sduolc gnippihw ,metsyS raloS eht ni tsetsaf eht era sdniw s'enutpeN"
+          },
+          "greatDarkSpot": {
+            "title": "topS kraD taerG ehT",
+            "text": ".tenalp eht no erehwesle deraeppa evah smrots wen dna ,deraeppasid ecnis sah tI .htraE elohw eht niatnoc ot hguone egral mrots a was 2 regayoV 9891 nI"
+          },
+          "ringArcs": {
+            "title": "scra gnir ypmulC",
+            "text": ".denialpxe ton si nosaer ehT .scra otni spmulc lairetam ,gnir tsomretuo s'enutpeN nI"
+          },
+          "galileoObservation": {
+            "title": "oelilaG yb neeS",
+            "text": ".tenalp a sa ti desingocer reven eH .3161 dna 2161 ni rats a sa enutpeN dedrocer oelilaG"
+          }
+        },
+        "moons": {
+          "triton": {
+            "title": "notirT",
+            "text": ".ecafrus dloc yrev sti morf lairetam yci gniweps sresyeg was 2 regayoV .derutpac enutpeN taht tcejbo tnednepedni na neeb evah ecno yam ti taht stseggus hcihw ,)edargorter( noitator s'enutpeN ot etisoppo snur tibro s'notirT"
+          }
+        },
+        "discoveryNote": ".detupsid si noitciderp eht rof tiderC .reirreV eL niabrU yb snoitaluclac morf ,6481 rebmetpeS ni yrotavresbO nilreB eht ta deifitnedi saw tenalp ehT",
+        "dispute": ".s0991 etal eht ni elihC ni derevocsider dna yrotavresbO hciwneerG layoR eht yb tsol saw ecnednopserroc s'smadA .ytiroirp s'reirreV eL degdelwonkca flesmih smadA hguoht ,tiderc lauqe rof deugra sremonortsa hsitirB dna ,niatirB ni noitaluclac dehsilbupnu na edam dah smadA hcuoC nhoJ .ti fo eerged a nihtiw tenalp eht dnuof ellaG nnahoJ dna noitciderp a dehsilbup reirreV eL"
+      }
+    },
+    "discovery": {
+      "herschelUranus": ".retal sraey owt tenalp a sa detpecca saw ti dna ,rats a ro temoc a saw ti thguoht tsrif eH .1871 ni lehcsreH mailliW yb dnuoF"
+    },
+    "disputeLabel": {
+      "furtherReading": "gnidaer rehtruF"
+    },
+    "units": {
+      "km": "mk",
+      "h": "sruoh",
+      "d": "syad",
+      "deg": "°",
+      "count": "",
+      "cm/yr": "raey rep mc",
+      "arcsec/century": "yrutnec rep sdnocescra",
+      "C": "C°",
+      "mi/h": "hpm",
+      "km/h": "h/mk",
+      "%": "%"
+    },
+    "fields": {
+      "diameter": "retemaiD",
+      "rotationPeriod": "doirep noitatoR",
+      "solarDay": "yad raloS",
+      "orbitalPeriod": "doirep latibrO",
+      "axialTilt": "tlit laixA",
+      "satellites": "snoom nwonK",
+      "composition": "noitisopmoC",
+      "discovery": "yrevocsiD"
+    },
+    "page": {
+      "aboutBody": "ofni {body}",
+      "opensNewTab": "(bat wen a ni snepo)",
+      "pageTitle": "weiV laitseleC eltsaC | {body}",
+      "pageDescription": ".ylnepo deton smialc detupsid htiw ,{body} rof secruos dna serutaef gninifed ,stcaF",
+      "indexTitle": "weiV laitseleC eltsaC | metsyS raloS eht fo seidoB",
+      "indexHeading": "metsyS raloS eht fo seidoB",
+      "indexDescription": ".si ti dehsilbatse llew woh yb dellebal hcae ,stenalp thgie eht dna nooM eht ,nuS eht tuoba stcaf decruoS",
+      "indexIntro": ".detupsid llits era taht smialc eht dna serutaef gninifed ,stcaf decruos daer ot ydob a esoohC",
+      "notFoundTitle": "weiV laitseleC eltsaC | dnuof ton ydoB",
+      "notFoundHeading": "dnuof ton ydoB",
+      "notFoundText": ".ydob taht rof egap noitamrofni on si erehT",
+      "allBodies": "seidob llA",
+      "backToView": "weiv eht ot kcaB",
+      "factsAsOf": "{date} fo sa stcaF",
+      "type": {
+        "star": "ratS",
+        "moon": "nooM",
+        "planet": "tenalP"
+      },
+      "atAGlance": "ecnalg a tA",
+      "atAGlanceCaption": "stcaf nommoC",
+      "columnFact": "tcaF",
+      "columnValue": "eulaV",
+      "columnStatus": "sutatS",
+      "columnAsOf": "fo sA",
+      "features": "serutaef gninifeD",
+      "notableMoons": "snoom elbatoN",
+      "discovery": "yrevocsiD",
+      "sources": "gnidaer rehtruf dna secruoS",
+      "imageCredit": "ecnecil dna tiderc egamI",
+      "unknownValue": "nwonk toN",
+      "retrograde": "edargorter",
+      "derived": "suidar dehsilbup a morf detaluclaC",
+      "alsoReported": "{value} :erugif dehsilbup rehtO",
+      "measurement": "{value} :tnemerusaeM",
+      "eggHeading": "renroc noitciF",
+      "eggTitle": "sselmrah yltsoM",
+      "eggText": ".nuf rof dedulcni ;tnemerusaem a toN .yxalaG eht ot ediuG s'reklihhctiH ehT ni htraE rof yrtne desiver ehT",
+      "eggBadge": "noitciF",
+      "eggLink": "ikiw ediuG s'reklihhctiH eht no erom daeR",
+      "disputed": "detupsiD",
+      "year": "{year} :raeY",
+      "creditedTo": "{names} ot detiderC",
+      "noDiscoverer": ".dedrocer si rerevocsid oN",
+      "creator": "rotaerC",
+      "source": "ecruoS",
+      "licence": "ecneciL",
+      "imageDate": "etad egamI",
+      "retrievedOn": "{date} deveirteR",
+      "excerptOnly": "ylno tprecxe na morf dekcehC",
+      "openSource": ")bat wen a ni snepo( ecruos nepO",
+      "heroCaption": ".{licence} :ecneciL .{creator} :egamI"
+    }
   }
 }

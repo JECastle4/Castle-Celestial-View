@@ -5,6 +5,8 @@ import router, { SUPPORTED_LOCALES } from './router'
 vi.mock('./App.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('./views/AboutView.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('./views/EventsView.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('./views/BodiesIndexView.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('./views/BodyPageView.vue', () => ({ default: { template: '<div />' } }))
 
 describe('regional routes', () => {
   beforeEach(async () => {
@@ -106,5 +108,30 @@ describe('regional routes', () => {
     } finally {
       vi.unstubAllEnvs()
     }
+  })
+})
+
+describe('body information routes', () => {
+  it('sets indexable metadata for the index and a body page', async () => {
+    await router.push('/en-GB/bodies')
+    expect(router.currentRoute.value.name).toBe('bodies')
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href'))
+      .toBe('https://castlecelestialview.net/en-GB/bodies')
+    await router.push('/en-US/bodies/mars')
+    expect(router.currentRoute.value.name).toBe('body')
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href'))
+      .toBe('https://castlecelestialview.net/en-US/bodies/mars')
+    expect(document.title).toContain('Mars')
+  })
+
+  it('marks unknown body slugs noindex', async () => {
+    await router.push('/en-GB/bodies/pluto')
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain('noindex')
+  })
+
+  it('emits no canonical link for the development locale', async () => {
+    await router.push('/xx-reverse/bodies/earth')
+    expect(router.currentRoute.value.name).toBe('body')
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull()
   })
 })

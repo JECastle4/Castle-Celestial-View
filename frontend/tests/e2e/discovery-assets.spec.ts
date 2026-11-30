@@ -18,10 +18,13 @@ test('serves real discovery files and decodable sharing artwork', async ({ page,
         .map(link => link.getAttribute('hreflang')),
     }));
   }, await sitemap.text());
-  expect(entries.map(entry => entry.url)).toEqual([
-    'https://castlecelestialview.net/en-GB/', 'https://castlecelestialview.net/en-GB/events',
-    'https://castlecelestialview.net/en-US/', 'https://castlecelestialview.net/en-US/events',
+  const bodies = ['sun', 'moon', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+  const expected = ['en-GB', 'en-US'].flatMap(locale => [
+    `https://castlecelestialview.net/${locale}/`, `https://castlecelestialview.net/${locale}/events`,
+    `https://castlecelestialview.net/${locale}/bodies`,
+    ...bodies.map(body => `https://castlecelestialview.net/${locale}/bodies/${body}`),
   ]);
+  expect(entries.map(entry => entry.url).sort()).toEqual(expected.sort());
   for (const entry of entries) expect(entry.alternates).toEqual(['en-GB', 'en-US', 'x-default']);
   for (const name of ['home', 'events']) {
     const path = `/social/${name}-v1.png`;
