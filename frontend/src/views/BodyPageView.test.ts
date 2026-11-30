@@ -89,12 +89,15 @@ describe('body information pages', () => {
     wrapper.unmount();
   });
 
-  it('adds an About link to the side panel for bodies with a page', () => {
+  it('adds an info link to the side panel for bodies with a page', () => {
     i18n.global.locale.value = 'en-GB';
     const wrapper = mount(BodyInfoPanel, { props: { bodyId: 'mars' } });
     const link = wrapper.find('a.about-body-link');
     expect(link.attributes('href')).toBe('/en-GB/bodies/mars');
-    expect(link.text()).toContain('About Mars');
+    expect(link.text()).toContain('Mars info');
+    expect(link.attributes('target')).toBe('_blank');
+    expect(link.attributes('rel')).toContain('noopener');
+    expect(link.find('i.fa-circle-info').exists()).toBe(true);
     wrapper.unmount();
   });
 });

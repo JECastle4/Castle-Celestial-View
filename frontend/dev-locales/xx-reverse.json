@@ -571,7 +571,8 @@
       "discovery": "yrevocsiD"
     },
     "page": {
-      "aboutBody": "{body} tuobA",
+      "aboutBody": "ofni {body}",
+      "opensNewTab": "(bat wen a ni snepo)",
       "pageTitle": "weiV laitseleC eltsaC | {body}",
       "pageDescription": ".ylnepo deton smialc detupsid htiw ,{body} rof secruos dna serutaef gninifed ,stcaF",
       "indexTitle": "weiV laitseleC eltsaC | metsyS raloS eht fo seidoB",

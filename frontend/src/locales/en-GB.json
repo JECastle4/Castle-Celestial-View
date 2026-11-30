@@ -574,7 +574,8 @@
 			"discovery": "Discovery"
 		},
 		"page": {
-			"aboutBody": "About {body}",
+			"aboutBody": "{body} info",
+			"opensNewTab": "(opens in a new tab)",
 			"pageTitle": "{body} | Castle Celestial View",
 			"pageDescription": "Facts, defining features and sources for {body}, with disputed claims noted openly.",
 			"indexTitle": "Bodies of the Solar System | Castle Celestial View",

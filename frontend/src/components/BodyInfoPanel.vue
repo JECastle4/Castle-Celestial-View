@@ -4,9 +4,12 @@
       v-if="hasRouter && hasBodyPage"
       class="about-body-link"
       :to="`/${locale}/bodies/${bodyId}`"
+      target="_blank"
+      rel="noopener"
     >
       <i class="fa fa-circle-info" aria-hidden="true"></i>
       {{ t('bodyInfo.page.aboutBody', { body: t(`astronomy.bodyNames.${bodyId}`) }) }}
+      <span class="sr-only">{{ t('bodyInfo.page.opensNewTab') }}</span>
     </RouterLink>
     <template v-if="bodyData">
       <!-- Visibility Status -->
@@ -361,6 +364,15 @@ const translateRetrogradeStatus = (status: string): string => {
   color: #7eb8f7;
   font-size: 0.9rem;
   text-decoration: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .about-body-link:hover,
