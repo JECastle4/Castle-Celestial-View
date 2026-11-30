@@ -53,11 +53,11 @@ BLUE='\033[0;34m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-info()  { echo -e "  ${GREEN}✓${NC} $*"; }
-warn()  { echo -e "  ${YELLOW}!${NC} $*"; }
-err()   { echo -e "  ${RED}✗${NC} $*" >&2; }
-step()  { echo -e "\n${BOLD}── $* ──${NC}"; }
-debug() { if [[ "$VERBOSE" == "true" ]]; then echo -e "  ${BLUE}◇${NC} $*"; fi; }
+info()  { echo -e "  ${GREEN}✓${NC} $*" || true; }
+warn()  { echo -e "  ${YELLOW}!${NC} $*" || true; }
+err()   { echo -e "  ${RED}✗${NC} $*" >&2 || true; }
+step()  { echo -e "\n${BOLD}── $* ──${NC}" || true; }
+debug() { if [[ "$VERBOSE" == "true" ]]; then echo -e "  ${BLUE}◇${NC} $*" || true; fi; }
 
 # ─── Help ─────────────────────────────────────────────────────────────────────
 usage() {
@@ -219,7 +219,11 @@ cleanup() {
 
   # Rollback must not be interrupted by a further signal (e.g. a second Ctrl-C
   # or an SSH hangup); a half-finished restore would leave production stopped.
-  trap '' INT TERM HUP
+  trap '' INT TERM HUP PIPE
+  # Cleanup must run to completion: a failing log write (closed terminal or
+  # pipe) or any other command must not skip the rollback. rollback() checks
+  # each of its own steps explicitly.
+  set +e
 
   step "Cleaning up"
 
@@ -274,6 +278,8 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
+# A closed log pipe must not kill the deploy mid-way; writes just fail quietly.
+trap '' PIPE
 
 # ─── Prerequisites ────────────────────────────────────────────────────────────
 check_prerequisites() {
