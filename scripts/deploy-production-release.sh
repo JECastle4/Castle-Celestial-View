@@ -215,6 +215,10 @@ rollback() {
 cleanup() {
   local exit_code=$?
 
+  # Rollback must not be interrupted by a further signal (e.g. a second Ctrl-C
+  # or an SSH hangup); a half-finished restore would leave production stopped.
+  trap '' INT TERM HUP
+
   step "Cleaning up"
 
   local rollback_failed=false
@@ -255,6 +259,10 @@ cleanup() {
 }
 
 trap cleanup EXIT
+# Turn termination signals into a normal exit so cleanup (and rollback) always runs.
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 
 # ─── Prerequisites ────────────────────────────────────────────────────────────
 check_prerequisites() {
