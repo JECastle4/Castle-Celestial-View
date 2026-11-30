@@ -633,16 +633,22 @@ main() {
   install_frontend
   start_services
 
+  # The new version is up and verified; nothing after this point (such as
+  # printing hints to a closed terminal) may roll back a successful deploy.
+  ROLLBACK_ARMED=false
+
   step "Post-deployment verification"
   if [[ "$DRY_RUN" != "true" ]]; then
-    info "You can verify the deployment with:"
-    echo "    curl http://localhost:8000/api/health"
-    echo "    systemctl status $SERVICE_API"
-    echo "    systemctl status nginx"
-    echo ""
-    info "To check service logs:"
-    echo "    journalctl -u $SERVICE_API -n 50"
-    echo "    journalctl -u nginx -n 50"
+    {
+      info "You can verify the deployment with:"
+      echo "    curl http://localhost:8000/api/health"
+      echo "    systemctl status $SERVICE_API"
+      echo "    systemctl status nginx"
+      echo ""
+      info "To check service logs:"
+      echo "    journalctl -u $SERVICE_API -n 50"
+      echo "    journalctl -u nginx -n 50"
+    } || true
   fi
 }
 
