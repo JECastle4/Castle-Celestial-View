@@ -121,6 +121,12 @@ def test_regional_documents(landing_server, locale, route):
     ("/en-GB/about/", "/en-GB/about"),
     ("/en-US/ABOUT.html", "/en-US/about"),
     ("/en-UK/saved/path", "/en-GB/saved/path"),
+    ("/en-GB/bodies/", "/en-GB/bodies"),
+    ("/en-US/bodies.html", "/en-US/bodies"),
+    ("/en-gb/bodies/mars/", "/en-GB/bodies/mars"),
+    ("/en-US/bodies/mars.html", "/en-US/bodies/mars"),
+    ("/EN-us/BODIES/venus", "/en-US/bodies/venus"),
+    ("/en-GB/bodies/pluto/", "/en-GB/bodies/pluto"),
 ])
 def test_canonical_redirects_preserve_queries(landing_server, path, target):
     request, _ = landing_server
@@ -198,6 +204,13 @@ def test_missing_discovery_assets_never_return_spa_html(landing_server):
     assert_security_headers(headers)
 
 @pytest.mark.parametrize("locale", ["en-GB", "en-US"])
+@pytest.mark.parametrize("path", ["/en-GB/bodies", "/en-US/bodies/earth", "/en-GB/bodies/Mars"])
+def test_body_urls_never_loop_or_return_403(landing_server, path):
+    request, _ = landing_server
+    status, _, _ = request(path)
+    assert status in (200, 404)
+
+
 def test_unknown_body_returns_404_with_index_link(landing_server, locale):
     request, _ = landing_server
     status, _, body = request(f"/{locale}/bodies/pluto")
