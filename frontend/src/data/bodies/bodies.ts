@@ -91,9 +91,8 @@ const satelliteCount = (
 ): NumericFact =>
   num(value, 'count', status, ['jpl-sats', 'nssdca-planets'], {
     asOf: JPL,
-    alternates: [{ value: nssdca, sourceId: 'nssdca-planets', asOf: NSSDCA }],
     ...(value !== nssdca
-      ? { dispute: { noteKey: 'bodyInfo.satellitesNote', furtherReading: ['jpl-sats', 'nssdca-planets'] } }
+      ? { alternates: [{ value: nssdca, sourceId: 'nssdca-planets', asOf: NSSDCA }], dispute: { noteKey: 'bodyInfo.satellitesNote', furtherReading: ['jpl-sats', 'nssdca-planets'] } }
       : {}),
     ...extra
   });

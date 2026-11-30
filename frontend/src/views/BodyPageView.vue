@@ -175,7 +175,7 @@ const rows = computed(() => {
       fact,
       display: fact.kind === 'number' ? formatNumeric(fact) : formatText(fact, field),
       retrograde: fact.kind === 'number' && field === 'rotationPeriod' && fact.value !== null && fact.value < 0,
-      alternates: fact.kind === 'number' ? fact.alternates ?? [] : []
+      alternates: fact.kind === 'number' ? (fact.alternates ?? []).filter(alt => alt.value !== fact.value) : []
     }];
   });
 });
