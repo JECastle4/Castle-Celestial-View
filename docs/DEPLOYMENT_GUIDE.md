@@ -109,6 +109,15 @@ The configuration is included in the repository at `scripts/castle-celestial.ngi
 
 ### Option A: Download from Repository (Recommended)
 
+Use the deploy script. It downloads the config from a release tag, backs up the live config, runs `nginx -t`, reloads nginx, smoke-tests the body URLs and restores the backup if anything fails:
+
+```bash
+sudo ./scripts/deploy-nginx-config.sh v1.1.0.3 --dry-run   # preview
+sudo ./scripts/deploy-nginx-config.sh v1.1.0.3
+```
+
+`deploy-production-release.sh` runs this automatically (`NGINX_CONFIG_UPDATE=true`), so the config always matches the frontend release. Backups are kept in `/var/backups/castle-celestial-nginx`. The manual steps below are the equivalent for a first-time setup:
+
 On your production server:
 
 ```bash

@@ -24,6 +24,7 @@ FE_INSTALL_DIR="/home/$DEPLOY_USER/dist" # Frontend static files directory
 
 # Nginx configuration (frontend is served as static files by nginx)
 NGINX_RELOAD=true                       # Reload nginx after updating frontend files
+NGINX_CONFIG_UPDATE=true                # Also install scripts/castle-celestial.nginx.conf from the release tag (see deploy-nginx-config.sh)
 
 # ─── Constants ────────────────────────────────────────────────────────────────
 REPO="JECastle4/Castle-Celestial-View"
@@ -101,6 +102,7 @@ ${BOLD}Configuration:${NC}
     API_VENV_DIR      (currently: $API_VENV_DIR)
     FE_INSTALL_DIR    (currently: $FE_INSTALL_DIR)
     NGINX_RELOAD      (currently: $NGINX_RELOAD)
+    NGINX_CONFIG_UPDATE (currently: $NGINX_CONFIG_UPDATE; installs the tag's nginx config via deploy-nginx-config.sh)
 
 ${BOLD}Setup required (option B):${NC}
   1. Create systemd service for gunicorn at: /etc/systemd/system/$SERVICE_API.service
@@ -591,7 +593,13 @@ start_services() {
   run_command "Starting $SERVICE_API" \
     systemctl start "$SERVICE_API"
 
-  if [[ "$NGINX_RELOAD" == "true" ]]; then
+  if [[ "$NGINX_CONFIG_UPDATE" == "true" ]]; then
+    # Installs the config from the same tag, tests it, reloads nginx and
+    # restores the previous config itself if validation or smoke tests fail.
+    local nginx_args=("$SCRIPT_DIR/deploy-nginx-config.sh" "$TAG")
+    [[ "$DRY_RUN" == "true" ]] && nginx_args+=(--dry-run)
+    run_command "Deploying nginx config from $TAG" "${nginx_args[@]}"
+  elif [[ "$NGINX_RELOAD" == "true" ]]; then
     run_command "Reloading nginx (frontend updated)" \
       systemctl reload nginx
   fi
