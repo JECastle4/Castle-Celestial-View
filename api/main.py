@@ -484,6 +484,150 @@ def _error_category(status: int, timed_out: bool) -> str | None:
     }.get(status)
 
 
+class _RequestMetricsTracker:  # pylint: disable=too-many-instance-attributes
+    """Per-request metrics state and recording for MetricsMiddleware."""
+
+    def __init__(self, scope):
+        self.scope = scope
+        self.start_time = time.perf_counter()
+        self.metrics = get_metrics()
+        self.method = scope.get("method", "GET")
+        self.request_obj = Request(scope)
+        # Use bounded pre-route label for in-progress tracking
+        self.pre_route_endpoint = _get_pre_route_label(self.request_obj)
+        self.metrics.record_request_start(self.pre_route_endpoint)
+
+        self.status_code = 500
+        self.response_started = False
+        self.error_recorded = False
+        self.is_streaming = False
+        self.endpoint = None
+        self.streaming_metadata = None
+        self.streaming_finalized = False
+
+    @property
+    def timeout_generated(self):
+        """Whether TimeoutMiddleware generated this response."""
+        return self.scope.get("_timeout_middleware_generated", False)
+
+    async def on_response_start(self, message, receive, send):
+        """Record status and either record or defer metrics for the response."""
+        streaming = _is_streaming_response_asgi(message.get("headers", []))
+        disconnected = (
+            not streaming
+            and not self.timeout_generated
+            and await disconnected_before_response(receive)
+        )
+        await send(message)
+        self.response_started = True
+        self.status_code = message.get("status", 500)
+        self.is_streaming = streaming
+        self.endpoint = _get_route_label(self.request_obj)
+
+        if streaming:
+            self._defer_streaming_metrics()
+        else:
+            self._record_non_streaming(disconnected)
+
+        # Track 429 rate limit responses
+        if self.status_code == 429:
+            self.metrics.record_rate_limit_exceeded(self.endpoint)
+
+    def _defer_streaming_metrics(self):
+        self.streaming_metadata = StreamingMetadata(
+            endpoint=self.endpoint,
+            method=self.method,
+            status_code=self.status_code,
+            deferred=True,
+            pre_route_endpoint=self.pre_route_endpoint,
+            start_time=self.start_time
+        )
+        # Store on scope for iterator wrapper to retrieve
+        self.scope.setdefault("state", {})["streaming_metadata"] = self.streaming_metadata
+
+    def _record_non_streaming(self, disconnected):
+        if disconnected:
+            self.metrics.record_abandoned_work(
+                self.endpoint, "client_disconnect", time.perf_counter() - self.start_time
+            )
+        duration = time.perf_counter() - self.start_time
+        self.metrics.record_request(self.endpoint, self.method, self.status_code, duration)
+        is_timeout_generated = self.timeout_generated
+        record_request_completion(self.endpoint, duration, is_timeout=is_timeout_generated)
+        category = _error_category(self.status_code, is_timeout_generated)
+        if category:
+            self.metrics.record_error(self.endpoint, category, self.status_code)
+            self.error_recorded = True
+
+    async def on_response_body(self, message, send):
+        """Record timeout errors and finalize streaming metrics on the last chunk."""
+        await send(message)
+        if self.timeout_generated and not self.error_recorded:
+            self.metrics.record_error(self.endpoint, "timeout", self.status_code)
+            self.error_recorded = True
+        if (
+            self.is_streaming
+            and not message.get("more_body", False)
+            and self.streaming_metadata
+        ):
+            self._finalize_streaming()
+
+    def _finalize_streaming(self):
+        duration = time.perf_counter() - self.start_time
+        is_timeout_generated = self.timeout_generated
+        self.metrics.record_request(
+            self.streaming_metadata.endpoint,
+            self.streaming_metadata.method,
+            self.status_code,
+            duration
+        )
+        record_request_completion(
+            self.endpoint,
+            duration,
+            # Preserve the existing exclusion of streaming 503s from p95.
+            is_timeout=is_timeout_generated or self.status_code == 503
+        )
+        category = _error_category(self.status_code, is_timeout_generated) or (
+            "stream_error" if stream_failure_handled(self.scope) else None
+        )
+        if category and not self.error_recorded:
+            self.metrics.record_error(self.endpoint, category, self.status_code)
+            self.error_recorded = True
+        self.metrics.record_request_end(self.pre_route_endpoint)
+        self.streaming_finalized = True
+
+    async def on_exception(self, receive):
+        """Record metrics for a request whose application raised."""
+        self.endpoint = _get_route_label(self.request_obj)
+        is_timeout = self.timeout_generated
+        if not self.response_started or (self.is_streaming and not self.streaming_finalized):
+            duration = time.perf_counter() - self.start_time
+            if (
+                not self.response_started
+                and not is_timeout
+                and await disconnected_before_response(receive)
+            ):
+                self.metrics.record_abandoned_work(self.endpoint, "client_disconnect", duration)
+            self.metrics.record_request(self.endpoint, self.method, self.status_code, duration)
+            record_request_completion(self.endpoint, duration, is_timeout=is_timeout)
+        if not self.error_recorded:
+            category = "timeout" if is_timeout else (
+                "stream_error" if self.is_streaming else "unhandled_exception"
+            )
+            self.metrics.record_error(self.endpoint, category, self.status_code)
+            self.error_recorded = True
+
+    def finish(self):
+        """Record late stream failures and always release the in-progress gauge."""
+        if self.is_streaming and not self.error_recorded and stream_failure_handled(self.scope):
+            category = "timeout" if self.timeout_generated else "stream_error"
+            self.metrics.record_error(self.endpoint, category, self.status_code)
+        # Streaming metrics are finalized on the last body chunk; if the client
+        # disconnects or the generator raises first, the gauge is released here.
+        if not self.is_streaming or not self.streaming_finalized:
+            self.metrics.record_request_end(self.pre_route_endpoint)
+
+
 class MetricsMiddleware:  # pylint: disable=too-few-public-methods
     """Pure ASGI middleware for recording HTTP request metrics (Phase 3.2).
 
@@ -502,162 +646,31 @@ class MetricsMiddleware:  # pylint: disable=too-few-public-methods
     def __init__(self, asgi_app):
         self.asgi_app = asgi_app
 
-    async def __call__(self, scope, receive, send):  # pylint: disable=too-many-statements
+    async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             await self.asgi_app(scope, receive, send)
             return
 
-        start_time = time.perf_counter()
-        metrics = get_metrics()
-
-        # Extract request info for metrics
-        method = scope.get("method", "GET")
-
-        # Use bounded pre-route label for in-progress tracking
-        request_obj = Request(scope)
-        pre_route_endpoint = _get_pre_route_label(request_obj)
-        metrics.record_request_start(pre_route_endpoint)
-
-        status_code = 500
-        response_started = False
-        error_recorded = False
-        is_streaming = False
-        response_headers = []
-        endpoint = None
-        request_state_metadata = None
-        streaming_finalized = False
+        tracker = _RequestMetricsTracker(scope)
 
         async def send_with_metrics(message):
             """Wrap send to track status and detect streaming responses."""
-            nonlocal status_code, is_streaming, response_headers, endpoint
-            nonlocal request_state_metadata, streaming_finalized
-            nonlocal response_started, error_recorded
-
             if message["type"] == "http.response.start":
-                headers = message.get("headers", [])
-                streaming = _is_streaming_response_asgi(headers)
-                disconnected = (
-                    not streaming
-                    and not scope.get("_timeout_middleware_generated", False)
-                    and await disconnected_before_response(receive)
-                )
+                await tracker.on_response_start(message, receive, send)
+            elif message["type"] == "http.response.body":
+                await tracker.on_response_body(message, send)
+            else:
                 await send(message)
-                response_started = True
-                status_code = message.get("status", 500)
-                response_headers = headers
-                is_streaming = streaming
-
-                endpoint = _get_route_label(request_obj)
-
-                # For streaming responses, prepare deferred metrics recording
-                if is_streaming:
-                    request_state_metadata = StreamingMetadata(
-                        endpoint=endpoint,
-                        method=method,
-                        status_code=status_code,
-                        deferred=True,
-                        pre_route_endpoint=pre_route_endpoint,
-                        start_time=start_time
-                    )
-                    # Store on scope for iterator wrapper to retrieve
-                    if "state" not in scope:
-                        scope["state"] = {}
-                    scope["state"]["streaming_metadata"] = request_state_metadata
-                else:
-                    if disconnected:
-                        metrics.record_abandoned_work(
-                            endpoint, "client_disconnect", time.perf_counter() - start_time
-                        )
-                    # Non-streaming: record metrics immediately
-                    duration = time.perf_counter() - start_time
-                    metrics.record_request(endpoint, method, status_code, duration)
-                    # Check if this is a timeout-generated response to record with is_timeout=True
-                    is_timeout_generated = scope.get("_timeout_middleware_generated", False)
-                    record_request_completion(endpoint, duration, is_timeout=is_timeout_generated)
-                    category = _error_category(status_code, is_timeout_generated)
-                    if category:
-                        metrics.record_error(endpoint, category, status_code)
-                        error_recorded = True
-
-                # Track 429 rate limit responses
-                if status_code == 429:
-                    metrics.record_rate_limit_exceeded(endpoint)
-                return
-
-            if message["type"] == "http.response.body":
-                await send(message)
-                if scope.get("_timeout_middleware_generated", False) and not error_recorded:
-                    metrics.record_error(endpoint, "timeout", status_code)
-                    error_recorded = True
-                # For streaming responses, finalize metrics when the final body chunk is sent
-                if is_streaming and not message.get("more_body", False):
-                    # Last chunk of streaming response - finalize metrics
-                    if request_state_metadata:
-                        duration = time.perf_counter() - start_time
-                        is_timeout_generated = scope.get("_timeout_middleware_generated", False)
-                        metrics.record_request(
-                            request_state_metadata.endpoint,
-                            request_state_metadata.method,
-                            status_code,
-                            duration
-                        )
-                        record_request_completion(
-                            endpoint,
-                            duration,
-                            # Preserve the existing exclusion of streaming 503s from p95.
-                            is_timeout=is_timeout_generated or status_code == 503
-                        )
-                        category = _error_category(status_code, is_timeout_generated) or (
-                            "stream_error" if stream_failure_handled(scope) else None
-                        )
-                        if category and not error_recorded:
-                            metrics.record_error(endpoint, category, status_code)
-                            error_recorded = True
-                        metrics.record_request_end(pre_route_endpoint)
-                        streaming_finalized = True
-                return
-
-            # Pass through to outer send
-            await send(message)
 
         try:
             await self.asgi_app(scope, receive, send_with_metrics)
         except ClientDisconnect:
             raise
         except Exception:
-            endpoint = _get_route_label(request_obj)
-            is_timeout = scope.get("_timeout_middleware_generated", False)
-            if not response_started or (is_streaming and not streaming_finalized):
-                duration = time.perf_counter() - start_time
-                if not response_started and not is_timeout and await disconnected_before_response(
-                    receive
-                ):
-                    metrics.record_abandoned_work(endpoint, "client_disconnect", duration)
-                metrics.record_request(endpoint, method, status_code, duration)
-                record_request_completion(endpoint, duration, is_timeout=is_timeout)
-            if not error_recorded:
-                category = "timeout" if is_timeout else (
-                    "stream_error" if is_streaming else "unhandled_exception"
-                )
-                metrics.record_error(endpoint, category, status_code)
-                error_recorded = True
+            await tracker.on_exception(receive)
             raise
         finally:
-            if is_streaming and not error_recorded and stream_failure_handled(scope):
-                category = "timeout" if scope.get("_timeout_middleware_generated", False) else (
-                    "stream_error"
-                )
-                metrics.record_error(endpoint, category, status_code)
-            # For non-streaming: always record request completion
-            # For streaming: metrics are finalized in send_with_metrics when final body chunk
-            # (more_body=False) is sent. However, if client disconnects or generator raises
-            # before final chunk, we must decrement the in-progress gauge here.
-            if not is_streaming:
-                metrics.record_request_end(pre_route_endpoint)
-            elif is_streaming and not streaming_finalized:
-                # Streaming response did not complete normally (client disconnect or exception)
-                # Clean up in-progress gauge to prevent permanent inflation
-                metrics.record_request_end(pre_route_endpoint)
+            tracker.finish()
 
 
 
@@ -812,14 +825,28 @@ class TimeoutMiddleware:  # pylint: disable=too-few-public-methods
             )
             raise TimeoutError("Timeout response delivery exceeded its budget") from exc
 
+    async def _handle_lifespan(self, scope, receive, send):
+        async def receive_lifespan():
+            message = await receive()
+            if message["type"] == "lifespan.shutdown":
+                await self.background.shutdown()
+            return message
+        await self.asgi_app(scope, receive_lifespan, send)
+
+    def _handle_cancellation(self, task, endpoint, start_time):
+        if not task.done():
+            task.cancel()
+            self.background.track(task, endpoint, start_time, reason=None)
+        elif not task.cancelled():
+            # Retrieve a failure racing with cancellation without replacing cancellation.
+            exception = task.exception()
+            if exception:
+                logger.error("Request failed during cancellation on %s", endpoint,
+                             exc_info=(type(exception), exception, exception.__traceback__))
+
     async def __call__(self, scope, receive, send):
         if scope["type"] == "lifespan":
-            async def receive_lifespan():
-                message = await receive()
-                if message["type"] == "lifespan.shutdown":
-                    await self.background.shutdown()
-                return message
-            await self.asgi_app(scope, receive_lifespan, send)
+            await self._handle_lifespan(scope, receive, send)
             return
         if scope["type"] != "http":
             await self.asgi_app(scope, receive, send)
@@ -890,16 +917,7 @@ class TimeoutMiddleware:  # pylint: disable=too-few-public-methods
             )
         except asyncio.CancelledError:
             detached = True
-            if not task.done():
-                task.cancel()
-                self.background.track(task, endpoint, start_time, reason=None)
-            else:
-                # Retrieve a failure racing with cancellation without replacing cancellation.
-                if not task.cancelled():
-                    exception = task.exception()
-                    if exception:
-                        logger.error("Request failed during cancellation on %s", endpoint,
-                                     exc_info=(type(exception), exception, exception.__traceback__))
+            self._handle_cancellation(task, endpoint, start_time)
             raise
 
 
