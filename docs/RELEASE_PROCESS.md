@@ -44,7 +44,7 @@ frontend/package.json  →  "version": "1.0.0"
 
 ### 3. Update CHANGELOG.md
 
-Add an entry for the new version under `## [Unreleased]` following the format in [CHANGELOG.md](../CHANGELOG.md).
+Add an entry for the new version under `## [Unreleased]` following the format in [CHANGELOG.md](../CHANGELOG.md): rename it to `## [X.Y.Z] - date`, leave an empty `## [Unreleased]` above it, and compare against `git log <last-tag>..HEAD` so no merged change is missing. Call out any deployment requirements (script, nginx, config, env) at the top of the entry.
 
 ### 4. Commit the version bump
 
@@ -109,6 +109,28 @@ gh release edit v1.0.0 --draft=false
 
 > The release is intentionally created as a draft by the CI workflow so you
 > have a chance to verify and update the release notes before it goes public.
+
+---
+
+## Deploying to Production
+
+After the release is published, deploy it to the server (full detail in [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)):
+
+1. **Refresh the deploy scripts on the server first.** The server's copy of `deploy-production-release.sh` is not updated by a deploy. Back up the existing copy, download the one from the release tag (not `main`), re-apply your customised settings (`SERVICE_API`, `DEPLOY_USER`, `API_VENV_DIR`, `FE_INSTALL_DIR`, nginx options; compare with `diff`) and `chmod +x` it. Otherwise an older script without rollback or nginx handling will run, or a fresh copy with default settings may target the wrong installation. `deploy-nginx-config.sh` is fetched automatically from the tag when `NGINX_CONFIG_UPDATE=true`.
+2. **Check the changelog for manual steps** (new env vars, systemd unit, nginx or config changes) and apply them before deploying.
+3. Run `sudo ./deploy-production-release.sh vX.Y.Z --dry-run`, review, then run it without `--dry-run`.
+4. Verify: `systemctl status castle-celestial-api nginx`, `curl -fsS http://localhost:8000/health`, and spot-check the site.
+
+**Automatic rollback:** the script restores the previous API venv and frontend if the deploy fails. The nginx helper restores its own backup (`/var/backups/castle-celestial-nginx`) if `nginx -t` or its smoke tests fail; if a *later* step fails, restore the matching backup manually, then `sudo nginx -t && sudo systemctl reload nginx`.
+
+### Rolling back a release
+
+To go back to an earlier tag (e.g. v1.3.0 → v1.2.0) after a successful deploy, keep using the **newer** script: older scripts do not remove the `castle-celestial-view`/`astronomy-tools` distribution left by the package rename, leaving both owning the shared `api` package. The newer script's cleanup handles both directions.
+
+1. Older tags have no `deploy-nginx-config.sh`, so set `NGINX_CONFIG_UPDATE=false` in the script (it keeps `NGINX_RELOAD=true`).
+2. Run `sudo ./deploy-production-release.sh vPREVIOUS --dry-run`, then without `--dry-run`.
+3. Restore the matching nginx config from `/var/backups/castle-celestial-nginx` to `/etc/nginx/sites-available/castle-celestial`, then `sudo nginx -t && sudo systemctl reload nginx`.
+4. Verify with `curl -fsS http://localhost:8000/health` and spot-check the site.
 
 ---
 
