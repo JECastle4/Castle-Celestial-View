@@ -123,7 +123,7 @@ on_exit() {
   exit "$rc"
 }
 trap on_exit EXIT
-trap 'exit 130' INT TERM
+trap 'exit 130' HUP INT TERM
 
 URL="https://raw.githubusercontent.com/$REPO/$REF/scripts/castle-celestial.nginx.conf"
 echo "── nginx config deployment ($REF) ──"

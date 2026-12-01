@@ -259,7 +259,7 @@ on_exit() {
   exit "$rc"
 }
 trap on_exit EXIT
-trap 'exit 130' INT TERM
+trap 'exit 130' HUP INT TERM
 
 reload_sshd() {
   systemctl reload ssh 2>/dev/null || systemctl reload sshd
