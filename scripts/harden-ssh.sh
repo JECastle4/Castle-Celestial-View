@@ -119,6 +119,7 @@ scan_conf() {
     case "$key" in
       match) IN_MATCH=true ;;
       include)
+        rest="${rest//\"/}"; rest="${rest//\x27/}"
         for pat in $rest; do
           [[ "$pat" == /* ]] || pat="$(dirname "$SSHD_CONFIG")/$pat"
           for inc in $pat; do scan_conf "$inc" $((depth + 1)); done
