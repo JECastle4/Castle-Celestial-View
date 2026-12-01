@@ -288,6 +288,10 @@ Some hosting providers inject cloud-init user-data (not changeable from this rep
 `scripts/harden-ssh.sh` is idempotent and safe to re-run:
 
 ```bash
+# The server usually has no repo checkout; download the script from a release tag (or main) first
+curl -fsSLo harden-ssh.sh https://raw.githubusercontent.com/JECastle4/Castle-Celestial-View/main/scripts/harden-ssh.sh
+chmod +x harden-ssh.sh   # then run it as ./harden-ssh.sh instead of ./scripts/harden-ssh.sh
+
 # Preview, then apply (optionally also lock the root password)
 sudo ./scripts/harden-ssh.sh --dry-run
 sudo ./scripts/harden-ssh.sh [--lock-root-password] [--yes]
