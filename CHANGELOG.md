@@ -8,6 +8,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Fixed
+- `deploy-nginx-config.sh` now rolls back every change on any failure (new site file, the `sites-enabled` symlink it created, and any legacy site) and re-checks `nginx -t`, so a failed deploy can no longer leave a dangling symlink that breaks nginx.
+- `deploy-nginx-config.sh` detects a hand-installed legacy `celestial-view` site, backs it up with a timestamp in `/var/backups/castle-celestial-nginx`, disables it and replaces it, leaving a single enabled site (avoids "duplicate default server"). Set `NGINX_MIGRATE_LEGACY=false` to abort before changing anything; `LEGACY_SITE_NAME` overrides the legacy name.
+
 ### Security
 - nginx catch-all `default_server` 443 block now sets the same `ssl_protocols`, `ssl_ciphers` (AEAD-only) and `ssl_prefer_server_ciphers` as the main server block, so legacy TLS 1.2 suites (CBC-SHA, CAMELLIA, ARIA, AES-CCM_8) are no longer offered on it (#295).
 

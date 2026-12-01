@@ -116,7 +116,7 @@ sudo ./scripts/deploy-nginx-config.sh v1.1.0.3 --dry-run   # preview
 sudo ./scripts/deploy-nginx-config.sh v1.1.0.3
 ```
 
-`deploy-production-release.sh` runs this automatically (`NGINX_CONFIG_UPDATE=true`), so the config always matches the frontend release. It fetches the helper from the release tag itself, so a standalone copy of the release script is enough. If your frontend root or certificates differ from the defaults (`/home/deployuser/dist`, `/etc/letsencrypt/live/castlecelestialview.net`), run the helper with `FE_INSTALL_DIR` and `SSL_LIVE_DIR` set; the release script passes `FE_INSTALL_DIR` through, so set `SSL_LIVE_DIR` in its environment too if needed. Backups are kept in `/var/backups/castle-celestial-nginx`. The manual steps below are the equivalent for a first-time setup:
+`deploy-production-release.sh` runs this automatically (`NGINX_CONFIG_UPDATE=true`), so the config always matches the frontend release. It fetches the helper from the release tag itself, so a standalone copy of the release script is enough. If your frontend root or certificates differ from the defaults (`/home/deployuser/dist`, `/etc/letsencrypt/live/castlecelestialview.net`), run the helper with `FE_INSTALL_DIR` and `SSL_LIVE_DIR` set; the release script passes `FE_INSTALL_DIR` through, so set `SSL_LIVE_DIR` in its environment too if needed. Backups are kept in `/var/backups/castle-celestial-nginx`. An existing hand-installed `celestial-view` site is backed up, disabled and replaced so only one site is enabled (`NGINX_MIGRATE_LEGACY=false` aborts instead); any failure rolls everything back. The manual steps below are the equivalent for a first-time setup:
 
 On your production server:
 

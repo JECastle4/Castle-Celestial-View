@@ -14,6 +14,11 @@ REPO="JECastle4/Castle-Celestial-View"
 NGINX_SITE_FILE="${NGINX_SITE_FILE:-/etc/nginx/sites-available/castle-celestial}"
 NGINX_SITE_LINK="${NGINX_SITE_LINK:-/etc/nginx/sites-enabled/castle-celestial}"
 NGINX_BACKUP_DIR="${NGINX_BACKUP_DIR:-/var/backups/castle-celestial-nginx}"
+# Servers set up by hand used a different site name; migrate it so only one site is enabled.
+LEGACY_SITE_NAME="${LEGACY_SITE_NAME:-celestial-view}"
+NGINX_MIGRATE_LEGACY="${NGINX_MIGRATE_LEGACY:-true}"
+LEGACY_SITE_FILE="$(dirname "$NGINX_SITE_FILE")/$LEGACY_SITE_NAME"
+LEGACY_SITE_LINK="$(dirname "$NGINX_SITE_LINK")/$LEGACY_SITE_NAME"
 SITE_HOST="${SITE_HOST:-castlecelestialview.net}"
 # Server-specific paths baked into the repository config; override to match this server.
 FE_INSTALL_DIR="${FE_INSTALL_DIR:-/home/deployuser/dist}"
@@ -36,7 +41,12 @@ Usage: sudo $0 <ref> [--dry-run] [--no-verify]
   --dry-run    Download and validate the config's presence only; change nothing
   --no-verify  Skip the post-reload HTTP smoke tests
 
+An existing legacy site (LEGACY_SITE_NAME, default celestial-view) is backed up, disabled
+and replaced by this one; set NGINX_MIGRATE_LEGACY=false to abort instead. Any failure
+rolls back every change (new file, symlink, legacy site) and re-checks nginx -t.
+
 Environment overrides: NGINX_SITE_FILE, NGINX_SITE_LINK, NGINX_BACKUP_DIR, SITE_HOST,
+LEGACY_SITE_NAME, NGINX_MIGRATE_LEGACY,
 FE_INSTALL_DIR (frontend root) and SSL_LIVE_DIR (certificate directory); these are
 substituted into the downloaded config so customised servers keep their settings.
 EOF
@@ -69,7 +79,47 @@ fi
 
 WORK_FILE="$(mktemp)"
 BACKUP_FILE=""
-trap 'rm -f "$WORK_FILE"' EXIT
+LINK_CREATED=false
+LEGACY_FILE_BACKUP=""
+LEGACY_LINK_TARGET=""
+LEGACY_ENABLED_BACKUP=""
+ROLLBACK_ARMED=false
+
+rollback() {
+  warn "Rolling back nginx config changes"
+  if [[ "$LINK_CREATED" == "true" ]]; then rm -f "$NGINX_SITE_LINK"; fi
+  if [[ -n "$BACKUP_FILE" ]]; then
+    cp -a "$BACKUP_FILE" "$NGINX_SITE_FILE" || err "Could not restore $NGINX_SITE_FILE from $BACKUP_FILE"
+  else
+    rm -f "$NGINX_SITE_FILE"
+  fi
+  if [[ -n "$LEGACY_FILE_BACKUP" ]]; then
+    cp -a "$LEGACY_FILE_BACKUP" "$LEGACY_SITE_FILE" || err "Could not restore $LEGACY_SITE_FILE from $LEGACY_FILE_BACKUP"
+  fi
+  if [[ -n "$LEGACY_LINK_TARGET" ]]; then
+    ln -sfn "$LEGACY_LINK_TARGET" "$LEGACY_SITE_LINK" || err "Could not restore $LEGACY_SITE_LINK"
+  elif [[ -n "$LEGACY_ENABLED_BACKUP" ]]; then
+    cp -a "$LEGACY_ENABLED_BACKUP" "$LEGACY_SITE_LINK" || err "Could not restore $LEGACY_SITE_LINK"
+  fi
+  if nginx -t 2>/dev/null; then
+    systemctl reload nginx || err "Rolled back, but nginx reload failed; reload manually"
+    warn "Previous nginx state restored"
+  else
+    err "nginx -t still fails after rollback; fix manually (backups: $NGINX_BACKUP_DIR)"
+  fi
+}
+
+on_exit() {
+  local rc=$?
+  rm -f "$WORK_FILE"
+  if [[ $rc -ne 0 && "$ROLLBACK_ARMED" == "true" ]]; then
+    ROLLBACK_ARMED=false
+    rollback || true
+  fi
+  exit "$rc"
+}
+trap on_exit EXIT
+trap 'exit 130' INT TERM
 
 URL="https://raw.githubusercontent.com/$REPO/$REF/scripts/castle-celestial.nginx.conf"
 echo "── nginx config deployment ($REF) ──"
@@ -90,6 +140,23 @@ if ! grep -q "root $FE_INSTALL_DIR;" "$WORK_FILE"; then
   exit 1
 fi
 
+legacy_present() {
+  [[ "$LEGACY_SITE_FILE" != "$NGINX_SITE_FILE" ]] || return 1
+  [[ -e "$LEGACY_SITE_FILE" || -L "$LEGACY_SITE_FILE" || -e "$LEGACY_SITE_LINK" || -L "$LEGACY_SITE_LINK" ]]
+}
+
+LEGACY_FOUND=false
+if legacy_present; then
+  LEGACY_FOUND=true
+  if [[ "$NGINX_MIGRATE_LEGACY" != "true" ]]; then
+    err "Existing legacy nginx site found ($LEGACY_SITE_FILE / $LEGACY_SITE_LINK)."
+    err "Installing $NGINX_SITE_FILE alongside it would enable two default servers and break nginx -t."
+    err "Nothing was changed. Re-run without NGINX_MIGRATE_LEGACY=false to migrate it, or remove it first."
+    exit 1
+  fi
+  info "Legacy site $LEGACY_SITE_NAME found; it will be backed up, disabled and replaced"
+fi
+
 if [[ "$DRY_RUN" == "true" ]]; then
   if [[ -f "$NGINX_SITE_FILE" ]] && diff -q "$NGINX_SITE_FILE" "$WORK_FILE" >/dev/null; then
     info "[dry-run] Live config already matches $REF"
@@ -99,47 +166,56 @@ if [[ "$DRY_RUN" == "true" ]]; then
   exit 0
 fi
 
-if [[ -f "$NGINX_SITE_FILE" ]] && diff -q "$NGINX_SITE_FILE" "$WORK_FILE" >/dev/null; then
+if [[ "$LEGACY_FOUND" != "true" && -f "$NGINX_SITE_FILE" ]] && diff -q "$NGINX_SITE_FILE" "$WORK_FILE" >/dev/null; then
   info "Live config already matches $REF; nothing to change"
   exit 0
 fi
 
-restore_backup() {
-  if [[ -n "$BACKUP_FILE" ]]; then
-    cp -a "$BACKUP_FILE" "$NGINX_SITE_FILE"
-    if nginx -t 2>/dev/null; then
-      systemctl reload nginx
-      warn "Restored previous nginx config from $BACKUP_FILE"
-    else
-      err "Restored config still fails nginx -t; fix manually (backup: $BACKUP_FILE)"
-    fi
-  else
-    rm -f "$NGINX_SITE_FILE"
-    warn "Removed newly installed config (there was no previous one)"
-  fi
-}
+STAMP="$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$NGINX_BACKUP_DIR"
 
+# Take every backup before changing anything, then arm the rollback.
 if [[ -f "$NGINX_SITE_FILE" ]]; then
-  mkdir -p "$NGINX_BACKUP_DIR"
-  BACKUP_FILE="$NGINX_BACKUP_DIR/castle-celestial.$(date +%Y%m%d-%H%M%S).conf"
+  BACKUP_FILE="$NGINX_BACKUP_DIR/castle-celestial.$STAMP.conf"
   cp -a "$NGINX_SITE_FILE" "$BACKUP_FILE"
   info "Backed up live config to $BACKUP_FILE"
 fi
+if [[ "$LEGACY_FOUND" == "true" ]]; then
+  if [[ -e "$LEGACY_SITE_FILE" ]]; then
+    LEGACY_FILE_BACKUP="$NGINX_BACKUP_DIR/$LEGACY_SITE_NAME.$STAMP.conf"
+    cp -aL "$LEGACY_SITE_FILE" "$LEGACY_FILE_BACKUP"
+    info "Backed up legacy config to $LEGACY_FILE_BACKUP"
+  fi
+  if [[ -L "$LEGACY_SITE_LINK" ]]; then
+    LEGACY_LINK_TARGET="$(readlink "$LEGACY_SITE_LINK")"
+  elif [[ -e "$LEGACY_SITE_LINK" ]]; then
+    LEGACY_ENABLED_BACKUP="$NGINX_BACKUP_DIR/$LEGACY_SITE_NAME.enabled.$STAMP.conf"
+    cp -a "$LEGACY_SITE_LINK" "$LEGACY_ENABLED_BACKUP"
+  fi
+fi
+
+ROLLBACK_ARMED=true
+
+if [[ "$LEGACY_FOUND" == "true" ]]; then
+  rm -f "$LEGACY_SITE_LINK" "$LEGACY_SITE_FILE"
+  info "Disabled legacy site $LEGACY_SITE_NAME"
+fi
 
 install -m 0644 "$WORK_FILE" "$NGINX_SITE_FILE"
-[[ -e "$NGINX_SITE_LINK" ]] || ln -s "$NGINX_SITE_FILE" "$NGINX_SITE_LINK"
+if [[ ! -e "$NGINX_SITE_LINK" && ! -L "$NGINX_SITE_LINK" ]]; then
+  ln -s "$NGINX_SITE_FILE" "$NGINX_SITE_LINK"
+  LINK_CREATED=true
+fi
 info "Installed $NGINX_SITE_FILE"
 
 if ! nginx -t; then
   err "nginx -t failed for the new config"
-  restore_backup
   exit 1
 fi
 info "nginx -t passed"
 
 if ! systemctl reload nginx; then
   err "nginx reload failed"
-  restore_backup
   exit 1
 fi
 info "nginx reloaded"
@@ -170,9 +246,9 @@ if [[ "$SMOKE_TEST_ENABLED" == "true" ]]; then
     fi
   done
   if [[ "$failed" == "true" ]]; then
-    restore_backup
     exit 1
   fi
 fi
 
+ROLLBACK_ARMED=false
 info "nginx config deployed"
