@@ -8,6 +8,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Fixed
+- `deploy-production-release.sh` prerequisite check no longer reports existing systemd services (including nginx) as missing: it uses `systemctl cat` instead of `list-unit-files | grep -q`, which failed under `pipefail` when `systemctl` was killed by SIGPIPE.
+
 ## [1.3.0] - 2026-12-01
 
 **Deployment:** requires updating `deploy-production-release.sh` on the server

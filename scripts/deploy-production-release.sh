@@ -299,7 +299,9 @@ check_prerequisites() {
   done
 
   # Verify services exist by checking if the service files are loaded
-  if ! systemctl list-unit-files 2>/dev/null | grep -q "castle-celestial-api"; then
+  # `systemctl cat` avoids `list-unit-files | grep -q`, which fails under
+  # pipefail when grep exits early and systemctl is killed by SIGPIPE.
+  if ! systemctl cat "$SERVICE_API" >/dev/null 2>&1; then
     err "Systemd service not found: $SERVICE_API"
     err "Expected: /etc/systemd/system/$SERVICE_API.service"
     missing=1
@@ -308,7 +310,7 @@ check_prerequisites() {
   fi
 
   # Verify nginx exists
-  if ! systemctl list-unit-files 2>/dev/null | grep -q "nginx"; then
+  if ! systemctl cat nginx >/dev/null 2>&1; then
     err "Systemd service not found: nginx"
     missing=1
   else
