@@ -369,8 +369,9 @@ Before deploying to production, test the script on your development machine:
    ```bash
    cd /home/deployuser
    
-   # Download the deployment script from the repository
-   sudo curl -fsSL https://raw.githubusercontent.com/JECastle4/Castle-Celestial-View/main/scripts/deploy-production-release.sh \
+   # Download the deployment script from the release tag you are about to deploy
+   # (replace vX.Y.Z; re-run this before every release so the script stays current)
+   sudo curl -fsSL https://raw.githubusercontent.com/JECastle4/Castle-Celestial-View/vX.Y.Z/scripts/deploy-production-release.sh \
      -o deploy-production-release.sh
    
    sudo chmod +x deploy-production-release.sh
@@ -489,19 +490,21 @@ sudo kill -9 <PID>
 
 ### Restore a backup
 
-If deployment goes wrong, backups are saved at `/opt/castle-celestial/backups/`:
+The deploy script rolls back automatically on failure. For a manual restore, backups are saved at `/opt/castle-celestial/backups/` (adjust to your configured paths and service names; the frontend is static files served by nginx, so there is no frontend service):
 
 ```bash
 # List backups
 ls -la /opt/castle-celestial/backups/
 
 # Restore from backup (manual for now)
-sudo systemctl stop castle-celestial-api castle-celestial-frontend
+sudo systemctl stop castle-celestial-api
 sudo rm -rf /opt/castle-celestial/api /opt/castle-celestial/frontend
 sudo cp -r /opt/castle-celestial/backups/backup-v1.0.0-20260731-123456/api /opt/castle-celestial/
 sudo cp -r /opt/castle-celestial/backups/backup-v1.0.0-20260731-123456/frontend /opt/castle-celestial/
-sudo systemctl start castle-celestial-api castle-celestial-frontend
+sudo systemctl start castle-celestial-api
 ```
+
+If the nginx config was changed, also restore the latest file from `/var/backups/castle-celestial-nginx` to `/etc/nginx/sites-available/castle-celestial`, then `sudo nginx -t && sudo systemctl reload nginx`.
 
 ---
 

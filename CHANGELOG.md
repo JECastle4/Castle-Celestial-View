@@ -8,7 +8,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-01
+
+**Deployment:** requires updating `deploy-production-release.sh` on the server
+before deploying, and installs the new nginx config (body-page redirects, 404 for
+unknown bodies) via the new `deploy-nginx-config.sh` — see docs/DEPLOYMENT_GUIDE.md.
+
 ### Changed
+- Deploy script rolls back automatically: it snapshots the whole API venv and frontend, stops the API first, checks every step, handles first-time installs, rejects symlinked venv/frontend paths, runs cleanup on INT/TERM/HUP and disarms rollback once services are verified. It also removes the legacy `astronomy-tools` distribution left by the package rename.
+- Routine dependency updates (vue-i18n 11.4.24, vue-router and Vue ecosystem, dev-dependencies group); `jest-axe` `toHaveNoViolations` type augmentation for Vitest.
+- Documented the v1.2.0 external penetration test results in the security audit log.
 - Refreshed README and CONTRIBUTING; added issue forms, PR template, Code of Conduct, SECURITY, SUPPORT, CODEOWNERS and AI agent guidance (AGENTS.md, CLAUDE.md, Copilot instructions). Moved guides and historical reports from the repository root into `docs/`, and renamed the Python package to `castle-celestial-view`.
 
 ### Added
@@ -35,9 +44,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ### Changed
 - Code complexity refactor (#246).
 - Routine dependency updates (frontend, Python, Playwright base image).
-- (existing changes; nginx API timeouts also need the manual update)
-
-## [Unreleased]
+- Document timeout/disconnect behaviour, duplicate-work risk on retries, and the
+  distinction between rate limiting, HTTP requests in progress and running background work.
+- Nginx API inactivity timeouts aligned with the backend's maximum adaptive budget
+  (also needs the manual nginx update).
 
 ### Added
 - Runtime response-cache entry, estimated-memory, eviction and expiration metrics,
@@ -58,10 +68,6 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - Align supplied nginx API inactivity timeouts with the backend's maximum adaptive budget.
 - Preserve included-router prefixes in HTTP metric labels so completion samples
   feed the same endpoint's adaptive timeout tracker.
-
-### Changed
-- Document timeout/disconnect behaviour, duplicate-work risk on retries, and the
-  distinction between rate limiting, HTTP requests in progress and running background work.
 
 ## [1.1.1] - 2026-08-01
 

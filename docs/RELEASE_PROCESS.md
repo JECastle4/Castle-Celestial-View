@@ -44,7 +44,7 @@ frontend/package.json  →  "version": "1.0.0"
 
 ### 3. Update CHANGELOG.md
 
-Add an entry for the new version under `## [Unreleased]` following the format in [CHANGELOG.md](../CHANGELOG.md).
+Add an entry for the new version under `## [Unreleased]` following the format in [CHANGELOG.md](../CHANGELOG.md): rename it to `## [X.Y.Z] - date`, leave an empty `## [Unreleased]` above it, and compare against `git log <last-tag>..HEAD` so no merged change is missing. Call out any deployment requirements (script, nginx, config, env) at the top of the entry.
 
 ### 4. Commit the version bump
 
@@ -109,6 +109,19 @@ gh release edit v1.0.0 --draft=false
 
 > The release is intentionally created as a draft by the CI workflow so you
 > have a chance to verify and update the release notes before it goes public.
+
+---
+
+## Deploying to Production
+
+After the release is published, deploy it to the server (full detail in [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)):
+
+1. **Refresh the deploy scripts on the server first.** The server's copy of `deploy-production-release.sh` is not updated by a deploy. Download the one from the release tag (not `main`) and `chmod +x` it before running it, otherwise an older script without rollback or nginx handling will run. `deploy-nginx-config.sh` is fetched automatically from the tag when `NGINX_CONFIG_UPDATE=true`.
+2. **Check the changelog for manual steps** (new env vars, systemd unit, nginx or config changes) and apply them before deploying.
+3. Run `sudo ./deploy-production-release.sh vX.Y.Z --dry-run`, review, then run it without `--dry-run`.
+4. Verify: `systemctl status castle-celestial-api nginx`, `curl http://localhost:8000/api/health`, and spot-check the site.
+
+**Rollback:** the script restores the previous API venv and frontend automatically if the deploy fails. The nginx helper restores its own backup (`/var/backups/castle-celestial-nginx`) if `nginx -t` or its smoke tests fail; if a *later* step fails, restore that backup manually and reload nginx. To roll back a successful but bad release, redeploy the previous tag with the previous tag's script.
 
 ---
 
