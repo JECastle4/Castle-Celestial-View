@@ -83,6 +83,7 @@ LINK_CREATED=false
 LEGACY_FILE_BACKUP=""
 LEGACY_LINK_TARGET=""
 LEGACY_ENABLED_BACKUP=""
+RETARGETED_LINK_TARGET=""
 ROLLBACK_ARMED=false
 
 rollback() {
@@ -95,6 +96,9 @@ rollback() {
   fi
   if [[ -n "$LEGACY_FILE_BACKUP" ]]; then
     cp -a "$LEGACY_FILE_BACKUP" "$LEGACY_SITE_FILE" || err "Could not restore $LEGACY_SITE_FILE from $LEGACY_FILE_BACKUP"
+  fi
+  if [[ -n "$RETARGETED_LINK_TARGET" ]]; then
+    ln -sfn "$RETARGETED_LINK_TARGET" "$NGINX_SITE_LINK" || err "Could not restore $NGINX_SITE_LINK"
   fi
   if [[ -n "$LEGACY_LINK_TARGET" ]]; then
     ln -sfn "$LEGACY_LINK_TARGET" "$LEGACY_SITE_LINK" || err "Could not restore $LEGACY_SITE_LINK"
@@ -206,6 +210,14 @@ install -m 0644 "$WORK_FILE" "$NGINX_SITE_FILE"
 if [[ ! -e "$NGINX_SITE_LINK" && ! -L "$NGINX_SITE_LINK" ]]; then
   ln -s "$NGINX_SITE_FILE" "$NGINX_SITE_LINK"
   LINK_CREATED=true
+elif [[ -L "$NGINX_SITE_LINK" && ! -e "$NGINX_SITE_LINK" ]]; then
+  # Existing enabled entry now dangling because it pointed at the legacy file: retarget it.
+  link_target="$(readlink "$NGINX_SITE_LINK")"
+  if [[ "$(basename "$link_target")" == "$LEGACY_SITE_NAME" ]]; then
+    RETARGETED_LINK_TARGET="$link_target"
+    ln -sfn "$NGINX_SITE_FILE" "$NGINX_SITE_LINK"
+    info "Retargeted $NGINX_SITE_LINK from $link_target"
+  fi
 fi
 info "Installed $NGINX_SITE_FILE"
 

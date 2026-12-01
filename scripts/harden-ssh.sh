@@ -103,20 +103,38 @@ sshd_t() { "$SSHD_BIN" -t -f "$SSHD_CONFIG"; }
 # `sshd -T -C` can only test one connection at a time, so address/host-scoped Match blocks
 # (e.g. `Match Address 203.0.113.0/24`) would stay invisible. Instead, list any Match-block
 # line that sets an authentication directive to something other than "no".
-match_conflicts() {
-  local f
-  for f in "$SSHD_CONFIG" "$SSHD_DROPIN_DIR"/*.conf; do
-    [[ -f "$f" ]] || continue
-    awk -v f="$f" '
-      { line=$0; sub(/^[ \t]+/, "", line); if (line == "" || line ~ /^#/) next
-        split(tolower(line), a, /[ \t=]+/)
-        if (a[1] == "match") { m = 1; next }
-        if (m && (a[1] == "passwordauthentication" || a[1] == "kbdinteractiveauthentication" ||
-                  a[1] == "challengeresponseauthentication" || a[1] == "permitrootlogin") && a[2] != "no")
-          print f ": " $0 }' "$f"
-  done
+# Walks the config and every Include (recursively), carrying Match context across files.
+# Conservative: once a Match line was seen, it stays active for the rest of the walk,
+# including inside included files and after an include returns.
+IN_MATCH=false
+scan_conf() {
+  local f="$1" depth="$2" line key rest pat inc
+  [[ -f "$f" && "$depth" -lt 8 ]] || return 0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line#"${line%%[![:space:]]*}"}"
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    key="${line%%[[:space:]=]*}"
+    rest="${line#"$key"}"; key="${key,,}"; rest="${rest#"${rest%%[![:space:]=]*}"}"
+    rest="${rest#=}"; rest="${rest#"${rest%%[![:space:]]*}"}"
+    case "$key" in
+      match) IN_MATCH=true ;;
+      include)
+        for pat in $rest; do
+          [[ "$pat" == /* ]] || pat="$(dirname "$SSHD_CONFIG")/$pat"
+          for inc in $pat; do scan_conf "$inc" $((depth + 1)); done
+        done ;;
+      passwordauthentication|kbdinteractiveauthentication|challengeresponseauthentication|permitrootlogin)
+        if [[ "$IN_MATCH" == "true" && "${rest%%[[:space:]]*}" != "no" ]]; then
+          echo "$f: $line"
+        fi ;;
+    esac
+  done <"$f"
 }
-
+match_conflicts() {
+  IN_MATCH=false
+  scan_conf "$SSHD_CONFIG" 0
+  # Drop-ins not reachable through Include are not read by sshd, so they are not scanned.
+}
 # Effective settings for one connecting user; -C makes sshd evaluate Match blocks.
 sshd_for() { "$SSHD_BIN" -T -f "$SSHD_CONFIG" -C "user=$1,host=localhost,addr=127.0.0.1" 2>/dev/null; }
 
