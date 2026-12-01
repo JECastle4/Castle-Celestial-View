@@ -290,10 +290,10 @@ Some hosting providers inject cloud-init user-data (not changeable from this rep
 ```bash
 # Preview, then apply (optionally also lock the root password)
 sudo ./scripts/harden-ssh.sh --dry-run
-sudo ./scripts/harden-ssh.sh [--lock-root-password]
+sudo ./scripts/harden-ssh.sh [--lock-root-password] [--yes]
 ```
 
-It refuses to run unless `~deployuser/.ssh/authorized_keys` contains a key (override the user with `DEPLOY_USER`), so you cannot lock yourself out. It then writes `/etc/ssh/sshd_config.d/00-castle-hardening.conf` (`PasswordAuthentication no`, `PermitRootLogin no`, `ChallengeResponseAuthentication no`), which wins over `50-cloud-init.conf` because sshd keeps the first value it reads and reads drop-ins in name order. It removes stray `PermitRootLogin yes` lines, runs `sshd -t`, verifies the effective values with `sshd -T`, and reloads sshd (open sessions stay connected). Any failure restores every file it changed; backups are kept in `/var/backups/castle-celestial-ssh`.
+It refuses to run unless `~deployuser/.ssh/authorized_keys` contains a public key that `ssh-keygen` can parse and sshd allows public-key login for that user (override the user with `DEPLOY_USER`), and it asks you to confirm key login from a second session (`--yes` skips the prompt; non-interactive runs require it), so you cannot lock yourself out. It then writes `/etc/ssh/sshd_config.d/00-castle-hardening.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `ChallengeResponseAuthentication no`, `PermitRootLogin no`), which wins over `50-cloud-init.conf` because sshd keeps the first value it reads and reads drop-ins in name order. It removes stray `PermitRootLogin yes` lines, runs `sshd -t`, verifies the effective values with `sshd -T -C` globally and for `deployuser` and root (so `Match` blocks and earlier directives that keep password, keyboard-interactive or root login enabled make it fail and roll back), and reloads sshd. All checks honour `SSHD_CONFIG` via `sshd -f` (open sessions stay connected). Any failure restores every file it changed; backups are kept in `/var/backups/castle-celestial-ssh`.
 
 **Before closing your session**, open a second terminal and confirm key login works (`ssh deployuser@<host>`), and that password login is refused:
 

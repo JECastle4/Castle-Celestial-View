@@ -8,17 +8,18 @@
 # appends `PermitRootLogin yes` to /etc/ssh/sshd_config.
 #
 # What it does:
-#   1. Refuses to run unless ~$DEPLOY_USER/.ssh/authorized_keys has a key, so
-#      nobody is locked out.
+#   1. Refuses to run unless ~$DEPLOY_USER/.ssh/authorized_keys has a parseable public key,
+#      sshd lets $DEPLOY_USER use public keys, and the operator confirms key login works
+#      from a second session (--yes skips the prompt), so nobody is locked out.
 #   2. Writes /etc/ssh/sshd_config.d/00-castle-hardening.conf (PasswordAuthentication no,
-#      PermitRootLogin no, ChallengeResponseAuthentication no). sshd uses the first value it
+#      PermitRootLogin no, KbdInteractiveAuthentication no). sshd uses the first value it
 #      reads and drop-ins are read in name order, so 00- wins over 50-cloud-init.conf.
 #   3. Removes stray `PermitRootLogin yes` lines from sshd_config and other drop-ins.
-#   4. Runs `sshd -t`, checks the effective config with `sshd -T`, then reloads sshd
-#      (existing sessions stay connected). Any failure restores every file it changed.
+#   4. Runs `sshd -t`, checks the effective config with `sshd -T -C` for $DEPLOY_USER and
+#      root (so Match blocks are evaluated), then reloads sshd (existing sessions stay connected). Any failure restores every file it changed.
 #   5. Optionally locks the root password (--lock-root-password).
 #
-# Usage: sudo ./scripts/harden-ssh.sh [--dry-run] [--lock-root-password]
+# Usage: sudo ./scripts/harden-ssh.sh [--dry-run] [--lock-root-password] [--yes]
 # After it succeeds, confirm key login from a SECOND terminal before closing this one.
 
 set -euo pipefail
@@ -32,6 +33,7 @@ STRAY_REGEX='^[[:space:]]*PermitRootLogin[[:space:]]+yes[[:space:]]*$'
 
 DRY_RUN=false
 LOCK_ROOT=false
+ASSUME_YES=false
 
 info() { echo "  ✓ $*"; }
 warn() { echo "  ! $*"; }
@@ -39,13 +41,14 @@ err()  { echo "  ✗ $*" >&2; }
 
 usage() {
   cat <<EOF
-Usage: sudo $0 [--dry-run] [--lock-root-password]
+Usage: sudo $0 [--dry-run] [--lock-root-password] [--yes]
 
   --dry-run             Report what would change; modify nothing
   --lock-root-password  Also lock the root account password (passwd -l root)
+  --yes                 Skip the "key login confirmed from a second session" prompt
 
 Environment overrides: DEPLOY_USER (default deployuser), SSHD_CONFIG,
-SSHD_DROPIN_DIR, SSH_BACKUP_DIR.
+SSHD_DROPIN_DIR, SSH_BACKUP_DIR. All sshd checks use -f "$SSHD_CONFIG".
 EOF
 }
 
@@ -54,6 +57,7 @@ while [[ $# -gt 0 ]]; do
     --help|-h)              usage; exit 0 ;;
     --dry-run)              DRY_RUN=true ;;
     --lock-root-password)   LOCK_ROOT=true ;;
+    --yes|-y)               ASSUME_YES=true ;;
     *)                      err "Unknown argument: $1"; usage; exit 1 ;;
   esac
   shift
@@ -73,16 +77,38 @@ if [[ -z "$DEPLOY_HOME" ]]; then
   exit 1
 fi
 AUTH_KEYS="$DEPLOY_HOME/.ssh/authorized_keys"
-if ! grep -Eqs '^[[:space:]]*[^#[:space:]]' "$AUTH_KEYS"; then
-  err "$AUTH_KEYS is missing, empty or unreadable. Refusing to disable password login:"
+SSHD_BIN="$(command -v sshd || echo /usr/sbin/sshd)"
+
+# Accept only a line that ssh-keygen can parse as a public key (options before the key type are skipped).
+has_valid_key() {
+  local line key
+  [[ -r "$AUTH_KEYS" ]] || return 1
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" =~ ^[[:space:]]*# || -z "${line//[[:space:]]/}" ]] && continue
+    key="$(awk '{for(i=1;i<=NF;i++) if($i ~ /^(ssh-|ecdsa-|sk-)/){print $i" "$(i+1); exit}}' <<<"$line")"
+    [[ -n "${key// /}" ]] || continue
+    ssh-keygen -l -f /dev/stdin <<<"$key" >/dev/null 2>&1 && return 0
+  done <"$AUTH_KEYS"
+  return 1
+}
+if ! has_valid_key; then
+  err "$AUTH_KEYS is missing, unreadable or has no valid public key. Refusing to disable password login:"
   err "add a public key for $DEPLOY_USER and confirm key login first. Nothing was changed."
   exit 1
 fi
-info "$DEPLOY_USER has authorized keys in $AUTH_KEYS"
+info "$DEPLOY_USER has a valid public key in $AUTH_KEYS"
 
-SSHD_BIN="$(command -v sshd || echo /usr/sbin/sshd)"
-if ! "$SSHD_BIN" -t; then
+sshd_t() { "$SSHD_BIN" -t -f "$SSHD_CONFIG"; }
+# Effective settings for one connecting user; -C makes sshd evaluate Match blocks.
+sshd_for() { "$SSHD_BIN" -T -f "$SSHD_CONFIG" -C "user=$1,host=localhost,addr=127.0.0.1" 2>/dev/null; }
+
+if ! sshd_t; then
   err "Current sshd configuration is invalid; fix it before hardening. Nothing was changed."
+  exit 1
+fi
+# Capture first: grep -q closing the pipe would SIGPIPE sshd and trip pipefail.
+if ! grep -qix 'pubkeyauthentication yes' <<<"$(sshd_for "$DEPLOY_USER")"; then
+  err "sshd does not allow public key authentication for $DEPLOY_USER (PubkeyAuthentication no?). Nothing was changed."
   exit 1
 fi
 
@@ -92,14 +118,28 @@ cat >"$DESIRED" <<'EOF'
 # Managed by scripts/harden-ssh.sh. Drop-ins are read in name order and sshd keeps the
 # first value, so this file overrides the provider's 50-cloud-init.conf.
 PasswordAuthentication no
+KbdInteractiveAuthentication no
 ChallengeResponseAuthentication no
 PermitRootLogin no
 EOF
 
+# Password, keyboard-interactive and root login must be off globally and for the
+# deploy user and root once Match blocks are applied; the deploy user must still allow keys.
 effective_ok() {
-  local out
-  out="$("$SSHD_BIN" -T 2>/dev/null)" || return 1
-  grep -qix 'passwordauthentication no' <<<"$out" && grep -qix 'permitrootlogin no' <<<"$out"
+  local out who kbd
+  for who in "" "$DEPLOY_USER" root; do
+    if [[ -z "$who" ]]; then
+      out="$("$SSHD_BIN" -T -f "$SSHD_CONFIG" 2>/dev/null)" || return 1
+    else
+      out="$(sshd_for "$who")" || return 1
+    fi
+    grep -qix 'passwordauthentication no' <<<"$out" || return 1
+    grep -qix 'permitrootlogin no' <<<"$out" || return 1
+    # Older OpenSSH reports the alias name.
+    kbd="$(grep -iE '^(kbdinteractiveauthentication|challengeresponseauthentication) ' <<<"$out" || true)"
+    [[ -n "$kbd" ]] && ! grep -qiE ' no$' <<<"$kbd" && return 1
+  done
+  grep -qix 'pubkeyauthentication yes' <<<"$(sshd_for "$DEPLOY_USER")"
 }
 
 # Files other than our drop-in that carry a stray `PermitRootLogin yes`.
@@ -129,6 +169,18 @@ if [[ "$DRY_RUN" == "true" ]]; then
   exit 0
 fi
 
+if [[ "$NEEDS_CHANGE" == "true" && "$ASSUME_YES" != "true" ]]; then
+  if [[ ! -t 0 ]]; then
+    err "Not interactive: confirm key login works, then re-run with --yes. Nothing was changed."
+    exit 1
+  fi
+  read -r -p "  Have you confirmed key login as $DEPLOY_USER from a SECOND session? [y/N] " reply
+  if [[ ! "$reply" =~ ^[Yy]$ ]]; then
+    err "Aborted; nothing was changed."
+    exit 1
+  fi
+fi
+
 BACKUPS=()        # "original|backup" pairs
 DROPIN_EXISTED=false
 ROLLBACK_ARMED=false
@@ -141,7 +193,7 @@ rollback() {
     cp -a "${pair#*|}" "${pair%%|*}" || err "Could not restore ${pair%%|*} from ${pair#*|}"
   done
   if [[ "$DROPIN_EXISTED" != "true" ]]; then rm -f "$DROPIN_FILE"; fi
-  if "$SSHD_BIN" -t; then
+  if sshd_t; then
     warn "Previous SSH configuration restored (sshd was not reloaded with the failed config)"
   else
     err "sshd -t still fails after rollback; fix manually (backups: $SSH_BACKUP_DIR)"
@@ -187,17 +239,17 @@ if [[ "$NEEDS_CHANGE" == "true" ]]; then
     info "Removed 'PermitRootLogin yes' from $f"
   done
 
-  if ! "$SSHD_BIN" -t; then
+  if ! sshd_t; then
     err "sshd -t failed for the new configuration"
     exit 1
   fi
   info "sshd -t passed"
 
   if ! effective_ok; then
-    err "Effective config still allows password or root login (is 'Include $SSHD_DROPIN_DIR/*.conf' missing or after other settings in $SSHD_CONFIG?)"
+    err "Effective config still allows password, keyboard-interactive or root login for $DEPLOY_USER/root, or blocks key login (a Match block or earlier directive? is 'Include $SSHD_DROPIN_DIR/*.conf' missing or after other settings in $SSHD_CONFIG?)"
     exit 1
   fi
-  info "Effective config: PasswordAuthentication no, PermitRootLogin no"
+  info "Effective config (global, $DEPLOY_USER, root): password/keyboard-interactive/root login off, key login on"
 
   if ! reload_sshd; then
     err "sshd reload failed"
