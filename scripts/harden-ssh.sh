@@ -15,8 +15,9 @@
 #      PermitRootLogin no, KbdInteractiveAuthentication no). sshd uses the first value it
 #      reads and drop-ins are read in name order, so 00- wins over 50-cloud-init.conf.
 #   3. Removes stray `PermitRootLogin yes` lines from sshd_config and other drop-ins.
-#   4. Runs `sshd -t`, checks the effective config with `sshd -T -C` for $DEPLOY_USER and
-#      root (so Match blocks are evaluated), then reloads sshd (existing sessions stay connected). Any failure restores every file it changed.
+#   4. Refuses if any Match block sets password/keyboard-interactive/root login to anything
+#      but "no" (such exceptions can apply to other addresses or users), runs `sshd -t`,
+#      checks the effective config with `sshd -T -C` for $DEPLOY_USER and root, then reloads sshd (existing sessions stay connected). Any failure restores every file it changed.
 #   5. Optionally locks the root password (--lock-root-password).
 #
 # Usage: sudo ./scripts/harden-ssh.sh [--dry-run] [--lock-root-password] [--yes]
@@ -99,6 +100,23 @@ fi
 info "$DEPLOY_USER has a valid public key in $AUTH_KEYS"
 
 sshd_t() { "$SSHD_BIN" -t -f "$SSHD_CONFIG"; }
+# `sshd -T -C` can only test one connection at a time, so address/host-scoped Match blocks
+# (e.g. `Match Address 203.0.113.0/24`) would stay invisible. Instead, list any Match-block
+# line that sets an authentication directive to something other than "no".
+match_conflicts() {
+  local f
+  for f in "$SSHD_CONFIG" "$SSHD_DROPIN_DIR"/*.conf; do
+    [[ -f "$f" ]] || continue
+    awk -v f="$f" '
+      { line=$0; sub(/^[ \t]+/, "", line); if (line == "" || line ~ /^#/) next
+        split(tolower(line), a, /[ \t=]+/)
+        if (a[1] == "match") { m = 1; next }
+        if (m && (a[1] == "passwordauthentication" || a[1] == "kbdinteractiveauthentication" ||
+                  a[1] == "challengeresponseauthentication" || a[1] == "permitrootlogin") && a[2] != "no")
+          print f ": " $0 }' "$f"
+  done
+}
+
 # Effective settings for one connecting user; -C makes sshd evaluate Match blocks.
 sshd_for() { "$SSHD_BIN" -T -f "$SSHD_CONFIG" -C "user=$1,host=localhost,addr=127.0.0.1" 2>/dev/null; }
 
@@ -107,6 +125,13 @@ if ! sshd_t; then
   exit 1
 fi
 # Capture first: grep -q closing the pipe would SIGPIPE sshd and trip pipefail.
+CONFLICTS="$(match_conflicts)"
+if [[ -n "$CONFLICTS" ]]; then
+  err "A Match block re-enables password, keyboard-interactive or root login:"
+  while IFS= read -r line; do err "  $line"; done <<<"$CONFLICTS"
+  err "Remove or change those lines first (they can apply to other addresses/users). Nothing was changed."
+  exit 1
+fi
 if ! grep -qix 'pubkeyauthentication yes' <<<"$(sshd_for "$DEPLOY_USER")"; then
   err "sshd does not allow public key authentication for $DEPLOY_USER (PubkeyAuthentication no?). Nothing was changed."
   exit 1
@@ -127,6 +152,7 @@ EOF
 # deploy user and root once Match blocks are applied; the deploy user must still allow keys.
 effective_ok() {
   local out who kbd
+  [[ -z "$(match_conflicts)" ]] || return 1
   for who in "" "$DEPLOY_USER" root; do
     if [[ -z "$who" ]]; then
       out="$("$SSHD_BIN" -T -f "$SSHD_CONFIG" 2>/dev/null)" || return 1

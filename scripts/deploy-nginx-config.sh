@@ -181,9 +181,10 @@ if [[ -f "$NGINX_SITE_FILE" ]]; then
   info "Backed up live config to $BACKUP_FILE"
 fi
 if [[ "$LEGACY_FOUND" == "true" ]]; then
-  if [[ -e "$LEGACY_SITE_FILE" ]]; then
+  # Back up the entry itself (cp -a keeps a symlink, even a dangling one) so rollback restores the original state.
+  if [[ -e "$LEGACY_SITE_FILE" || -L "$LEGACY_SITE_FILE" ]]; then
     LEGACY_FILE_BACKUP="$NGINX_BACKUP_DIR/$LEGACY_SITE_NAME.$STAMP.conf"
-    cp -aL "$LEGACY_SITE_FILE" "$LEGACY_FILE_BACKUP"
+    cp -a "$LEGACY_SITE_FILE" "$LEGACY_FILE_BACKUP"
     info "Backed up legacy config to $LEGACY_FILE_BACKUP"
   fi
   if [[ -L "$LEGACY_SITE_LINK" ]]; then
