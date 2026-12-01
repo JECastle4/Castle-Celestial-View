@@ -8,6 +8,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Security
+- nginx catch-all `default_server` 443 block now sets the same `ssl_protocols`, `ssl_ciphers` (AEAD-only) and `ssl_prefer_server_ciphers` as the main server block, so legacy TLS 1.2 suites (CBC-SHA, CAMELLIA, ARIA, AES-CCM_8) are no longer offered on it (#295).
+
 ### Fixed
 - `deploy-nginx-config.sh` retries its smoke tests for up to 10 seconds after reloading nginx, so old workers still answering during the reload no longer cause a false failure and rollback.
 
