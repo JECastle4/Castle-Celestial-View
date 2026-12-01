@@ -1,5 +1,40 @@
 # Security Audit Log - Castle Celestial View
 
+## Audit Entry: 2026-12-01 - v1.2.0 Pen Test Follow-up Remediation (#295)
+
+**Date:** December 1, 2026  
+**Target:** castlecelestialview.net (77.68.79.252)  
+**Release:** v1.3.0 (live server)  
+**Status:** ✅ REMEDIATED (follow-up tooling and hardening tracked in #318)  
+**Follows:** Audit Entry 2026-11-27 (External Pen Test v1.2.0), tracked in #295
+
+### Findings Resolved
+
+| # | Finding (2026-11-27) | Result | Details |
+|---|----------------------|--------|---------|
+| 1 | SSH password authentication enabled | ✅ FIXED | Cause: `/etc/ssh/sshd_config.d/50-cloud-init.conf` set `PasswordAuthentication yes` and is read before `60-cloudimg-settings.conf`, so the later `no` never applied. Password authentication is now disabled; key login verified and password login refused |
+| 1a | Root login (found during #1) | ✅ FIXED | Stale `PermitRootLogin yes` removed from `sshd_config` (the `no` on line 42 was already winning); root password locked |
+| 2 | Host keys not retrieved | ✅ DONE | RSA and ed25519 host key fingerprints verified out-of-band |
+| 3 | No HTTP to HTTPS redirect | ➖ ACCEPTED RISK | Port 80 behaviour unchanged by decision; no cleartext content is served |
+| 5 | Legacy TLS 1.2 suites | ✅ FIXED | The `default_server` 443 block had no `ssl_ciphers`/`ssl_protocols` and fell back to nginx defaults. It now carries the same AEAD-only list as the main block. `nmap --script ssl-enum-ciphers` shows only ECDHE-ECDSA AES-GCM/ChaCha20; grade A |
+| 6 | IPv6 record | ✅ CONFIRMED | AAAA record is absent intentionally; the server has no IPv6 |
+| - | CORS and frontend origin | ✅ PASS | CORS remains strict; the frontend is served same-origin |
+
+### Deployment Tooling Fixes
+
+- `scripts/deploy-nginx-config.sh` now rolls back every change on failure (a failed run previously left a dangling `sites-enabled` symlink that broke `nginx -t`) and migrates the hand-installed `celestial-view` site instead of enabling a second default server.
+- `scripts/harden-ssh.sh` (new, idempotent) re-applies the SSH settings above with a key-presence guard, `sshd -t`, an effective-config check and rollback. Documented in `docs/DEPLOYMENT_GUIDE.md` (Step 1.6).
+
+### Caveat: Provider User-Data on Rebuild
+
+The hosting provider's cloud-init user-data (not changeable from this repository) sets `ssh_pwauth: True`, sets a root password hash and appends `PermitRootLogin yes` on first boot or rebuild. A rebuild will therefore re-introduce the SSH weaknesses until `scripts/harden-ssh.sh` is run again. Follow-up tooling and hardening is tracked in #318.
+
+### Conclusion
+
+All actionable findings from the v1.2.0 pen test are remediated or consciously accepted (port 80 redirect). Re-run the SSH hardening after any server rebuild.
+
+---
+
 ## Audit Entry: 2026-11-27 - External Pen Test (v1.2.0)
 
 **Date:** November 27, 2026  

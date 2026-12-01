@@ -281,6 +281,55 @@ sudo systemctl reload nginx
 
 ---
 
+## Step 1.6: Harden SSH (provider cloud-init)
+
+Some hosting providers inject cloud-init user-data (not changeable from this repository) that, on first boot **and on every rebuild**, sets `ssh_pwauth: True`, writes `/etc/ssh/sshd_config.d/50-cloud-init.conf` with `PasswordAuthentication yes`, sets a root password and appends `PermitRootLogin yes` to `/etc/ssh/sshd_config`. Re-apply the hardening after any rebuild.
+
+`scripts/harden-ssh.sh` is idempotent and safe to re-run:
+
+```bash
+# Preview, then apply (optionally also lock the root password)
+sudo ./scripts/harden-ssh.sh --dry-run
+sudo ./scripts/harden-ssh.sh [--lock-root-password]
+```
+
+It refuses to run unless `~deployuser/.ssh/authorized_keys` contains a key (override the user with `DEPLOY_USER`), so you cannot lock yourself out. It then writes `/etc/ssh/sshd_config.d/00-castle-hardening.conf` (`PasswordAuthentication no`, `PermitRootLogin no`, `ChallengeResponseAuthentication no`), which wins over `50-cloud-init.conf` because sshd keeps the first value it reads and reads drop-ins in name order. It removes stray `PermitRootLogin yes` lines, runs `sshd -t`, verifies the effective values with `sshd -T`, and reloads sshd (open sessions stay connected). Any failure restores every file it changed; backups are kept in `/var/backups/castle-celestial-ssh`.
+
+**Before closing your session**, open a second terminal and confirm key login works (`ssh deployuser@<host>`), and that password login is refused:
+
+```bash
+ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password deployuser@<host>   # expect: Permission denied (publickey)
+sudo sshd -T | grep -E '^(passwordauthentication|permitrootlogin) '                     # expect: both "no"
+```
+
+### Optional: cloud-init user-data template for the provider panel
+
+If the provider lets you supply your own user-data at rebuild time, this template applies the same policy on first boot. It is a template: replace the key, and test it on a throwaway server first (it has not been tested against a specific provider).
+
+```yaml
+#cloud-config
+ssh_pwauth: false
+disable_root: true
+users:
+  - default
+  - name: deployuser
+    shell: /bin/bash
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAA... replace-with-your-public-key
+write_files:
+  - path: /etc/ssh/sshd_config.d/00-castle-hardening.conf
+    permissions: '0644'
+    content: |
+      PasswordAuthentication no
+      ChallengeResponseAuthentication no
+      PermitRootLogin no
+```
+
+`lock_passwd: true` means `deployuser` cannot use a password for `sudo`; grant passwordless sudo (see `scripts/setup-passwordless-sudo.sh`) or omit that line if you rely on one.
+
+---
+
 ## Step 2: Configure the Deployment Script
 
 Edit `scripts/deploy-production-release.sh` and update these variables at the top to match your server:
