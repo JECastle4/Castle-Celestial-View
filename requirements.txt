@@ -5,7 +5,9 @@ matplotlib
 PyOpenGL
 PyOpenGL-accelerate
 fastapi
-uvicorn[standard]
+# Production ASGI stack: gunicorn -k uvicorn.workers.UvicornWorker api.main:app
+uvicorn[standard]>=0.34.0
+gunicorn>=23.0.0; sys_platform != 'win32'
 # Security: CVE-2026-25990, CVE-2026-40192 fixed in 12.2.0
 # Updated to 12.3.0 per pip-audit PYSEC-2026-2253,2254,2255,2256,2257,3451,3452,3453,3454,3495,3496
 pillow>=12.3.0
