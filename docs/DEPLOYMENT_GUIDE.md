@@ -116,7 +116,7 @@ sudo ./scripts/deploy-nginx-config.sh v1.1.0.3 --dry-run   # preview
 sudo ./scripts/deploy-nginx-config.sh v1.1.0.3
 ```
 
-`deploy-production-release.sh` runs this automatically (`NGINX_CONFIG_UPDATE=true`), so the config always matches the frontend release. It fetches the helper from the release tag itself, so a standalone copy of the release script is enough. If your frontend root or certificates differ from the defaults (`/home/deployuser/dist`, `/etc/letsencrypt/live/castlecelestialview.net`), run the helper with `FE_INSTALL_DIR` and `SSL_LIVE_DIR` set; the release script passes `FE_INSTALL_DIR` through, so set `SSL_LIVE_DIR` in its environment too if needed. Backups are kept in `/var/backups/castle-celestial-nginx`. The manual steps below are the equivalent for a first-time setup:
+`deploy-production-release.sh` runs this automatically (`NGINX_CONFIG_UPDATE=true`), so the config always matches the frontend release. It fetches the helper from the release tag itself, so a standalone copy of the release script is enough. If your frontend root or certificates differ from the defaults (`/home/deployuser/dist`, `/etc/letsencrypt/live/castlecelestialview.net`), run the helper with `FE_INSTALL_DIR` and `SSL_LIVE_DIR` set; the release script passes `FE_INSTALL_DIR` through, so set `SSL_LIVE_DIR` in its environment too if needed. Backups are kept in `/var/backups/castle-celestial-nginx`. An existing hand-installed `celestial-view` site is backed up, disabled and replaced so only one site is enabled (`NGINX_MIGRATE_LEGACY=false` aborts instead); any failure rolls everything back. The manual steps below are the equivalent for a first-time setup:
 
 On your production server:
 
@@ -278,6 +278,59 @@ After editing, test and reload:
 sudo nginx -t
 sudo systemctl reload nginx
 ```
+
+---
+
+## Step 1.6: Harden SSH (provider cloud-init)
+
+Some hosting providers inject cloud-init user-data (not changeable from this repository) that, on first boot **and on every rebuild**, sets `ssh_pwauth: True`, writes `/etc/ssh/sshd_config.d/50-cloud-init.conf` with `PasswordAuthentication yes`, sets a root password and appends `PermitRootLogin yes` to `/etc/ssh/sshd_config`. Re-apply the hardening after any rebuild.
+
+`scripts/harden-ssh.sh` is idempotent and safe to re-run:
+
+```bash
+# The server usually has no repo checkout; download the script from a release tag (or main) first
+curl -fsSLo harden-ssh.sh https://raw.githubusercontent.com/JECastle4/Castle-Celestial-View/main/scripts/harden-ssh.sh
+chmod +x harden-ssh.sh   # then run it as ./harden-ssh.sh instead of ./scripts/harden-ssh.sh
+
+# Preview, then apply (optionally also lock the root password)
+sudo ./scripts/harden-ssh.sh --dry-run
+sudo ./scripts/harden-ssh.sh [--lock-root-password] [--yes]
+```
+
+It refuses to run unless `~deployuser/.ssh/authorized_keys` contains a public key that `ssh-keygen` can parse and sshd allows public-key login for that user (override the user with `DEPLOY_USER`), and it asks you to confirm key login from a second session (`--yes` skips the prompt; non-interactive runs require it), so you cannot lock yourself out. It also refuses to run if any `Match` block (e.g. `Match Address 203.0.113.0/24`) sets password, keyboard-interactive or root login to anything but `no`, since such exceptions cannot be tested with a single connection context; remove them first. It then writes `/etc/ssh/sshd_config.d/00-castle-hardening.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `ChallengeResponseAuthentication no`, `PermitRootLogin no`), which wins over `50-cloud-init.conf` because sshd keeps the first value it reads and reads drop-ins in name order. It removes stray `PermitRootLogin yes` lines, runs `sshd -t`, verifies the effective values with `sshd -T -C` globally and for `deployuser` and root (so `Match` blocks and earlier directives that keep password, keyboard-interactive or root login enabled make it fail and roll back), and reloads sshd. All checks honour `SSHD_CONFIG` via `sshd -f` (open sessions stay connected). Any failure restores every file it changed; backups are kept in `/var/backups/castle-celestial-ssh`.
+
+**Before closing your session**, open a second terminal and confirm key login works (`ssh deployuser@<host>`), and that password login is refused:
+
+```bash
+ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password deployuser@<host>   # expect: Permission denied (publickey)
+sudo sshd -T | grep -E '^(passwordauthentication|permitrootlogin) '                     # expect: both "no"
+```
+
+### Optional: cloud-init user-data template for the provider panel
+
+If the provider lets you supply your own user-data at rebuild time, this template applies the same policy on first boot. It is a template: replace the key, and test it on a throwaway server first (it has not been tested against a specific provider).
+
+```yaml
+#cloud-config
+ssh_pwauth: false
+disable_root: true
+users:
+  - default
+  - name: deployuser
+    shell: /bin/bash
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAA... replace-with-your-public-key
+write_files:
+  - path: /etc/ssh/sshd_config.d/00-castle-hardening.conf
+    permissions: '0644'
+    content: |
+      PasswordAuthentication no
+      ChallengeResponseAuthentication no
+      PermitRootLogin no
+```
+
+`lock_passwd: true` means `deployuser` cannot use a password for `sudo`; grant passwordless sudo (see `scripts/setup-passwordless-sudo.sh`) or omit that line if you rely on one.
 
 ---
 
