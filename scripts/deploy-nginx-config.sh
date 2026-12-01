@@ -155,6 +155,13 @@ if [[ "$SMOKE_TEST_ENABLED" == "true" ]]; then
     path="${check%:*}"
     expected="${check##*:}"
     actual="$(smoke_status "$path")"
+    # `systemctl reload` only signals nginx; old workers can answer for a
+    # moment, so retry before treating a mismatch as a failure.
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      [[ "$actual" == "$expected" ]] && break
+      sleep 1
+      actual="$(smoke_status "$path")"
+    done
     if [[ "$actual" == "$expected" ]]; then
       info "GET $path -> $actual"
     else
