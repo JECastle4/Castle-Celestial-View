@@ -175,26 +175,26 @@ if [[ "$LEGACY_FOUND" != "true" && -f "$NGINX_SITE_FILE" ]] && diff -q "$NGINX_S
   exit 0
 fi
 
-STAMP="$(date +%Y%m%d-%H%M%S)"
+STAMP="$(date +%Y%m%d-%H%M%S).$$"
 mkdir -p "$NGINX_BACKUP_DIR"
 
 # Take every backup before changing anything, then arm the rollback.
 if [[ -f "$NGINX_SITE_FILE" ]]; then
-  BACKUP_FILE="$NGINX_BACKUP_DIR/castle-celestial.$STAMP.conf"
+  BACKUP_FILE="$NGINX_BACKUP_DIR/castle-celestial.site.$STAMP.conf"
   cp -a "$NGINX_SITE_FILE" "$BACKUP_FILE"
   info "Backed up live config to $BACKUP_FILE"
 fi
 if [[ "$LEGACY_FOUND" == "true" ]]; then
   # Back up the entry itself (cp -a keeps a symlink, even a dangling one) so rollback restores the original state.
   if [[ -e "$LEGACY_SITE_FILE" || -L "$LEGACY_SITE_FILE" ]]; then
-    LEGACY_FILE_BACKUP="$NGINX_BACKUP_DIR/$LEGACY_SITE_NAME.$STAMP.conf"
+    LEGACY_FILE_BACKUP="$NGINX_BACKUP_DIR/$LEGACY_SITE_NAME.legacy.$STAMP.conf"
     cp -a "$LEGACY_SITE_FILE" "$LEGACY_FILE_BACKUP"
     info "Backed up legacy config to $LEGACY_FILE_BACKUP"
   fi
   if [[ -L "$LEGACY_SITE_LINK" ]]; then
     LEGACY_LINK_TARGET="$(readlink "$LEGACY_SITE_LINK")"
   elif [[ -e "$LEGACY_SITE_LINK" ]]; then
-    LEGACY_ENABLED_BACKUP="$NGINX_BACKUP_DIR/$LEGACY_SITE_NAME.enabled.$STAMP.conf"
+    LEGACY_ENABLED_BACKUP="$NGINX_BACKUP_DIR/$LEGACY_SITE_NAME.legacy-enabled.$STAMP.conf"
     cp -a "$LEGACY_SITE_LINK" "$LEGACY_ENABLED_BACKUP"
   fi
 fi

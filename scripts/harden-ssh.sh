@@ -108,7 +108,7 @@ sshd_t() { "$SSHD_BIN" -t -f "$SSHD_CONFIG"; }
 # including inside included files and after an include returns.
 IN_MATCH=false
 scan_conf() {
-  local f="$1" depth="$2" line key rest pat inc
+  local f="$1" depth="$2" line key rest pat inc pats
   [[ -f "$f" && "$depth" -lt 8 ]] || return 0
   while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line#"${line%%[![:space:]]*}"}"
@@ -119,10 +119,14 @@ scan_conf() {
     case "$key" in
       match) IN_MATCH=true ;;
       include)
-        rest="${rest//\"/}"; rest="${rest//\x27/}"
-        for pat in $rest; do
-          [[ "$pat" == /* ]] || pat="$(dirname "$SSHD_CONFIG")/$pat"
-          for inc in $pat; do scan_conf "$inc" $((depth + 1)); done
+        # Patterns may be quoted (and contain spaces); relative ones are resolved against /etc/ssh like sshd does.
+        pats=()
+        while [[ "$rest" =~ ^\"([^\"]*)\"[[:space:]]*(.*)$ || "$rest" =~ ^([^[:space:]\"]+)[[:space:]]*(.*)$ ]]; do
+          pats+=("${BASH_REMATCH[1]}"); rest="${BASH_REMATCH[2]}"
+        done
+        for pat in "${pats[@]}"; do
+          [[ "$pat" == /* ]] || pat="/etc/ssh/$pat"
+          while IFS= read -r inc; do scan_conf "$inc" $((depth + 1)); done < <(compgen -G "$pat" || true)
         done ;;
       passwordauthentication|kbdinteractiveauthentication|challengeresponseauthentication|permitrootlogin)
         if [[ "$IN_MATCH" == "true" && "${rest%%[[:space:]]*}" != "no" ]]; then
