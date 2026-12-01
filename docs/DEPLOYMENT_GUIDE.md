@@ -371,9 +371,12 @@ Before deploying to production, test the script on your development machine:
    
    # Download the deployment script from the release tag you are about to deploy
    # (replace vX.Y.Z; re-run this before every release so the script stays current)
+   # Save the current script first: it holds your service, user, path and nginx settings.
+   [ -f deploy-production-release.sh ] && sudo cp deploy-production-release.sh deploy-production-release.sh.bak
    sudo curl -fsSL https://raw.githubusercontent.com/JECastle4/Castle-Celestial-View/vX.Y.Z/scripts/deploy-production-release.sh \
      -o deploy-production-release.sh
    
+   # Re-apply your customised settings (compare with: diff deploy-production-release.sh.bak deploy-production-release.sh)
    sudo chmod +x deploy-production-release.sh
    ```
 
@@ -394,7 +397,7 @@ Before deploying to production, test the script on your development machine:
    sudo systemctl status nginx
    
    # Check API is responding
-   curl http://localhost:8000/api/health
+   curl -fsS http://localhost:8000/health
    
    # Check frontend is serving
    curl http://localhost:80/
@@ -490,21 +493,19 @@ sudo kill -9 <PID>
 
 ### Restore a backup
 
-The deploy script rolls back automatically on failure. For a manual restore, backups are saved at `/opt/castle-celestial/backups/` (adjust to your configured paths and service names; the frontend is static files served by nginx, so there is no frontend service):
+The deploy script restores the previous API venv and frontend automatically when a deployment fails. Its persistent backup (`/home/<DEPLOY_USER>/backups/backup-<tag>-<timestamp>/`) holds only the frontend (`dist/`), `pip-list.txt` and `BACKUP_INFO.txt`; it does **not** contain the API venv.
+
+If automatic rollback itself fails, the script prints the exact paths of the retained snapshot (`/home/<DEPLOY_USER>/.deploy-rollback.*`, containing `venv/` and `fe/`). Follow those printed instructions; do not copy a `failed-venv` back.
+
+To return to an earlier release after a successful deploy, redeploy it (see "Rolling back a release" in [RELEASE_PROCESS.md](RELEASE_PROCESS.md)). To restore only the frontend from a backup:
 
 ```bash
-# List backups
-ls -la /opt/castle-celestial/backups/
-
-# Restore from backup (manual for now)
-sudo systemctl stop castle-celestial-api
-sudo rm -rf /opt/castle-celestial/api /opt/castle-celestial/frontend
-sudo cp -r /opt/castle-celestial/backups/backup-v1.0.0-20260731-123456/api /opt/castle-celestial/
-sudo cp -r /opt/castle-celestial/backups/backup-v1.0.0-20260731-123456/frontend /opt/castle-celestial/
-sudo systemctl start castle-celestial-api
+ls -la /home/deployuser/backups/
+sudo rm -rf /home/deployuser/dist && sudo cp -r /home/deployuser/backups/backup-<tag>-<timestamp>/dist /home/deployuser/dist
+sudo systemctl reload nginx
 ```
 
-If the nginx config was changed, also restore the latest file from `/var/backups/castle-celestial-nginx` to `/etc/nginx/sites-available/castle-celestial`, then `sudo nginx -t && sudo systemctl reload nginx`.
+If the nginx config was changed, also restore the matching file from `/var/backups/castle-celestial-nginx` to `/etc/nginx/sites-available/castle-celestial`, then `sudo nginx -t && sudo systemctl reload nginx`.
 
 ---
 
