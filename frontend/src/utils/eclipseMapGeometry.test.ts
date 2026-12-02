@@ -46,6 +46,22 @@ describe('clipFeaturesToBand', () => {
     expect(Math.min(...ring.map((p) => p[1]))).toBeCloseTo(15);
     expect(ring[0]).toEqual(ring[ring.length - 1]);
   });
+
+  it('densifies long clip edges so projected polygons follow the parallel', () => {
+    const out = clipFeaturesToBand(
+      collection([
+        {
+          type: 'Feature',
+          properties: { layer: 'partial_envelope' },
+          geometry: { type: 'Polygon', coordinates: [[[-100, 0], [100, 0], [100, 40], [-100, 40], [-100, 0]]] },
+        },
+      ]),
+      { min: 15, max: 90 }
+    );
+    const ring = (out[0].geometry as { coordinates: number[][][] }).coordinates[0];
+    const maxLonStep = Math.max(...ring.slice(1).map((p, i) => Math.abs(p[0] - ring[i][0])));
+    expect(maxLonStep).toBeLessThanOrEqual(1.0001);
+  });
 });
 
 describe('defaultViewFor', () => {

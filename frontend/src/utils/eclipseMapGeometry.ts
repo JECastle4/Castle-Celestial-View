@@ -136,10 +136,44 @@ export function clipGeometryToBand(
   }
 }
 
+const MAX_STEP_DEGREES = 1;
+
+// Edges are straight in lon/lat. Projected, a long edge (such as one created by
+// clipping along a parallel) would become a chord instead of a curve, so split it.
+function densifyLine(coords: Position[]): Position[] {
+  const out: Position[] = [coords[0]];
+  for (let i = 1; i < coords.length; i++) {
+    const a = coords[i - 1];
+    const b = coords[i];
+    const steps = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / MAX_STEP_DEGREES);
+    for (let s = 1; s < steps; s++) {
+      const t = s / steps;
+      out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
+    }
+    out.push(b);
+  }
+  return out;
+}
+
+function densifyGeometry(geometry: VisibilityGeometryType): VisibilityGeometryType {
+  switch (geometry.type) {
+    case 'LineString':
+      return { type: 'LineString', coordinates: densifyLine(geometry.coordinates) };
+    case 'MultiLineString':
+      return { type: 'MultiLineString', coordinates: geometry.coordinates.map(densifyLine) };
+    case 'Polygon':
+      return { type: 'Polygon', coordinates: geometry.coordinates.map(densifyLine) };
+    case 'MultiPolygon':
+      return { type: 'MultiPolygon', coordinates: geometry.coordinates.map((p) => p.map(densifyLine)) };
+    default:
+      return geometry;
+  }
+}
+
 export function clipFeaturesToBand(geometry: VisibilityGeometry, band: LatitudeBand): VisibilityFeature[] {
   return geometry.features.flatMap((feature) => {
     if (!feature.geometry) return [];
     const clipped = clipGeometryToBand(feature.geometry, band);
-    return clipped ? [{ ...feature, geometry: clipped }] : [];
+    return clipped ? [{ ...feature, geometry: densifyGeometry(clipped) }] : [];
   });
 }
