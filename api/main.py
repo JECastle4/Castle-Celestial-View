@@ -399,6 +399,9 @@ def _get_pre_route_label(request: Request) -> str:
     if path.startswith("/api/v1/astronomical-events/contact-times"):
         return "/api/v1/astronomical-events/contact-times"
 
+    if path.startswith("/api/v1/astronomical-events/") and path.endswith("/visibility-map"):
+        return "/api/v1/astronomical-events/visibility-map"
+
     # API v1 endpoints: extract and validate the first path segment
     # Only return labels for allowlisted segments; map others to "unknown"
     if path.startswith("/api/v1/"):

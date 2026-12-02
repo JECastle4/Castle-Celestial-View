@@ -3,14 +3,21 @@ API routes for eclipse and astronomical event predictions.
 """
 import json
 import logging
+import time
 from typing import Optional
 
-from fastapi import APIRouter, Body, Query, Request
+from fastapi import APIRouter, Body, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 
-from api.cache import cache_response
+from api.cache import _response_cache, cache_response
 from api.i18n import normalize_locale
+from api.metrics import (
+    record_cache_hit_safe,
+    record_cache_miss_safe,
+    record_visibility_map_compute_safe,
+)
 from api.middleware.request_lifecycle import mark_stream_failure
+from api.models_visibility_map import EclipseVisibilityMapResponse
 from api.models import (
     AstronomicalEventsRequest,
     AstronomicalEventsResponse,
@@ -30,6 +37,13 @@ from api.services.astronomical_events import (
     validate_date_range,
 )
 from api.services.eclipse_errors import EclipseCalculationError
+from api.services.eclipse_ephemeris_kernel import EphemerisUnavailableError
+from api.services.eclipse_visibility_map import (
+    EventIdError,
+    EventNotFoundError,
+    compute_visibility_map,
+    current_revision,
+)
 
 from .helpers import handle_route_errors, validate_request_model
 
@@ -197,3 +211,65 @@ def get_contact_times_route(
         is_lunar=contact_times_request.is_lunar,
     )
     return EclipseContactTimesResponse(contact_times=contact_times)
+
+
+VISIBILITY_MAP_CACHE_TTL = 3600
+
+
+@router.get(
+    "/astronomical-events/{event_id}/visibility-map",
+    response_model=EclipseVisibilityMapResponse,
+    summary="Solar eclipse visibility map (GeoJSON)",
+    description="""
+    Returns EPSG:4326 GeoJSON layers (central line, left/right limits, umbral path,
+    partial envelope, greatest eclipse point) for one solar eclipse event.
+
+    - **event_id**: `solar-YYYY-MM-DD` (UTC date of the new moon)
+    - **revision**: optional classification revision; 409 if it is not the current one
+
+    `map_status` is `ready`, `not_eclipse` or `unsupported`; `geometry` is null unless ready.
+    """,
+    responses={
+        404: {"description": "event_not_found"},
+        409: {"description": "event_revision_unavailable (detail.current_revision)"},
+        422: {"description": "invalid_event_id"},
+        503: {"description": "ephemeris_unavailable"},
+    },
+)
+@limiter.limit(LIMIT_EXPENSIVE_EVENTS)
+def get_visibility_map_route(
+    request: Request,  # pylint: disable=unused-argument
+    response: Response,
+    event_id: str,
+    revision: Optional[str] = Query(None, max_length=64),
+) -> EclipseVisibilityMapResponse:
+    """Compute or fetch the cached visibility map for a solar eclipse."""
+    current = current_revision()
+    if revision is not None and revision != current:
+        raise HTTPException(status_code=409, detail={
+            "code": "event_revision_unavailable", "current_revision": current})
+    key = ("visibility_map", event_id, current)
+    cached = _response_cache.get(key)
+    if cached is not None:
+        record_cache_hit_safe("/api/v1/astronomical-events/visibility-map")
+        result = cached
+    else:
+        record_cache_miss_safe("/api/v1/astronomical-events/visibility-map")
+        started = time.perf_counter()
+        try:
+            result = compute_visibility_map(event_id)
+        except EventIdError as exc:
+            raise HTTPException(status_code=422, detail={"code": "invalid_event_id"}) from exc
+        except EventNotFoundError as exc:
+            raise HTTPException(status_code=404, detail={"code": "event_not_found"}) from exc
+        except EphemerisUnavailableError as exc:
+            logger.error("Ephemeris unavailable for visibility map: %s", exc)
+            raise HTTPException(status_code=503, detail={"code": "ephemeris_unavailable"}) from exc
+        except EclipseCalculationError as exc:
+            logger.error("Visibility map calculation failed", exc_info=True)
+            raise HTTPException(status_code=500, detail={"code": "calculation_failed"}) from exc
+        record_visibility_map_compute_safe(result.map_status, time.perf_counter() - started)
+        _response_cache.set(key, result, ttl=VISIBILITY_MAP_CACHE_TTL,
+                            endpoint="/api/v1/astronomical-events/visibility-map")
+    response.headers["Cache-Control"] = f"public, max-age={VISIBILITY_MAP_CACHE_TTL}"
+    return result

@@ -11,6 +11,7 @@
 ## Architecture and operations
 
 - [LOAD_BALANCING_STRATEGY.md](LOAD_BALANCING_STRATEGY.md): admission control, rate limiting, runtime monitoring and cancellation
+- [ECLIPSE_VISIBILITY_MAP.md](ECLIPSE_VISIBILITY_MAP.md): solar eclipse visibility-map API contract
 
 ## Security
 

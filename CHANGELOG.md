@@ -9,6 +9,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Added
+- `GET /api/v1/astronomical-events/{event_id}/visibility-map`: EPSG:4326 GeoJSON visibility layers for solar eclipses (central line, left/right umbral limits, umbral path including non-central footprints, partial-visibility envelope, greatest eclipse), antimeridian- and pole-safe, cached by revision and in the expensive rate-limit/timeout tier. Contract in `docs/ECLIPSE_VISIBILITY_MAP.md`. Adds the `shapely` dependency (#245).
 - Eclipse calculations now use the JPL DE440s ephemeris (fetched by `scripts/fetch_de440s.py`, verified at startup, no fallback) and an explicit Delta T policy (IERS-B observed values, then an anchored Espenak/Meeus prediction with source and uncertainty). Supported dates are 1900-2100; dates beyond kernel coverage are rejected. Classification revision is now `wgs84-finite-distance-cones-v5-de440s`, with kernel and Delta T metrics (#245).
 - Hidden easter eggs on every body information page, each revealed by a query-string trigger and labelled by kind (fiction, real science, history, myth or culture) with sources. The existing Earth egg now shares the same mechanism (#304-#312).
 
