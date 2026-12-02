@@ -257,14 +257,13 @@
 		},
 		"map": {
 			"ariaLabel": "Eclipse visibility map",
-			"description": "Map of where the solar eclipse is visible. Use the zoom controls or scroll to zoom, and drag or use arrow keys to pan. Use the view buttons to switch between standard, world, Arctic and Antarctic maps.",
+			"description": "Map of where the solar eclipse is visible. Use the zoom controls or scroll to zoom, and drag or use arrow keys to pan. Use the view buttons to switch between world, Arctic and Antarctic maps.",
 			"viewAnnounce": "Showing the {view} view.",
 			"polarNote": "Polar views are flat maps centered on the pole. The satellite basemap covers about 4,000 km around the pole; the plain background beyond is not data.",
 			"mercatorNote": "Web Mercator cannot show the poles and exaggerates sizes at high latitudes."
 		},
 		"views": {
 			"ariaLabel": "Map view",
-			"standard": "Standard",
 			"world": "World",
 			"arctic": "Arctic",
 			"antarctic": "Antarctic"

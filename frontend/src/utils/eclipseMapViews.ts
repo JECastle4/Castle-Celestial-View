@@ -6,7 +6,7 @@ import type { Extent } from 'ol/extent';
 import type { LatitudeBand } from './eclipseMapGeometry';
 import type { MapViewId, EclipseMapViewHints } from '@/types/eclipseMap.types';
 
-export const VIEW_IDS: readonly MapViewId[] = ['standard', 'world', 'arctic', 'antarctic'] as const;
+export const VIEW_IDS: readonly MapViewId[] = ['world', 'arctic', 'antarctic'] as const;
 
 // NASA GIBS polar tile matrices cover +/-4194304 m (roughly 4000 km from the pole).
 export const GIBS_EXTENT: Extent = [-4194304, -4194304, 4194304, 4194304];
@@ -22,28 +22,18 @@ export interface MapViewDefinition {
   band: LatitudeBand;
   // Projected extent that the view may show; polar views extend beyond the imagery.
   extent: Extent;
-  // Fit the whole globe rather than the event.
-  overview?: boolean;
 }
 
 const WEB_MERCATOR_EXTENT: Extent = [-20037508.34, -20037508.34, 20037508.34, 20037508.34];
 const POLAR_VIEW_EXTENT: Extent = [-8000000, -8000000, 8000000, 8000000];
 
 export const VIEW_DEFINITIONS: Record<MapViewId, MapViewDefinition> = {
-  standard: {
-    id: 'standard',
-    projection: 'EPSG:3857',
-    basemap: 'osm',
-    band: { min: -85, max: 85 },
-    extent: WEB_MERCATOR_EXTENT,
-  },
   world: {
     id: 'world',
     projection: 'EPSG:3857',
     basemap: 'osm',
     band: { min: -85, max: 85 },
     extent: WEB_MERCATOR_EXTENT,
-    overview: true,
   },
   arctic: {
     id: 'arctic',
@@ -98,5 +88,5 @@ export function isMapViewId(value: unknown): value is MapViewId {
 export function defaultViewFor(hints: EclipseMapViewHints | null): MapViewId {
   if (hints?.polar === 'north') return 'arctic';
   if (hints?.polar === 'south') return 'antarctic';
-  return 'standard';
+  return 'world';
 }

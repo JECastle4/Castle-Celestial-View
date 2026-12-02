@@ -101,6 +101,6 @@ export interface EclipseVisibilityMapResponse {
   geometry: VisibilityGeometry | null;
 }
 
-export type MapViewId = 'standard' | 'world' | 'arctic' | 'antarctic';
+export type MapViewId = 'world' | 'arctic' | 'antarctic';
 
 export const SUPPORTED_RANGE = { start: '1900-01-01', end: '2100-12-31' } as const;

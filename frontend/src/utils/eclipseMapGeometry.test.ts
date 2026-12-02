@@ -71,7 +71,7 @@ describe('defaultViewFor', () => {
   it('uses view_hints.polar', () => {
     expect(defaultViewFor(hints('north'))).toBe('arctic');
     expect(defaultViewFor(hints('south'))).toBe('antarctic');
-    expect(defaultViewFor(hints(null))).toBe('standard');
-    expect(defaultViewFor(null)).toBe('standard');
+    expect(defaultViewFor(hints(null))).toBe('world');
+    expect(defaultViewFor(null)).toBe('world');
   });
 });

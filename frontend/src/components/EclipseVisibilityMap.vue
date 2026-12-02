@@ -137,7 +137,7 @@ function applyView(view: MapViewId) {
   map.updateSize();
 
   const dataExtent = createEmpty();
-  if (!def.overview) source.getFeatures().forEach((f) => {
+  source.getFeatures().forEach((f) => {
     const g = f.getGeometry();
     if (g) extend(dataExtent, g.getExtent());
   });
