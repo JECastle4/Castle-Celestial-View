@@ -123,12 +123,15 @@ def _limit_lines(frame, rings):
         centroids[i] = c / np.linalg.norm(c)
     runs = {"left": [[]], "right": [[]]}
     previous = None
+    lasts = {}
     for pos, i in enumerate(indices):
         lo = indices[max(pos - 1, 0)]
         hi = indices[min(pos + 1, len(indices) - 1)]
         motion = centroids[hi] - centroids[lo]
         left = np.cross(centroids[i], motion)
         norm = np.linalg.norm(left)
+        track = centroids[indices[min(pos + 5, len(indices) - 1)]] - centroids[indices[max(pos - 5, 0)]]
+        track_norm = np.linalg.norm(track)
         contiguous = previous is not None and i - previous == 1
         previous = i
         for side, sign in (("left", 1.0), ("right", -1.0)):
@@ -141,6 +144,14 @@ def _limit_lines(frame, rings):
             score = sign * (ring["xyz"] - ring["xyz"].mean(axis=0)) @ (left / norm)
             pick = int(np.argmax(score))
             if ring["cone"][pick]:
+                xyz = ring["xyz"][pick]
+                last = lasts.get(side)
+                # Near the sunrise/sunset ends the footprint is elongated and the
+                # extreme vertex flips between samples; require forward progress.
+                if (current[-1] and last is not None and track_norm > 0
+                        and float((xyz - last) @ track) <= 0):
+                    continue
+                lasts[side] = xyz
                 current[-1].append((ring["lon"][pick], ring["lat"][pick]))
             elif current[-1]:
                 current.append([])

@@ -112,6 +112,13 @@ def test_northern_limit_is_left_of_shadow_motion(date):
     assert distance_to_lines_km(*target, left) < distance_to_lines_km(*target, right)
 
 
+def test_limits_do_not_zigzag_at_sunrise_and_sunset_ends():
+    response = compute("solar-2027-02-06")
+    for layer in ("northern_limit", "southern_limit"):
+        for part in line_parts(response, layer):
+            assert all(b[0] - a[0] > -0.5 for a, b in zip(part, part[1:])), layer
+
+
 def test_non_central_total_eclipse_has_umbral_region_but_no_central_line():
     response = compute("solar-2043-04-09")
     assert response.map_status == "ready"
