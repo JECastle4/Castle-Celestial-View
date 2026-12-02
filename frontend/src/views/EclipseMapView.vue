@@ -40,9 +40,9 @@
             <EclipseMapLegend :layers="availableLayers" />
             <p class="note">{{ isPolarView ? t('eclipseMap.map.polarNote') : t('eclipseMap.map.mercatorNote') }}</p>
             <p v-if="timeModelText" class="note">{{ timeModelText }}</p>
-            <p v-if="response.time_model?.delta_t_source === 'predicted'" class="note">
-              {{ t('eclipseMap.predictedNote') }}
-            </p>
+            <ul v-if="warningTexts.length" class="notices" data-testid="map-warnings" :aria-label="t('eclipseMap.warnings.title')">
+              <li v-for="(text, i) in warningTexts" :key="i" class="note">{{ text }}</li>
+            </ul>
           </aside>
         </div>
       </template>
@@ -66,7 +66,7 @@ import { normalizeLocaleForIntl } from '@/utils/locale';
 // OpenLayers is large; load it only when a map is shown.
 const EclipseVisibilityMap = defineAsyncComponent(() => import('@/components/EclipseVisibilityMap.vue'));
 
-const { t, locale } = useI18n();
+const { t, te, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 
@@ -114,6 +114,19 @@ const timeModelText = computed(() => {
     source: t(`eclipseMap.deltaTSource.${model.delta_t_source}`),
   });
 });
+
+const warningTexts = computed(() =>
+  (response.value?.warnings ?? []).map((w) => {
+    const key = `eclipseMap.warnings.${w.code}`;
+    const d = w.detail ?? {};
+    return te(key)
+      ? t(key, {
+          uncertainty: d.uncertainty_seconds ?? '',
+          sequence: Array.isArray(d.sequence) ? d.sequence.join(' → ') : String(d.sequence ?? ''),
+        })
+      : t('eclipseMap.warnings.unknown', { code: w.code });
+  })
+);
 
 function setView(next: MapViewId) {
   router.replace({ query: { ...route.query, view: next } });
@@ -169,6 +182,12 @@ function onSelectMode(mode: 'solarSystem' | 'eclipses') {
 .map-frame {
   height: min(70vh, 720px);
   min-height: 360px;
+}
+
+.notices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .note {

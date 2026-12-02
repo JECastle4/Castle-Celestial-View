@@ -70,7 +70,7 @@ export interface EclipseMapViewHints {
 
 export interface EclipseMapWarning {
   code: string;
-  [arg: string]: unknown;
+  detail?: Record<string, unknown>;
 }
 
 export interface VisibilityFeature {

@@ -238,6 +238,15 @@
 			"historical_model": "historical model"
 		},
 		"predictedNote": "Delta T is predicted for future dates, so the path may shift slightly as Earth rotation is measured.",
+		"warnings": {
+			"title": "Notices",
+			"unknown": "Notice: {code}",
+			"outside_supported_range": "This date is outside the supported range, so results may be unreliable.",
+			"non_central_umbra": "The shadow axis misses Earth, so only part of the umbra touches the surface.",
+			"hybrid_eclipse": "Hybrid eclipse: it changes between annular and total along its path ({sequence}).",
+			"delta_t_predicted": "Delta T is predicted for this date (uncertainty about {uncertainty} s), so the path may shift slightly.",
+			"delta_t_historical_model": "Delta T comes from a historical model for this date (uncertainty about {uncertainty} s)."
+		},
 		"types": {
 			"TOTAL": "Total",
 			"ANNULAR": "Annular",
