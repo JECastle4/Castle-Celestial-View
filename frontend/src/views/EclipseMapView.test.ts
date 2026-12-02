@@ -16,7 +16,10 @@ vi.mock('@/composables/useEclipseVisibilityMap', async (orig) => {
 vi.mock('vue-router', async (orig) => ({
   ...(await orig<typeof import('vue-router')>()),
   useRoute: () => ({ params: { eventId: 'solar-2026-08-12' }, query: {} }),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({
+    push: vi.fn(), replace: vi.fn(), back: vi.fn(),
+    resolve: (path: string) => ({ href: path }),
+  }),
 }));
 
 const stubs = {
@@ -109,8 +112,9 @@ describe('SolarEclipseDetails map link', () => {
       umbral_magnitude: null, penumbral_magnitude: null, size_ratio: null, classification_revision: 'abc',
     } as AstronomicalEvent;
     const wrapper = mount(SolarEclipseDetails, { props: { event } });
-    expect(wrapper.find('[data-testid="show-map-link"]').attributes('href')).toMatch(
-      /\/events\/solar-2026-08-12\/map\?revision=abc$/
-    );
+    const link = wrapper.find('[data-testid="show-map-link"]');
+    expect(link.attributes('href')).toMatch(/\/events\/solar-2026-08-12\/map\?revision=abc$/);
+    expect(link.attributes('target')).toBe('_blank');
+    expect(link.attributes('rel')).toContain('noopener');
   });
 });

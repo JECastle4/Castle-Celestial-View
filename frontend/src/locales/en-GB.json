@@ -217,7 +217,8 @@
 	},
 	"eclipseMap": {
 		"title": "Where the eclipse is visible",
-		"showMap": "Show where visible",
+		"showMap": "Show map of eclipse",
+		"opensNewTab": "(opens in a new tab)",
 		"backToEvents": "Back to events",
 		"loading": "Loading eclipse map...",
 		"loadError": "The eclipse map could not be loaded.",

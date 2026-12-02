@@ -217,7 +217,8 @@
   },
   "eclipseMap": {
     "title": "elbisiv si espilce eht erehW",
-    "showMap": "elbisiv erehw wohS",
+    "showMap": "esplice fo pam wohS",
+    "opensNewTab": "(bat wen a ni snepo)",
     "backToEvents": "stneve ot kcaB",
     "loading": "...pam espilce gnidaoL",
     "loadError": ".dedaol eb ton dluoc pam espilce ehT",
