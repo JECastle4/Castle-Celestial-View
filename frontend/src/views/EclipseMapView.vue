@@ -91,7 +91,8 @@ const summaryText = computed(() => {
   if (!event?.global_eclipse_type) return '';
   const intl = normalizeLocaleForIntl(locale.value);
   const type = t(`eclipseMap.types.${event.global_eclipse_type}`);
-  const parsed = event.greatest_eclipse_utc ? new Date(`${event.greatest_eclipse_utc.replace(' ', 'T')}Z`) : null;
+  const raw = event.greatest_eclipse_utc?.replace(' ', 'T');
+  const parsed = raw ? new Date(/(Z|[+-]\d\d:?\d\d)$/.test(raw) ? raw : `${raw}Z`) : null;
   const time = parsed && !Number.isNaN(parsed.getTime())
     ? new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' }).format(parsed) + ' UTC'
     : '';

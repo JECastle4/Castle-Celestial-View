@@ -65,6 +65,23 @@ describe('EclipseMapView', () => {
     expect(wrapper.find('[data-testid="map-partial-only"]').exists()).toBe(true);
   });
 
+  it('shows backend warnings as a notice list', async () => {
+    const response = {
+      ...getFixtureMapResponse('solar-2026-08-12')!,
+      warnings: [
+        { code: 'delta_t_predicted', detail: { uncertainty_seconds: 1.2 } },
+        { code: 'something_new' },
+      ],
+    };
+    state({ response });
+    const wrapper = mount(EclipseMapView, { global: { stubs } });
+    await flushPromises();
+    const items = wrapper.findAll('[data-testid="map-warnings"] li');
+    expect(items).toHaveLength(2);
+    expect(items[0].text()).toContain('1.2');
+    expect(items[1].text()).toContain('something_new');
+  });
+
   it('shows distinct unsupported, loading and error states', async () => {
     state({ state: 'unsupported', response: getFixtureMapResponse('solar-2150-01-01') });
     let wrapper = mount(EclipseMapView, { global: { stubs } });
