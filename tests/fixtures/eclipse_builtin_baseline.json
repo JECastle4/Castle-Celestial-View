@@ -1,0 +1,177 @@
+{
+ "ephemeris": "astropy-builtin",
+ "model_revision": "wgs84-finite-distance-cones-v4",
+ "cases": {
+  "solar-hybrid-1986-10-03": {
+   "seed": "1986-10-03T19:06",
+   "global_type": "HYBRID",
+   "maximum_phase": "TOTAL",
+   "central": true,
+   "hybrid_sequence": "A-T-A",
+   "greatest_eclipse_utc": "1986-10-03T19:05:11.962",
+   "size_ratio": 0.999119
+  },
+  "solar-hybrid-2005-04-08": {
+   "seed": "2005-04-08T20:36",
+   "global_type": "HYBRID",
+   "maximum_phase": "TOTAL",
+   "central": true,
+   "hybrid_sequence": "A-T-A",
+   "greatest_eclipse_utc": "2005-04-08T20:35:51.595",
+   "size_ratio": 0.992268
+  },
+  "solar-hybrid-2013-11-03": {
+   "seed": "2013-11-03T12:47",
+   "global_type": "HYBRID",
+   "maximum_phase": "TOTAL",
+   "central": true,
+   "hybrid_sequence": "A-T",
+   "greatest_eclipse_utc": "2013-11-03T12:46:28.704",
+   "size_ratio": 1.000224
+  },
+  "solar-hybrid-2023-04-20": {
+   "seed": "2023-04-20T04:17",
+   "global_type": "HYBRID",
+   "maximum_phase": "TOTAL",
+   "central": true,
+   "hybrid_sequence": "A-T-A",
+   "greatest_eclipse_utc": "2023-04-20T04:16:48.224",
+   "size_ratio": 0.998271
+  },
+  "solar-hybrid-2031-11-14": {
+   "seed": "2031-11-14T21:07",
+   "global_type": "HYBRID",
+   "maximum_phase": "TOTAL",
+   "central": true,
+   "hybrid_sequence": "A-T-A",
+   "greatest_eclipse_utc": "2031-11-14T21:06:23.673",
+   "size_ratio": 0.994949
+  },
+  "solar-hybrid-2049-11-25": {
+   "seed": "2049-11-25T05:33",
+   "global_type": "HYBRID",
+   "maximum_phase": "TOTAL",
+   "central": true,
+   "hybrid_sequence": "A-T-A",
+   "greatest_eclipse_utc": "2049-11-25T05:32:33.812",
+   "size_ratio": 0.990112
+  },
+  "solar-total-2017-08-21": {
+   "seed": "2017-08-21T18:26",
+   "global_type": "TOTAL",
+   "maximum_phase": "TOTAL",
+   "central": true,
+   "hybrid_sequence": null,
+   "greatest_eclipse_utc": "2017-08-21T18:25:30.091",
+   "size_ratio": 1.015585
+  },
+  "solar-total-2026-08-12": {
+   "seed": "2026-08-12T17:47",
+   "global_type": "TOTAL",
+   "maximum_phase": "TOTAL",
+   "central": true,
+   "hybrid_sequence": null,
+   "greatest_eclipse_utc": "2026-08-12T17:45:49.654",
+   "size_ratio": 1.031566
+  },
+  "solar-total-non-central-2043-04-09": {
+   "seed": "2043-04-09T18:57",
+   "global_type": "TOTAL",
+   "maximum_phase": "TOTAL",
+   "central": false,
+   "hybrid_sequence": null,
+   "greatest_eclipse_utc": "2043-04-09T18:56:43.323",
+   "size_ratio": 1.041665
+  },
+  "solar-annular-2023-10-14": {
+   "seed": "2023-10-14T17:59",
+   "global_type": "ANNULAR",
+   "maximum_phase": "ANNULAR",
+   "central": true,
+   "hybrid_sequence": null,
+   "greatest_eclipse_utc": "2023-10-14T17:59:35.599",
+   "size_ratio": 0.93865
+  },
+  "solar-annular-2026-02-17": {
+   "seed": "2026-02-17T12:12",
+   "global_type": "ANNULAR",
+   "maximum_phase": "ANNULAR",
+   "central": true,
+   "hybrid_sequence": null,
+   "greatest_eclipse_utc": "2026-02-17T12:11:55.435",
+   "size_ratio": 0.96026
+  },
+  "solar-annular-central-one-limit-2003-05-31": {
+   "seed": "2003-05-31T04:08",
+   "global_type": "ANNULAR",
+   "maximum_phase": "ANNULAR",
+   "central": true,
+   "hybrid_sequence": null,
+   "greatest_eclipse_utc": "2003-05-31T04:08:13.199",
+   "size_ratio": 0.938349
+  },
+  "solar-annular-central-one-limit-2044-02-28": {
+   "seed": "2044-02-28T20:24",
+   "global_type": "ANNULAR",
+   "maximum_phase": "ANNULAR",
+   "central": true,
+   "hybrid_sequence": null,
+   "greatest_eclipse_utc": "2044-02-28T20:23:26.506",
+   "size_ratio": 0.95965
+  },
+  "solar-annular-non-central-2014-04-29": {
+   "seed": "2014-04-29T06:04",
+   "global_type": "ANNULAR",
+   "maximum_phase": "ANNULAR",
+   "central": false,
+   "hybrid_sequence": null,
+   "greatest_eclipse_utc": "2014-04-29T06:03:31.060",
+   "size_ratio": 0.984873
+  },
+  "solar-annular-non-central-2043-10-03": {
+   "seed": "2043-10-03T03:01",
+   "global_type": "ANNULAR",
+   "maximum_phase": "ANNULAR",
+   "central": false,
+   "hybrid_sequence": null,
+   "greatest_eclipse_utc": "2043-10-03T03:00:44.166",
+   "size_ratio": 0.944083
+  },
+  "solar-partial-deep-2025-03-29": {
+   "seed": "2025-03-29T10:48",
+   "global_type": "PARTIAL",
+   "maximum_phase": "PARTIAL",
+   "central": false,
+   "hybrid_sequence": null,
+   "greatest_eclipse_utc": "2025-03-29T10:47:37.258",
+   "size_ratio": 1.039956
+  },
+  "solar-partial-tiny-2011-07-01": {
+   "seed": "2011-07-01T08:39",
+   "global_type": "PARTIAL",
+   "maximum_phase": "PARTIAL",
+   "central": false,
+   "hybrid_sequence": null,
+   "greatest_eclipse_utc": "2011-07-01T08:38:12.609",
+   "size_ratio": 0.994459
+  },
+  "solar-partial-2022-10-25": {
+   "seed": "2022-10-25T11:00",
+   "global_type": "PARTIAL",
+   "maximum_phase": "PARTIAL",
+   "central": false,
+   "hybrid_sequence": null,
+   "greatest_eclipse_utc": "2022-10-25T11:00:00.605",
+   "size_ratio": 0.987224
+  },
+  "solar-partial-2025-09-21": {
+   "seed": "2025-09-21T19:42",
+   "global_type": "PARTIAL",
+   "maximum_phase": "PARTIAL",
+   "central": false,
+   "hybrid_sequence": null,
+   "greatest_eclipse_utc": "2025-09-21T19:41:54.498",
+   "size_ratio": 0.944479
+  }
+ }
+}

@@ -52,8 +52,16 @@ app = FastAPI(
         "API for astronomical calculations including day of week, "
         "sun/moon/Venus positions, and more"
     ),
-    version="0.2.0"
 )
+
+
+def _verify_ephemeris_on_startup():
+    """Fail fast if the DE440s kernel is missing or corrupt (no fallback ephemeris)."""
+    from api.services.eclipse_ephemeris_kernel import verify_kernel  # pylint: disable=import-outside-toplevel
+    verify_kernel()
+
+
+app.router.on_startup.append(_verify_ephemeris_on_startup)
 
 # Allowlist of known first-segment values for /api/v1/ endpoints
 # Used by _get_pre_route_label() to prevent cardinality explosion in metrics
@@ -390,6 +398,9 @@ def _get_pre_route_label(request: Request) -> str:
     # astronomical-events/contact-times is a per-endpoint route with separate timeout config
     if path.startswith("/api/v1/astronomical-events/contact-times"):
         return "/api/v1/astronomical-events/contact-times"
+
+    if path.startswith("/api/v1/astronomical-events/") and path.endswith("/visibility-map"):
+        return "/api/v1/astronomical-events/visibility-map"
 
     # API v1 endpoints: extract and validate the first path segment
     # Only return labels for allowlisted segments; map others to "unknown"

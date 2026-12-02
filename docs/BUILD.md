@@ -43,6 +43,17 @@ dist/
 - `api/locales/xx-reverse.json` (dev-only pseudo-locale)
 - Root-level scripts (`DayOfTheWeek.py`, `MoonPhase.py`, `generate_*.py`, etc.)
 - `tests/` directory
+- `data/ephemeris/de440s.bsp` (fetched separately, see below)
+
+### Ephemeris kernel (JPL DE440s)
+
+Eclipse calculations use the JPL DE440s kernel (about 32 MB, 1849-2150). It is not in git or the wheel. Fetch it once per environment (pinned URL and SHA-256, atomic install):
+
+```
+python scripts/fetch_de440s.py
+```
+
+It installs to `data/ephemeris/de440s.bsp`; set `CCV_DE440S_PATH` to use another location. The API verifies the file (existence, checksum, 1900-2100 coverage) at startup and fails fast with a clear error if it is unusable; there is no fallback ephemeris. CI runs the same script before tests and E2E.
 
 ---
 

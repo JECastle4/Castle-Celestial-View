@@ -18,6 +18,7 @@ from api.services.astronomical_events import (
 )
 from api.services.eclipse_classification import clear_classification_cache
 from api.services.eclipse_errors import EclipseCalculationError
+from api.services.eclipse_time_model import UnsupportedDateError
 
 
 client = TestClient(app)
@@ -130,17 +131,24 @@ def test_unexpected_stream_failure_is_not_reported_as_calculation_error():
 
 def test_out_of_range_solar_circumstances_are_explicit():
     event = get_astronomical_events(
-        "2185-07-26", "2185-07-26", include_contact_times=False, locale="en",
+        "2101-02-28", "2101-02-28", include_contact_times=False, locale="en",
     )["events"][0]
-    assert event["global_eclipse_type"] == "TOTAL"
+    assert event["global_eclipse_type"] == "ANNULAR"
     assert "1900-2100" in event["classification_warning"]
+
+
+def test_dates_beyond_kernel_coverage_are_rejected_not_approximated():
+    with pytest.raises(UnsupportedDateError):
+        get_astronomical_events(
+            "2185-07-26", "2185-07-26", include_contact_times=False, locale="en",
+        )
 
 
 @pytest.mark.parametrize("locale", ["en", "en-us", "en-gb", "xx-reverse"])
 def test_warning_is_localized_in_post_stream_and_warm_cache(locale):
     clear_response_cache()
     payload = {
-        "start_date": "2185-07-26", "end_date": "2185-07-26",
+        "start_date": "2101-02-28", "end_date": "2101-02-28",
         "include_contact_times": False,
     }
     response = client.post("/api/v1/astronomical-events", params={"lang": locale}, json=payload)

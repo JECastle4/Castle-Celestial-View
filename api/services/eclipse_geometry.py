@@ -5,10 +5,11 @@ from typing import Literal
 
 import erfa
 import numpy as np
-from astropy.coordinates import EarthLocation, get_body, get_sun
+from astropy.coordinates import EarthLocation
 import astropy.units as u
 from scipy.optimize import minimize
 
+from api.services import eclipse_ephemeris_kernel as eclipse_kernel
 from api.services.eclipse_errors import EclipseCalculationError
 
 SolarFootprintPhase = Literal["PARTIAL", "ANNULAR", "TOTAL"]
@@ -58,10 +59,10 @@ class Geometry:
         # Its z axis is Earth's instantaneous pole. Longitude rotation is
         # unnecessary for an axisymmetric ellipsoid and global-only analysis.
         rotation = erfa.c2i06a(times.tt.jd1, times.tt.jd2)
-        sun = np.einsum("nij,jn->ni", rotation, get_sun(times).cartesian.xyz.to_value(u.km))
-        moon = np.einsum("nij,jn->ni", rotation, get_body(
-            "moon", times, location=GEOCENTRIC
-        ).cartesian.xyz.to_value(u.km))
+        sun = np.einsum(
+            "nij,jn->ni", rotation, eclipse_kernel.sun(times).cartesian.xyz.to_value(u.km))
+        moon = np.einsum(
+            "nij,jn->ni", rotation, eclipse_kernel.moon(times).cartesian.xyz.to_value(u.km))
         return [cls.from_vectors(s, m, radii) for s, m in zip(sun, moon, strict=True)]
 
     @classmethod

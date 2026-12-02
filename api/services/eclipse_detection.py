@@ -9,7 +9,7 @@ Key Reference: research/verify_eclipse_approach.py (validated implementation)
 import threading
 from collections import OrderedDict
 import numpy as np
-from astropy.coordinates import get_body, get_sun, EarthLocation, SkyCoord
+from astropy.coordinates import EarthLocation, SkyCoord
 from astropy.coordinates import GeocentricMeanEcliptic
 import astropy.units as u
 import astropy.constants as const
@@ -18,13 +18,14 @@ from api.services.eclipse_ephemeris import (
     find_greatest_eclipse_time as _find_greatest_eclipse_time,
 )
 from api.services import eclipse_classification
+from api.services import eclipse_ephemeris_kernel as eclipse_kernel
 
 
 # Physical constants (IAU standard)
 R_SUN_KM = const.R_sun.to(u.km).value        # ~695,700 km
 R_MOON_KM = 1737.4                            # km
 R_EARTH_KM = 6371.0                           # km
-LUNAR_MODEL_REVISION = "lunar-shadow-v1"
+LUNAR_MODEL_REVISION = "lunar-shadow-v2-de440s"
 
 # True geocentric location (Earth's center, radius 0). get_body() applies topocentric
 # parallax correction (up to ~1° for the Moon) when given a surface-based location such
@@ -115,7 +116,7 @@ def get_moon_ecliptic_coords(time_obj):
     Returns:
         (latitude_deg, longitude_deg) tuple
     """
-    moon = get_body('moon', time_obj, location=GEOCENTRIC)
+    moon = eclipse_kernel.moon(time_obj)
     moon_ecliptic = moon.transform_to(GeocentricMeanEcliptic(equinox=time_obj))
     return moon_ecliptic.lat.degree, moon_ecliptic.lon.degree % 360
 
@@ -144,7 +145,7 @@ def get_sun_ecliptic_longitude(time_obj):
     Returns:
         Sun's ecliptic longitude in degrees (0-360)
     """
-    sun = get_sun(time_obj)
+    sun = eclipse_kernel.sun(time_obj)
     sun_ecliptic = sun.transform_to(GeocentricMeanEcliptic(equinox=time_obj))
     return sun_ecliptic.lon.degree % 360
 
@@ -192,8 +193,8 @@ def get_moon_phase_angle(time_obj):
     Returns:
         Phase angle in degrees (0° = new moon, 180° = full moon)
     """
-    sun = get_sun(time_obj)
-    moon = get_body('moon', time_obj, location=GEOCENTRIC)
+    sun = eclipse_kernel.sun(time_obj)
+    moon = eclipse_kernel.moon(time_obj)
     return sun.separation(moon).degree
 
 
@@ -222,8 +223,8 @@ def get_antisolar_separation_deg(time_obj):
     shadow axis points toward the antisolar point, so the Moon must pass near it for a
     lunar eclipse to occur.
     """
-    sun = get_sun(time_obj)
-    moon = get_body('moon', time_obj, location=GEOCENTRIC)
+    sun = eclipse_kernel.sun(time_obj)
+    moon = eclipse_kernel.moon(time_obj)
     antisolar = SkyCoord(
         ra=(sun.ra + 180 * u.deg) % (360 * u.deg),
         dec=-sun.dec,
@@ -272,8 +273,8 @@ def find_greatest_eclipse_time(approx_time, is_lunar, search_window_hours=24, it
 
 def _solar_separation_deg(time_obj):
     """Keep legacy detection ephemeris patch points active for timing callers."""
-    sun = get_sun(time_obj)
-    moon = get_body('moon', time_obj, location=GEOCENTRIC)
+    sun = eclipse_kernel.sun(time_obj)
+    moon = eclipse_kernel.moon(time_obj)
     return sun.separation(moon).degree
 
 
@@ -290,8 +291,8 @@ def get_sun_moon_parameters(time_obj):
     Returns:
         dict with positional and angular data for both bodies
     """
-    sun = get_sun(time_obj)
-    moon = get_body('moon', time_obj, location=GEOCENTRIC)
+    sun = eclipse_kernel.sun(time_obj)
+    moon = eclipse_kernel.moon(time_obj)
 
     sun_dist_km = sun.distance.to(u.km).value
     moon_dist_km = moon.distance.to(u.km).value

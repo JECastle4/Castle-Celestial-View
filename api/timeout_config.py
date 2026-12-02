@@ -36,6 +36,7 @@ ENDPOINT_COSTS = {
     '/api/v1/astronomical-events': 'expensive',
     '/api/v1/astronomical-events-stream': 'expensive',
     '/api/v1/astronomical-events/contact-times': 'expensive',
+    '/api/v1/astronomical-events/visibility-map': 'expensive',
 }
 
 # Base timeouts (before adaptive scaling based on system performance)

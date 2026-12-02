@@ -14,6 +14,7 @@ from astropy.time import Time
 import astropy.units as u
 from scipy.optimize import brentq, minimize_scalar
 from api.services import eclipse_ephemeris
+from api.services.eclipse_time_model import DELTA_T_MODEL
 from api.services.eclipse_errors import EclipseCalculationError
 from api.services.eclipse_geometry import (
     EARTH_AXES_KM,
@@ -51,7 +52,7 @@ __all__ = [
     "refine_maxima",
 ]
 
-MODEL_REVISION = "wgs84-finite-distance-cones-v4"
+MODEL_REVISION = "wgs84-finite-distance-cones-v5-de440s"
 SolarGlobalType = Literal["NONE", "PARTIAL", "ANNULAR", "TOTAL", "HYBRID"]
 SolarMaximumPhase = Literal["NONE", "PARTIAL", "ANNULAR", "TOTAL"]
 PHASE_TOLERANCE_KM = 0.001
@@ -59,14 +60,15 @@ ROOT_TOLERANCE_SECONDS = 0.001
 SEARCH_HALF_WIDTH_HOURS = 4
 SEARCH_STEP_SECONDS = 120
 
-# ERFA's nominal high-accuracy model range is 1900–2100. Earlier/later
+# Supported range is 1900–2100 (see eclipse_time_model). Earlier/later
 # evaluations are allowed for catalog regression, but are extrapolations.
 MODEL_METADATA = {
     "revision": MODEL_REVISION,
-    "ephemeris": "astropy-builtin",
+    "ephemeris": "de440s",
+    "delta_t": DELTA_T_MODEL,
     "radius_model": "NASA eclipse-prediction convention",
-    "supported_epoch": ("1900-01-01 through 2100-12-31 (ERFA nominal range); "
-                        "outside this range is extrapolation"),
+    "supported_epoch": ("1900-01-01 through 2100-12-31 (DE440s covers 1849-2150; "
+                        "outside the supported range is extrapolation)"),
     "latest_catalog_case": "2185-07-26",
     "limitations": "Finite catalog validation; not a certified all-history exclusion solver.",
 }
