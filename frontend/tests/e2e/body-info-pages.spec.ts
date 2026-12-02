@@ -45,10 +45,12 @@ test.describe('body pages with JavaScript', () => {
     test(`${egg.slug} egg is hidden by default and revealed by each trigger`, async ({ page }) => {
       await page.goto(`/en-GB/bodies/${egg.slug}`);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(page.getByRole('heading', { level: 3, name: egg.title })).toHaveCount(0);
+      // Scoped to the egg section: some titles (e.g. Saturn's) also appear in the regular page content.
+      const eggTitle = page.locator('#egg-heading ~ article h3', { hasText: egg.title });
+      await expect(eggTitle).toHaveCount(0);
       for (const [param, value] of egg.triggers) {
         await page.goto(`/en-GB/bodies/${egg.slug}?${param.toUpperCase()}=${encodeURIComponent(value)}`);
-        await expect(page.getByRole('heading', { level: 3, name: egg.title })).toBeVisible();
+        await expect(eggTitle).toBeVisible();
         await expect(page.locator(`#egg-heading ~ article a[href*="${egg.link}"]`).first()).toBeVisible();
       }
     });
