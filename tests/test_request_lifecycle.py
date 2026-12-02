@@ -830,3 +830,44 @@ def test_real_tcp_timeout_late_send_and_keepalive(http, monkeypatch, metrics):
         finally:
             release.set()
             client.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("middleware_class", [main.MetricsMiddleware, main.TimeoutMiddleware])
+async def test_non_http_scopes_pass_through(middleware_class, metrics):
+    seen = []
+
+    async def application(scope, receive, send):
+        seen.append(scope["type"])
+
+    await middleware_class(application)({"type": "websocket"}, None, None)
+    assert seen == ["websocket"]
+
+
+@pytest.mark.asyncio
+async def test_metrics_middleware_forwards_unknown_message_types(metrics):
+    sent = []
+
+    async def application(scope, receive, send):
+        await send({"type": "http.response.debug", "info": 1})
+
+    async def send(message):
+        sent.append(message)
+
+    scope = {"type": "http", "method": "GET", "path": "/", "headers": [], "query_string": b""}
+    await main.MetricsMiddleware(application)(scope, None, send)
+    assert sent == [{"type": "http.response.debug", "info": 1}]
+
+
+@pytest.mark.asyncio
+async def test_timeout_cancellation_logs_failure_that_raced_cancellation(caplog, metrics):
+    middleware = main.TimeoutMiddleware(None)
+
+    async def failing():
+        raise RuntimeError("boom")
+
+    task = asyncio.create_task(failing())
+    await asyncio.wait({task})
+    with caplog.at_level("ERROR"):
+        middleware._handle_cancellation(task, "/work", time.perf_counter())
+    assert "Request failed during cancellation on /work" in caplog.text
