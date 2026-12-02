@@ -1,0 +1,184 @@
+<template>
+  <div class="eclipse-map-view">
+    <AppHeader :hasData="false" selectedBody="" currentMode="eclipses" @select-mode="onSelectMode" />
+    <main class="map-content">
+      <button type="button" class="back-link" @click="goBack">
+        <i class="fa fa-arrow-left" aria-hidden="true"></i>
+        {{ t('eclipseMap.backToEvents') }}
+      </button>
+      <h1>{{ t('eclipseMap.title') }}</h1>
+
+      <p v-if="state === 'loading'" class="status" role="status">
+        <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+        {{ t('eclipseMap.loading') }}
+      </p>
+
+      <div v-else-if="state === 'error'" class="status error" role="alert">
+        <p>{{ t('eclipseMap.loadError') }} {{ errorKind && errorKind !== 'failed' ? t(`eclipseMap.${errorKind}`) : '' }}</p>
+        <button type="button" @click="reload">{{ t('eclipseMap.retry') }}</button>
+      </div>
+
+      <p v-else-if="state === 'unsupported'" class="status" role="status" data-testid="map-unsupported">
+        {{ t('eclipseMap.unsupported', { start: SUPPORTED_RANGE.start, end: SUPPORTED_RANGE.end }) }}
+      </p>
+
+      <p v-else-if="state === 'notEclipse'" class="status" role="status" data-testid="map-not-eclipse">
+        {{ t('eclipseMap.notEclipse') }}
+      </p>
+
+      <template v-else-if="response && response.geometry">
+        <p v-if="revisionRefreshed" class="status" role="status">{{ t('eclipseMap.revisionRefreshed') }}</p>
+        <p v-if="summaryText" class="summary">{{ summaryText }}</p>
+        <p v-if="partialOnly" class="status" role="status" data-testid="map-partial-only">
+          {{ t('eclipseMap.partialOnly') }}
+        </p>
+        <div class="map-layout">
+          <div class="map-frame">
+            <EclipseVisibilityMap :geometry="response.geometry" :view="view" @update:view="setView" />
+          </div>
+          <aside class="map-side">
+            <EclipseMapLegend :layers="availableLayers" />
+            <p class="note">{{ isPolarView ? t('eclipseMap.map.polarNote') : t('eclipseMap.map.mercatorNote') }}</p>
+            <p v-if="timeModelText" class="note">{{ timeModelText }}</p>
+            <p v-if="response.time_model?.delta_t_source === 'predicted'" class="note">
+              {{ t('eclipseMap.predictedNote') }}
+            </p>
+          </aside>
+        </div>
+      </template>
+    </main>
+    <AppFooter />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, defineAsyncComponent } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
+import AppHeader from '@/components/Header.vue';
+import AppFooter from '@/components/Footer.vue';
+import EclipseMapLegend from '@/components/EclipseMapLegend.vue';
+import { useEclipseVisibilityMap } from '@/composables/useEclipseVisibilityMap';
+import { SUPPORTED_RANGE, type MapViewId, type VisibilityLayerId } from '@/types/eclipseMap.types';
+import { defaultViewFor, isMapViewId, VIEW_DEFINITIONS } from '@/utils/eclipseMapViews';
+import { normalizeLocaleForIntl } from '@/utils/locale';
+
+// OpenLayers is large; load it only when a map is shown.
+const EclipseVisibilityMap = defineAsyncComponent(() => import('@/components/EclipseVisibilityMap.vue'));
+
+const { t, locale } = useI18n();
+const route = useRoute();
+const router = useRouter();
+
+const eventId = computed(() => String(route.params.eventId ?? ''));
+const revision = computed(() => (typeof route.query.revision === 'string' ? route.query.revision : undefined));
+const { state, response, errorKind, revisionRefreshed, reload } = useEclipseVisibilityMap(eventId, revision);
+
+const view = computed<MapViewId>(() => {
+  const requested = route.query.view;
+  if (isMapViewId(requested)) return requested;
+  return defaultViewFor(response.value?.view_hints ?? null);
+});
+const isPolarView = computed(() => VIEW_DEFINITIONS[view.value].basemap === 'gibs');
+
+const availableLayers = computed<VisibilityLayerId[]>(() =>
+  (response.value?.layers ?? []).filter((l) => l.available).map((l) => l.layer)
+);
+const partialOnly = computed(() => response.value?.event.central === false);
+
+const summaryText = computed(() => {
+  const event = response.value?.event;
+  if (!event?.global_eclipse_type) return '';
+  const intl = normalizeLocaleForIntl(locale.value);
+  const type = t(`eclipseMap.types.${event.global_eclipse_type}`);
+  const parsed = event.greatest_eclipse_utc ? new Date(`${event.greatest_eclipse_utc.replace(' ', 'T')}Z`) : null;
+  const time = parsed && !Number.isNaN(parsed.getTime())
+    ? new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' }).format(parsed) + ' UTC'
+    : '';
+  const place = event.greatest_eclipse
+    ? ' ' + t('eclipseMap.greatestLocation', {
+        latitude: event.greatest_eclipse.lat.toFixed(1),
+        longitude: event.greatest_eclipse.lon.toFixed(1),
+      })
+    : '';
+  return t('eclipseMap.summary', { type, time }) + place;
+});
+
+const timeModelText = computed(() => {
+  const model = response.value?.time_model;
+  if (!model) return '';
+  return t('eclipseMap.timeModel', {
+    ephemeris: model.ephemeris,
+    deltaT: model.delta_t_seconds,
+    uncertainty: model.delta_t_uncertainty_seconds,
+    source: t(`eclipseMap.deltaTSource.${model.delta_t_source}`),
+  });
+});
+
+function setView(next: MapViewId) {
+  router.replace({ query: { ...route.query, view: next } });
+}
+
+function goBack() {
+  if (window.history.state?.back) router.back();
+  else router.push(`/${locale.value}/events`);
+}
+
+function onSelectMode(mode: 'solarSystem' | 'eclipses') {
+  if (mode === 'solarSystem') router.push(`/${locale.value}/`);
+  else router.push(`/${locale.value}/events`);
+}
+</script>
+
+<style scoped>
+.eclipse-map-view {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.map-content {
+  flex: 1;
+  padding: 1rem 1.5rem;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.back-link {
+  background: none;
+  border: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0.25rem 0;
+  font-size: 1rem;
+}
+
+.status.error button {
+  margin-top: 0.5rem;
+}
+
+.map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 1rem;
+}
+
+.map-frame {
+  height: min(70vh, 720px);
+  min-height: 360px;
+}
+
+.note {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+@media (max-width: 800px) {
+  .map-layout {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

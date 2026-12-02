@@ -215,6 +215,61 @@
       "cancelled": ".dellecnac loot tnemecalp niP"
     }
   },
+  "eclipseMap": {
+    "title": "elbisiv si espilce eht erehW",
+    "showMap": "elbisiv erehw wohS",
+    "backToEvents": "stneve ot kcaB",
+    "loading": "...pam espilce gnidaoL",
+    "loadError": ".dedaol eb ton dluoc pam espilce ehT",
+    "rateLimited": ".niaga yrt dna etunim a tiaw esaelP .stseuqer pam ynam ooT",
+    "unavailable": ".niaga yrt esaelP .tuo demit ro ysub si ecivres pam ehT",
+    "notFound": ".dnuof eb ton dluoc tneve espilce sihT",
+    "retry": "niaga yrT",
+    "unsupported": ".{end} ot {start} revoc spam espilcE .etad siht rof elbaliava ton si pam A",
+    "notEclipse": ".pam ot gnihton si ereht os ,etad siht ta srucco espilce oN",
+    "partialOnly": ".nuS eht srevoc yltrap nooM eht erehw noiger eht ylno ,ytiralunna ro ytilatot fo htap on si erehT .erehwyreve espilce laitrap a si sihT",
+    "revisionRefreshed": ".nwohs si noitaluclac tsetal eht os ,etad fo tuo saw yrtne radnelac ehT",
+    "summary": ".{time} :espilce tsetaerG .espilce ralos {type}",
+    "greatestLocation": ".{longitude} ,{latitude} raen espilce tsetaerG",
+    "timeModel": ".){source}( s {uncertainty} ytniatrecnu ,s {deltaT} T atleD .{ephemeris} htiw detaluclaC",
+    "deltaTSource": {
+      "observed": "devresbo",
+      "predicted": "detciderp",
+      "historical_model": "ledom lacirotsih"
+    },
+    "predictedNote": ".derusaem si noitator htraE sa ylthgils tfihs yam htap eht os ,setad erutuf rof detciderp si T atleD",
+    "types": {
+      "TOTAL": "latoT",
+      "ANNULAR": "ralunnA",
+      "HYBRID": "dirbyH",
+      "PARTIAL": "laitraP",
+      "PENUMBRAL": "larbmuneP",
+      "NONE": "espilce oN"
+    },
+    "map": {
+      "ariaLabel": "pam ytilibisiv espilcE",
+      "description": ".spam citcratnA dna citcrA ,dlrow ,dradnats neewteb hctiws ot snottub weiv eht esU .nap ot syek worra esu ro gard dna ,mooz ot llorcs ro slortnoc mooz eht esU .elbisiv si espilce ralos eht erehw fo paM",
+      "viewAnnounce": ".weiv {view} eht gniwohS",
+      "polarNote": ".atad ton si dnoyeb dnuorgkcab nialp eht ;elop eht dnuora mk 000,4 tuoba srevoc pamesab etilletas ehT .elop eht no dertnec spam talf era sweiv raloP",
+      "mercatorNote": ".sedutital hgih ta sezis setareggaxe dna selop eht wohs tonnac rotacreM beW"
+    },
+    "views": {
+      "ariaLabel": "weiv paM",
+      "standard": "dradnatS",
+      "world": "dlroW",
+      "arctic": "citcrA",
+      "antarctic": "citcratnA"
+    },
+    "legend": {
+      "title": "dnegeL",
+      "central_line": ")ytiralunna ro ytilatot( enil lartneC",
+      "northern_limit": "arbmu eht fo timil nrehtroN",
+      "southern_limit": "arbmu eht fo timil nrehtuoS",
+      "umbral_path": ")ralunna ro latot( noiger larbmU",
+      "partial_envelope": "noiger espilce laitraP",
+      "greatest_eclipse": "espilce tsetaerG"
+    }
+  },
   "ui": {
     "status": {
       "loading": "...gnidaoL",

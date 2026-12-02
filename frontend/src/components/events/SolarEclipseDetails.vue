@@ -13,6 +13,11 @@
     </div>
   </dl>
 
+  <router-link :to="mapLink" class="map-link" data-testid="show-map-link">
+    <i class="fa fa-map" aria-hidden="true"></i>
+    {{ t('eclipseMap.showMap') }}
+  </router-link>
+
   <div v-if="loading" class="loading-spinner">
     <i class="fa fa-spinner fa-spin" aria-hidden="true" style="margin-right: 0.5em;"></i>
     {{ t('events.loadingContactTimes') }}
@@ -38,6 +43,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AstronomicalEvent } from '@/types/api.types';
 import { normalizeLocaleForIntl } from '@/utils/locale';
+import { eventMapId } from '@/composables/useEclipseVisibilityMap';
 
 const props = defineProps<{
   event: AstronomicalEvent;
@@ -46,6 +52,12 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
+
+const mapLink = computed(() => {
+  const revision = props.event.classification_revision;
+  const query = revision ? `?revision=${encodeURIComponent(revision)}` : '';
+  return `/${locale.value}/events/${eventMapId(props.event)}/map${query}`;
+});
 
 // Ordered chronologically; keys match api.services.eclipse_contact_times output
 const CONTACT_ORDER = [
@@ -110,6 +122,13 @@ function formatTime(value: string): string {
   margin: 0;
   font-weight: 600;
   color: #fff;
+}
+
+.map-link {
+  display: inline-block;
+  margin-top: 0.75rem;
+  color: #8ec5ff;
+  font-weight: 600;
 }
 
 .loading-spinner {

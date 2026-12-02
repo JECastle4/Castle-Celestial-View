@@ -1,6 +1,7 @@
 import { API_CONFIG, API_ENDPOINTS } from './config';
 export { API_CONFIG };
 import type { AstronomicalEventsResponse, BatchEarthObservationsResponse, EclipseContactTimesResponse } from '@/types/api.types';
+import type { EclipseVisibilityMapResponse } from '@/types/eclipseMap.types';
 import { getCurrentLocale } from '@/i18n';
 
 /**
@@ -85,7 +86,24 @@ export class AstronomyApiClient {
     return this.postJson<EclipseContactTimesResponse>(url, body, 240000, signal);
   }
 
-  private async postJson<T>(url: string, body: unknown, timeoutMs?: number, signal?: AbortSignal): Promise<T> {
+  /**
+   * Fetch the geographic visibility map for an eclipse (cached server-side by revision).
+   */
+  async getVisibilityMap(
+    eventId: string,
+    options: { revision?: string; signal?: AbortSignal } = {}
+  ): Promise<EclipseVisibilityMapResponse> {
+    const query = new URLSearchParams({ lang: getCurrentLocale() });
+    if (options.revision) query.set('revision', options.revision);
+    const url = `${this.baseUrl}${API_ENDPOINTS.astronomicalEvents}/${encodeURIComponent(eventId)}/visibility-map?${query}`;
+    return this.requestJson<EclipseVisibilityMapResponse>(url, 'GET', undefined, 60000, options.signal);
+  }
+
+  private postJson<T>(url: string, body: unknown, timeoutMs?: number, signal?: AbortSignal): Promise<T> {
+    return this.requestJson<T>(url, 'POST', body, timeoutMs, signal);
+  }
+
+  private async requestJson<T>(url: string, method: 'GET' | 'POST', body?: unknown, timeoutMs?: number, signal?: AbortSignal): Promise<T> {
     if (signal?.aborted) {
       throw new DOMException('The operation was aborted', 'AbortError');
     }
@@ -102,12 +120,11 @@ export class AstronomyApiClient {
 
     try {
       const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
+        method,
+        headers: method === 'POST'
+          ? { 'Accept': 'application/json', 'Content-Type': 'application/json' }
+          : { 'Accept': 'application/json' },
+        ...(method === 'POST' ? { body: JSON.stringify(body) } : {}),
         signal: controller.signal,
       });
 

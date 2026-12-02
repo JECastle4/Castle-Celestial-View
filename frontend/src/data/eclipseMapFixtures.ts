@@ -1,0 +1,146 @@
+// Small, hand-crafted geometry used by the visibility-map mock and tests.
+// These are NOT astronomically accurate paths: they only exercise rendering
+// (standard, polar and antimeridian cases) until the backend endpoint is live.
+import type {
+  EclipseVisibilityMapResponse,
+  Position,
+  VisibilityFeature,
+  VisibilityLayerId,
+} from '@/types/eclipseMap.types';
+
+const feature = (layer: VisibilityLayerId, geometry: VisibilityFeature['geometry']): VisibilityFeature => ({
+  type: 'Feature',
+  geometry,
+  properties: { layer },
+});
+
+const offset = (line: Position[], dLat: number): Position[] =>
+  line.map(([lon, lat]) => [lon, Math.max(-89.9, Math.min(89.9, lat + dLat))]);
+
+const ribbon = (line: Position[], halfWidth: number): Position[] => {
+  const ring = [...offset(line, halfWidth), ...offset(line, -halfWidth).reverse()];
+  return [...ring, ring[0]];
+};
+
+function buildPath(
+  parts: Position[][],
+  halfWidth: number,
+  greatest: Position,
+  partial: Position[][]
+): VisibilityFeature[] {
+  const lines = parts.length === 1
+    ? ({ type: 'LineString', coordinates: parts[0] } as const)
+    : ({ type: 'MultiLineString', coordinates: parts } as const);
+  const limit = (dLat: number) => {
+    const shifted = parts.map((p) => offset(p, dLat));
+    return shifted.length === 1
+      ? ({ type: 'LineString', coordinates: shifted[0] } as const)
+      : ({ type: 'MultiLineString', coordinates: shifted } as const);
+  };
+  return [
+    feature('partial_envelope', { type: 'MultiPolygon', coordinates: partial.map((r) => [r]) }),
+    feature('umbral_path', { type: 'MultiPolygon', coordinates: parts.map((p) => [ribbon(p, halfWidth)]) }),
+    feature('northern_limit', limit(halfWidth)),
+    feature('southern_limit', limit(-halfWidth)),
+    feature('central_line', lines),
+    feature('greatest_eclipse', { type: 'Point', coordinates: greatest }),
+  ];
+}
+
+const closed = (ring: Position[]): Position[] => [...ring, ring[0]];
+
+const timeModel: EclipseVisibilityMapResponse['time_model'] = {
+  ephemeris: 'de440s',
+  delta_t_seconds: 69.2,
+  delta_t_source: 'predicted',
+  delta_t_uncertainty_seconds: 0.1,
+};
+
+const LAYERS: VisibilityLayerId[] = [
+  'central_line', 'northern_limit', 'southern_limit', 'umbral_path', 'partial_envelope', 'greatest_eclipse',
+];
+
+function ready(
+  date: string,
+  type: 'TOTAL' | 'ANNULAR' | 'PARTIAL',
+  time: string,
+  features: VisibilityFeature[],
+  polar: 'north' | 'south' | null = null
+): EclipseVisibilityMapResponse {
+  const mark = features.find((f) => f.properties.layer === 'greatest_eclipse');
+  const coords = mark?.geometry?.type === 'Point' ? mark.geometry.coordinates : null;
+  const present = new Set(features.map((f) => f.properties.layer));
+  const central = type !== 'PARTIAL';
+  return {
+    schema_version: 1,
+    map_status: 'ready',
+    unsupported_reason: null,
+    revision: 'fixture-1',
+    event: {
+      event_id: `solar-${date}`,
+      kind: 'solar',
+      syzygy_utc: `${date} 00:00:00.000`,
+      global_eclipse_type: type,
+      maximum_phase: type,
+      central,
+      greatest_eclipse_utc: time,
+      greatest_eclipse: coords ? { lon: coords[0], lat: coords[1] } : null,
+    },
+    time_model: timeModel,
+    layers: LAYERS.map((layer) => ({
+      layer,
+      available: present.has(layer),
+      reason: present.has(layer) ? null : 'no_central_path',
+    })),
+    view_hints: { focus: coords ? { lon: coords[0], lat: coords[1] } : null, extents: [], polar, contains_north_pole: false, contains_south_pole: false },
+    warnings: [],
+    geometry: { type: 'FeatureCollection', features },
+  };
+}
+export const ECLIPSE_MAP_FIXTURES: Record<string, EclipseVisibilityMapResponse> = {
+  'solar-2024-04-08': ready('2024-04-08', 'TOTAL', '2024-04-08 18:17:16.000', buildPath(
+    [[[-106.4, 23.2], [-103.4, 25.5], [-97, 32.8], [-92.3, 34.7], [-86.2, 39.8], [-81.7, 41.5], [-73.6, 45.5], [-66.6, 45.9], [-55, 47.5]]],
+    0.9,
+    [-101.2, 25.3],
+    [closed([[-125, 15], [-60, 15], [-40, 30], [-45, 60], [-100, 62], [-125, 40]])]
+  )),
+  'solar-2023-10-14': ready('2023-10-14', 'ANNULAR', '2023-10-14 17:59:32.000', buildPath(
+    [[[-124.2, 43.0], [-110, 38.5], [-100, 31.5], [-97.4, 27.8], [-90, 19], [-80, 8.5], [-72, 2], [-62, -6], [-50, -12]]],
+    1.1,
+    [-83.0, 11.4],
+    [closed([[-135, 55], [-60, 50], [-30, -15], [-60, -25], [-110, 0], [-135, 30]])]
+  )),
+  // Polar path with an antimeridian split, to exercise Arctic seams.
+  'solar-2026-08-12': ready('2026-08-12', 'TOTAL', '2026-08-12 17:46:06.000', buildPath(
+    [
+      [[80, 73], [110, 83], [180, 86.5]],
+      [[-180, 86.5], [-110, 87], [-40, 78], [-22, 64.5], [-8, 50], [-2, 42]],
+    ],
+    1.5,
+    [-25, 65.3],
+    [closed([[-180, 35], [-90, 35], [0, 35], [90, 35], [180, 35], [180, 89.9], [-180, 89.9]])]
+  ), 'north'),
+  'solar-2021-12-04': ready('2021-12-04', 'TOTAL', '2021-12-04 07:34:38.000', buildPath(
+    [[[-60, -60], [-20, -70], [20, -78], [60, -80], [100, -75], [150, -68]]],
+    2,
+    [-60, -76.7],
+    [closed([[-180, -35], [-90, -35], [0, -35], [90, -35], [180, -35], [180, -89.9], [-180, -89.9]])]
+  ), 'south'),
+  // Partial-only: penumbral region only, no central layers.
+  'solar-2025-03-29': ready('2025-03-29', 'PARTIAL', '2025-03-29 10:47:26.000', [
+    feature('partial_envelope', { type: 'Polygon', coordinates: [closed([[-80, 40], [-20, 35], [30, 55], [40, 75], [-60, 78]])] }),
+    feature('greatest_eclipse', { type: 'Point', coordinates: [-68, 61] }),
+  ]),
+  'solar-2150-01-01': {
+    ...ready('2150-01-01', 'PARTIAL', '', []),
+    map_status: 'unsupported',
+    unsupported_reason: 'after_supported_range',
+    time_model: null,
+    view_hints: null,
+    layers: [],
+    geometry: null,
+  },
+};
+export function getFixtureMapResponse(eventId: string): EclipseVisibilityMapResponse | null {
+  return ECLIPSE_MAP_FIXTURES[eventId] ?? null;
+}

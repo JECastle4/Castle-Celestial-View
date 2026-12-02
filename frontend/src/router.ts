@@ -44,6 +44,12 @@ const routes: RouteRecordRaw[] = [
     name: 'events',
     component: () => import('./views/EventsView.vue'),
   },
+  // Solar eclipse visibility map (deep-linkable; ?revision= and ?view= are optional)
+  {
+    path: `/:locale(${localePattern})/events/:eventId/map`,
+    name: 'eclipse-map',
+    component: () => import('./views/EclipseMapView.vue'),
+  },
   // Body information pages under locale prefix
   {
     path: `/:locale(${localePattern})/bodies`,

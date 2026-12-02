@@ -215,6 +215,61 @@
 			"cancelled": "Pin placement tool cancelled."
 		}
 	},
+	"eclipseMap": {
+		"title": "Where the eclipse is visible",
+		"showMap": "Show where visible",
+		"backToEvents": "Back to events",
+		"loading": "Loading eclipse map...",
+		"loadError": "The eclipse map could not be loaded.",
+		"rateLimited": "Too many map requests. Please wait a minute and try again.",
+		"unavailable": "The map service is busy or timed out. Please try again.",
+		"notFound": "This eclipse event could not be found.",
+		"retry": "Try again",
+		"unsupported": "A map is not available for this date. Eclipse maps cover {start} to {end}.",
+		"notEclipse": "No eclipse occurs at this date, so there is nothing to map.",
+		"partialOnly": "This is a partial eclipse everywhere. There is no path of totality or annularity, only the region where the Moon partly covers the Sun.",
+		"revisionRefreshed": "The calendar entry was out of date, so the latest calculation is shown.",
+		"summary": "{type} solar eclipse. Greatest eclipse: {time}.",
+		"greatestLocation": "Greatest eclipse near {latitude}, {longitude}.",
+		"timeModel": "Calculated with {ephemeris}. Delta T {deltaT} s, uncertainty {uncertainty} s ({source}).",
+		"deltaTSource": {
+			"observed": "observed",
+			"predicted": "predicted",
+			"historical_model": "historical model"
+		},
+		"predictedNote": "Delta T is predicted for future dates, so the path may shift slightly as Earth rotation is measured.",
+		"types": {
+			"TOTAL": "Total",
+			"ANNULAR": "Annular",
+			"HYBRID": "Hybrid",
+			"PARTIAL": "Partial",
+			"PENUMBRAL": "Penumbral",
+			"NONE": "No eclipse"
+		},
+		"map": {
+			"ariaLabel": "Eclipse visibility map",
+			"description": "Map of where the solar eclipse is visible. Use the zoom controls or scroll to zoom, and drag or use arrow keys to pan. Use the view buttons to switch between standard, world, Arctic and Antarctic maps.",
+			"viewAnnounce": "Showing the {view} view.",
+			"polarNote": "Polar views are flat maps centred on the pole. The satellite basemap covers about 4,000 km around the pole; the plain background beyond is not data.",
+			"mercatorNote": "Web Mercator cannot show the poles and exaggerates sizes at high latitudes."
+		},
+		"views": {
+			"ariaLabel": "Map view",
+			"standard": "Standard",
+			"world": "World",
+			"arctic": "Arctic",
+			"antarctic": "Antarctic"
+		},
+		"legend": {
+			"title": "Legend",
+			"central_line": "Central line (totality or annularity)",
+			"northern_limit": "Northern limit of the umbra",
+			"southern_limit": "Southern limit of the umbra",
+			"umbral_path": "Umbral region (total or annular)",
+			"partial_envelope": "Partial eclipse region",
+			"greatest_eclipse": "Greatest eclipse"
+		}
+	},
 	"ui": {
 		"status": {
 			"loading": "Loading...",

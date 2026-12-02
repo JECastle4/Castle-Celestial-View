@@ -9,6 +9,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Added
+- Solar eclipse visibility map (#245): a "Show where visible" link on solar eclipse details opens a map with Standard and World (EPSG:3857) views plus Arctic (EPSG:3413) and Antarctic (EPSG:3031) polar views, showing the central line, northern/southern limits, umbral path, partial envelope and greatest-eclipse point, with a legend and loading, error, unsupported and no-eclipse states. Polar views use NASA GIBS imagery (attribution shown). Set `VITE_ECLIPSE_MAP_MOCK=true` to use bundled fixtures without the backend.
 - Hidden easter eggs on every body information page, each revealed by a query-string trigger and labelled by kind (fiction, real science, history, myth or culture) with sources. The existing Earth egg now shares the same mechanism (#304-#312).
 
 ### Fixed
