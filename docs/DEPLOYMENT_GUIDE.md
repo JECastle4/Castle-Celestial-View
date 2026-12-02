@@ -99,6 +99,10 @@ sudo systemctl status castle-celestial-api
 
 **Note:** The frontend is served as static files by nginx from `/home/deployuser/dist`, so no separate frontend service is needed.
 
+### Ephemeris kernel (required)
+
+Run `python scripts/fetch_de440s.py` as the service user on the server (deploy or first install) so `data/ephemeris/de440s.bsp` exists, or point `CCV_DE440S_PATH` at it in the service environment. The API refuses to start if the kernel is missing or fails its SHA-256 check. See `docs/BUILD.md`.
+
 ---
 
 ## Step 1.5: Set Up nginx Reverse Proxy and Security Headers

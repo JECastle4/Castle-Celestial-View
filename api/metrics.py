@@ -120,6 +120,26 @@ class MetricsCollector:  # pylint: disable=too-many-instance-attributes
             labelnames=['endpoint', 'operation'],
         )
 
+        # Eclipse ephemeris kernel and Delta T provenance
+        self.ephemeris_kernel_verifications_total = Counter(
+            'ephemeris_kernel_verifications_total',
+            'DE440s kernel verification attempts',
+            labelnames=['outcome'],
+        )
+        self.ephemeris_kernel_ready = Gauge(
+            'ephemeris_kernel_ready',
+            '1 when the DE440s kernel last verified successfully, else 0',
+        )
+        self.ephemeris_kernel_verification_seconds = Histogram(
+            'ephemeris_kernel_verification_seconds',
+            'DE440s kernel verification duration',
+        )
+        self.delta_t_evaluations_total = Counter(
+            'delta_t_evaluations_total',
+            'Delta T evaluations by source or unsupported status',
+            labelnames=['source'],
+        )
+
         # Event processing metrics (for streaming/batch endpoints)
         self.events_processed_total = Counter(
             'events_processed_total',
@@ -211,6 +231,17 @@ class MetricsCollector:  # pylint: disable=too-many-instance-attributes
     def record_astropy_call(self, endpoint: str, operation: str, count: int = 1) -> None:
         """Record astropy function call."""
         self.astropy_calls_total.labels(endpoint=endpoint, operation=operation).inc(count)
+
+    def record_ephemeris_kernel(self, ready: bool, seconds: float) -> None:
+        """Record a DE440s kernel verification."""
+        self.ephemeris_kernel_verifications_total.labels(
+            outcome='ok' if ready else 'failed').inc()
+        self.ephemeris_kernel_ready.set(1 if ready else 0)
+        self.ephemeris_kernel_verification_seconds.observe(seconds)
+
+    def record_delta_t(self, source: str) -> None:
+        """Record a Delta T evaluation source or unsupported status."""
+        self.delta_t_evaluations_total.labels(source=source).inc()
 
     def record_event_processed(self, endpoint: str, event_type: str, count: int = 1) -> None:
         """Record event processing."""
@@ -307,6 +338,26 @@ def record_astropy_call_safe(endpoint: str, operation: str, count: int = 1) -> N
         return
     try:
         get_metrics().record_astropy_call(endpoint, operation, count)
+    except ImportError:
+        pass
+
+
+def record_ephemeris_kernel_safe(ready: bool, seconds: float) -> None:
+    """Safely record a DE440s kernel verification."""
+    if _is_test_mode():
+        return
+    try:
+        get_metrics().record_ephemeris_kernel(ready, seconds)
+    except ImportError:
+        pass
+
+
+def record_delta_t_safe(source: str) -> None:
+    """Safely record a Delta T evaluation source or unsupported status."""
+    if _is_test_mode():
+        return
+    try:
+        get_metrics().record_delta_t(source)
     except ImportError:
         pass
 
