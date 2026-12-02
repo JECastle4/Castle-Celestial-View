@@ -609,11 +609,6 @@
 			"derived": "Calculated from a published radius",
 			"alsoReported": "Other published figure: {value}",
 			"measurement": "Measurement: {value}",
-			"eggHeading": "Fiction corner",
-			"eggTitle": "Mostly harmless",
-			"eggText": "The revised entry for Earth in The Hitchhiker's Guide to the Galaxy. Not a measurement; included for fun.",
-			"eggBadge": "Fiction",
-			"eggLink": "Read more on the Hitchhiker's Guide wiki",
 			"disputed": "Disputed",
 			"year": "Year: {year}",
 			"creditedTo": "Credited to {names}",
@@ -626,6 +621,93 @@
 			"excerptOnly": "Checked from an excerpt only",
 			"openSource": "Open source (opens in a new tab)",
 			"heroCaption": "Image: {creator}. Licence: {licence}."
+		},
+		"eggs": {
+			"categories": {
+				"fiction": { "heading": "Fiction corner", "badge": "Fiction" },
+				"realScience": { "heading": "Science corner", "badge": "Real science" },
+				"historyMyth": { "heading": "History and myth corner", "badge": "History and myth" },
+				"culture": { "heading": "Culture corner", "badge": "Culture" },
+				"history": { "heading": "History corner", "badge": "History" }
+			},
+			"notes": {
+				"scienceCheck": "Science check:",
+				"grounding": "Grounding note:"
+			},
+			"earth": {
+				"title": "Mostly harmless",
+				"p1": "The revised entry for Earth in The Hitchhiker's Guide to the Galaxy. Not a measurement; included for fun.",
+				"link1": "Read more on the Hitchhiker's Guide wiki"
+			},
+			"mars": {
+				"title": "A million to one",
+				"p1": "Before the invasion begins, the astronomer Ogilvy tells the narrator of H. G. Wells's The War of the Worlds (1898): \"The chances against anything man-like on Mars are a million to one.\" The line is Wells's own wording, not the later musical's. Not a measurement; included for fun.",
+				"link1": "Chapter 1 on Wikisource"
+			},
+			"saturn": {
+				"title": "The north polar hexagon",
+				"p1": "A jet stream circles Saturn's north pole in a six-sided loop roughly 30,000 km across, about twice the width of Earth. The Voyager probes first saw it in 1980-81, and Cassini studied it up close from 2004 to 2017. A hurricane-like vortex sits at its centre. It is probably a standing wave in the jet stream, and spinning-fluid experiments in the lab can produce similar polygons. Between about 2013 and 2017 the polar region turned from blue to golden, probably as haze built up with the seasons. The hexagon is only in the north.",
+				"p2": "Hexagons are the bestagons, as CGP Grey's video has it.",
+				"link1": "NASA Cassini: hexagon in motion",
+				"link2": "Saturn's hexagon on Wikipedia"
+			},
+			"venus": {
+				"title": "Two stars, one planet",
+				"p1": "The ancient Greeks had separate names for Venus as the morning star (Phosphoros, \"light-bringer\") and the evening star (Hesperos). They later accepted that these were one object; tradition credits Pythagoras, though that is uncertain.",
+				"p2": "Babylonian astronomers were also recording Venus's risings and settings, in a tablet series (the Venus tablet of Ammisaduqa) whose surviving copies are much later than the observations. The goddess is the myth: the Greeks tied the planet to Aphrodite, probably influenced by Near Eastern Inanna and Ishtar, and the Romans, who identified Aphrodite with their Venus, gave us the name we use. Those stories grew up alongside the astronomy, not in one tidy sequence. Philosophers still use \"Hesperus is Phosphorus\" (after Frege) as the classic puzzle of two names for one thing.",
+				"link1": "Phosphorus (morning star) on Wikipedia",
+				"link2": "Venus tablet of Ammisaduqa on Wikipedia"
+			},
+			"mercury": {
+				"title": "The message was relativity",
+				"p1": "Mercury is named for the Roman messenger god (Hermes to the Greeks) and is the fastest planet, circling the Sun every 88 days. It also carried a message that took a long time to read. Its closest point to the Sun creeps around the orbit by about 574 arcseconds per century, and Newtonian gravity, counting the pull of the other planets, explains all but about 43 of them.",
+				"p2": "Urbain Le Verrier flagged the gap in 1859, roughly 170 years after Newton's Principia (1687) and after his triumph in predicting Neptune. He proposed an unseen planet, Vulcan, closer to the Sun than Mercury; it was never found. In November 1915 Einstein's general relativity, with no fudge factor, produced the missing 43 arcseconds per century.",
+				"p3": "Einstein wrote to his friend Paul Ehrenfest in January 1916 that for a few days he was beside himself with joyous excitement (as quoted in Abraham Pais, Subtle is the Lord, 1982).",
+				"p4": "Two later recollections, retold by Pais and not Einstein's own writing: he told Adriaan Fokker that the result gave him heart palpitations, and de Haas that he felt something snap inside him.",
+				"link1": "Tests of general relativity on Wikipedia",
+				"link2": "The Collected Papers of Albert Einstein"
+			},
+			"sun": {
+				"title": "Don't fly too close",
+				"p1": "In the Greek myth, the craftsman Daedalus makes wings of feathers and wax so that he and his son Icarus can escape Crete. He warns Icarus to keep to the middle path: too low and sea spray will weigh the wings down, too high and the Sun will scorch them. Icarus ignores the advice, loses his wings and falls into the sea, the Icarian Sea, which is named for him.",
+				"p2": "Ovid's Metamorphoses (Book 8, written around 8 CE, in Latin) is the best-known telling, so the famous version is Roman; Diodorus Siculus (1st century BCE) already tells a version in which the Sun melts the wax.",
+				"note": "The Sun is about 150 million km away, so a few kilometres of altitude changes nothing about how much sunlight arrives, and the air gets colder as you climb (roughly 6.5 degrees C per km in the lower atmosphere). Beeswax melts at about 62 to 64 degrees C, so cold, thin air would worry a real Icarus more than melting wax. The lasting advice is the middle path.",
+				"link1": "Icarus on Wikipedia",
+				"link2": "Ovid, Metamorphoses 8 (Perseus)"
+			},
+			"moon": {
+				"title": "Man on the Moon",
+				"p1": "R.E.M.'s \"Man on the Moon\" (1992, on Automatic for the People) is a tribute to the comedian Andy Kaufman (1949-1984). Its chorus ties believing in the moon landing to believing a showman has nothing up his sleeve, and asks what we are willing to take on trust. The song gave its title to the 1999 film about Kaufman.",
+				"p2": "Christopher Nolan's Interstellar (2014) has a school scene in which the Apollo landings are dismissed as propaganda, and sticking to the truth that they happened gets Murph and her father Cooper into trouble.",
+				"note": "The Apollo landings are real: twelve people walked on the Moon on six missions between 1969 and 1972, bringing back about 382 kg of samples, and the retroreflectors they left are still used to bounce lasers off the Moon.",
+				"link1": "Man on the Moon (song) on Wikipedia",
+				"link2": "NASA: Moon exploration",
+				"link3": "NASA: the Apollo experiment that keeps on giving"
+			},
+			"jupiter": {
+				"title": "Jupiter and Jupyter",
+				"p1": "Project Jupyter's notebooks keep code, results and notes together in one document. The project grew out of IPython in 2014, and its name, a near-homophone of the planet's (with a y, not an i), is described as a nod to Julia, Python and R, the languages it first supported.",
+				"p2": "Wikipedia also describes the name and logo as an homage to Galileo's notebooks, in which he recorded the moons Io, Europa, Ganymede and Callisto from January 1610 (published in Sidereus Nuncius that March). Jupyter's own pages do not say so, so treat that as a fond association rather than documented history.",
+				"link1": "Project Jupyter on Wikipedia",
+				"link2": "About Project Jupyter",
+				"link3": "Galilean moons on Wikipedia"
+			},
+			"uranus": {
+				"title": "George's Star",
+				"p1": "William Herschel found the planet on 13 March 1781 while living in Bath and reported it as a comet; Anders Lexell's orbit calculations showed it was a planet. Herschel proposed Georgium Sidus, \"George's Star\", for his patron King George III, who gave him a £200 yearly stipend on condition that he move to Windsor. The name was unpopular abroad. Lalande suggested Herschel, and Erik Prosperin suggested Astraea, Cybele or Neptune, among others, until Johann Bode's Uranus (1782), named for Saturn's father, won out. Even the Nautical Almanac Office held out until 1850. Oddly, Uranus is the only planet with an English name from Greek rather than Roman myth (the Roman equivalent was Caelus).",
+				"pronunciation": "How to say it: many astronomers stress the first syllable, YOOR-uh-nus, which sidesteps the famous joke.",
+				"hawaiian": "In Hawaiian, the planet is Heleʻekela.",
+				"link1": "Uranus on Wikipedia",
+				"link2": "Herschel Museum of Astronomy"
+			},
+			"neptune": {
+				"title": "Poseidon's grudge",
+				"p1": "The Iliad ends with Hector's funeral, before Troy falls; the sack and the voyages home belong to the Odyssey and the wider epic tradition. In the Odyssey, Odysseus blinds the Cyclops Polyphemus, a son of Poseidon (Book 9), and the sea god's anger drags out his journey home (Book 1). Poseidon wrecks his raft in Book 5, and in Book 13 he turns the Phaeacian ship that carried Odysseus home into stone.",
+				"p2": "The Roman Neptune probably began as an Italic god of fresh water, honoured at the Neptunalia in late July. When Rome identified him with Poseidon, the Greek myths, the trident and the links to horses and earthquakes came with the name. In Virgil's Aeneid (Book 1), a Roman poem, Neptune calms a storm. The planet, found in 1846, is named for that Roman god.",
+				"link1": "Neptune (mythology) on Wikipedia",
+				"link2": "The Odyssey, Book 5 (Butler translation)",
+				"link3": "The Aeneid, Book 1 (Dryden translation)"
+			}
 		}
 	}
 }

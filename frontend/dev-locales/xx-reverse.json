@@ -7,14 +7,17 @@
   "metadata": {
     "home": {
       "title": "weiV laitseleC eltsaC | reweiV ykS & metsyS raloS evitcaretnI",
+      "imageAlt": ".stibro yratenalp fo noitartsulli na htiw ,reweiv yks dna metsys ralos :weiV laitseleC eltsaC",
       "description": ".sespilce dna snoom lluf ,snoom wen dnif dna ,emit dna noitacol nesohc ruoy rof yks eht weiv ,stibro yratenalp dna metsys ralos eht esilausiV"
     },
     "events": {
       "title": "weiV laitseleC eltsaC | sespilcE & snooM lluF ,snooM weN",
+      "imageAlt": ".espilce ralos a dna sesahp noom fo noitartsulli na htiw ,sespilce dna snoom lluf ,snoom wen :weiV laitseleC eltsaC",
       "description": ".weiV laitseleC eltsaC htiw sliated espilce elbaliava erolpxE .egnar etad a nihtiw sespilce ranul dna sespilce ralos ,snoom lluf ,snoom wen dniF"
     },
     "about": {
       "title": "weiV laitseleC eltsaC | tuobA",
+      "imageAlt": ".stibro yratenalp fo noitartsulli na htiw ,reweiv yks dna metsys ralos :weiV laitseleC eltsaC",
       "description": ".snoitubirtta ecruos-nepo dna noisrev ,ecnecil tcejorp eht eeS .rednif tneve dna reweiv ymonortsa evitcaretni na ,weiV laitseleC eltsaC tuobA"
     }
   },
@@ -238,15 +241,15 @@
     "noResults": ".egnar etad detceles eht ni dnuof stneve oN",
     "allTimesLocal": "enoz emit lacol ruoy ni era semit llA",
     "loadingContactTimes": "...semit tcatnoc gnidaoL",
-    "noDataToExport": ".tsrif hcraes esaelP .trope ot stneve oN",
-    "loadingContactTimesProgress": "{total} fo {completed} ...semit tcatnoc gnidaoL",
-    "loadingContactTimesForExport": "...trope rof semit tcatnoc gnidaoL",
-    "exportSuccess": "yllufsseccus detelpmoC tropxE",
-    "exportError": "{error} :rorre tropxE",
-    "partialExportWarning": "detaol dluoc ton semit tcatnoc {failed} fo {total} tub ,yllufsseccus detelpmoC tropxE",
     "pageOf": "{total} fo {page} egaP",
     "searchParameters": "sretemaraP hcraeS",
     "resultsFound": "dnuoF stluseR",
+    "noDataToExport": ".tsrif hcraes esaelP .tropxe ot stneve oN",
+    "loadingContactTimesForExport": "...tropxe rof semit tcatnoc gnidaoL",
+    "loadingContactTimesProgress": "{total} fo {completed} ...semit tcatnoc gnidaoL",
+    "exportSuccess": "yllufsseccus detelpmoc tropxE",
+    "exportError": "{error} :rorre tropxE",
+    "partialExportWarning": "dedaol eb ton dluoc semit tcatnoc {total} fo {failed} tub ,yllufsseccus detelpmoc tropxE",
     "noEclipse": "espilcE oN",
     "eclipseDetails": "sliateD espilcE",
     "maximumPhaseAnywhere": "erehwyna esahp mumixaM",
@@ -572,7 +575,7 @@
     },
     "page": {
       "aboutBody": "ofni {body}",
-      "opensNewTab": "(bat wen a ni snepo)",
+      "opensNewTab": ")bat wen a ni snepo(",
       "pageTitle": "weiV laitseleC eltsaC | {body}",
       "pageDescription": ".ylnepo deton smialc detupsid htiw ,{body} rof secruos dna serutaef gninifed ,stcaF",
       "indexTitle": "weiV laitseleC eltsaC | metsyS raloS eht fo seidoB",
@@ -606,11 +609,6 @@
       "derived": "suidar dehsilbup a morf detaluclaC",
       "alsoReported": "{value} :erugif dehsilbup rehtO",
       "measurement": "{value} :tnemerusaeM",
-      "eggHeading": "renroc noitciF",
-      "eggTitle": "sselmrah yltsoM",
-      "eggText": ".nuf rof dedulcni ;tnemerusaem a toN .yxalaG eht ot ediuG s'reklihhctiH ehT ni htraE rof yrtne desiver ehT",
-      "eggBadge": "noitciF",
-      "eggLink": "ikiw ediuG s'reklihhctiH eht no erom daeR",
       "disputed": "detupsiD",
       "year": "{year} :raeY",
       "creditedTo": "{names} ot detiderC",
@@ -623,6 +621,108 @@
       "excerptOnly": "ylno tprecxe na morf dekcehC",
       "openSource": ")bat wen a ni snepo( ecruos nepO",
       "heroCaption": ".{licence} :ecneciL .{creator} :egamI"
+    },
+    "eggs": {
+      "categories": {
+        "fiction": {
+          "heading": "renroc noitciF",
+          "badge": "noitciF"
+        },
+        "realScience": {
+          "heading": "renroc ecneicS",
+          "badge": "ecneics laeR"
+        },
+        "historyMyth": {
+          "heading": "renroc htym dna yrotsiH",
+          "badge": "htym dna yrotsiH"
+        },
+        "culture": {
+          "heading": "renroc erutluC",
+          "badge": "erutluC"
+        },
+        "history": {
+          "heading": "renroc yrotsiH",
+          "badge": "yrotsiH"
+        }
+      },
+      "notes": {
+        "scienceCheck": ":kcehc ecneicS",
+        "grounding": ":eton gnidnuorG"
+      },
+      "earth": {
+        "title": "sselmrah yltsoM",
+        "p1": ".nuf rof dedulcni ;tnemerusaem a toN .yxalaG eht ot ediuG s'rekihhctiH ehT ni htraE rof yrtne desiver ehT",
+        "link1": "ikiw ediuG s'rekihhctiH eht no erom daeR"
+      },
+      "mars": {
+        "title": "eno ot noillim A",
+        "p1": ".nuf rof dedulcni ;tnemerusaem a toN .s'lacisum retal eht ton ,gnidrow nwo s'slleW si enil ehT \".eno ot noillim a era sraM no ekil-nam gnihtyna tsniaga secnahc ehT\" :)8981( sdlroW eht fo raW ehT s'slleW .G .H fo rotarran eht sllet yvligO remonortsa eht ,snigeb noisavni eht erofeB",
+        "link1": "ecruosikiW no 1 retpahC"
+      },
+      "saturn": {
+        "title": "nogaxeh ralop htron ehT",
+        "p1": ".htron eht ni ylno si nogaxeh ehT .snosaes eht htiw pu tliub ezah sa ylbaborp ,nedlog ot eulb morf denrut noiger ralop eht 7102 dna 3102 tuoba neewteB .snogylop ralimis ecudorp nac bal eht ni stnemirepxe diulf-gninnips dna ,maerts tej eht ni evaw gnidnats a ylbaborp si tI .ertnec sti ta stis xetrov ekil-enacirruh A .7102 ot 4002 morf esolc pu ti deiduts inissaC dna ,18-0891 ni ti was tsrif seborp regayoV ehT .htraE fo htdiw eht eciwt tuoba ,ssorca mk 000,03 ylhguor pool dedis-xis a ni elop htron s'nrutaS selcric maerts tej A",
+        "p2": ".ti sah oediv s'yerG PGC sa ,snogatseb eht era snogaxeH",
+        "link1": "noitom ni nogaxeh :inissaC ASAN",
+        "link2": "aidepikiW no nogaxeh s'nrutaS"
+      },
+      "venus": {
+        "title": "tenalp eno ,srats owT",
+        "p1": ".niatrecnu si taht hguoht ,sarogahtyP stiderc noitidart ;tcejbo eno erew eseht taht detpecca retal yehT .)sorepseH( rats gnineve eht dna )\"regnirb-thgil\" ,sorohpsohP( rats gninrom eht sa suneV rof seman etarapes dah skeerG tneicna ehT",
+        "p2": ".gniht eno rof seman owt fo elzzup cissalc eht sa )egerF retfa( \"surohpsohP si surepseH\" esu llits srehposolihP .ecneuqes ydit eno ni ton ,ymonortsa eht edisgnola pu werg seirots esohT .esu ew eman eht su evag ,suneV rieht htiw etidorhpA deifitnedi ohw ,snamoR eht dna ,rathsI dna annanI nretsaE raeN yb decneulfni ylbaborp ,etidorhpA ot tenalp eht deit skeerG eht :htym eht si sseddog ehT .snoitavresbo eht naht retal hcum era seipoc gnivivrus esohw )aqudasimmA fo telbat suneV eht( seires telbat a ni ,sgnittes dna sgnisir s'suneV gnidrocer osla erew sremonortsa nainolybaB",
+        "link1": "aidepikiW no )rats gninrom( surohpsohP",
+        "link2": "aidepikiW no aqudasimmA fo telbat suneV"
+      },
+      "mercury": {
+        "title": "ytivitaler saw egassem ehT",
+        "p1": ".meht fo 34 tuoba tub lla snialpxe ,stenalp rehto eht fo llup eht gnitnuoc ,ytivarg nainotweN dna ,yrutnec rep sdnocescra 475 tuoba yb tibro eht dnuora speerc nuS eht ot tniop tsesolc stI .daer ot emit gnol a koot taht egassem a deirrac osla tI .syad 88 yreve nuS eht gnilcric ,tenalp tsetsaf eht si dna )skeerG eht ot semreH( dog regnessem namoR eht rof deman si yrucreM",
+        "p2": ".yrutnec rep sdnocescra 34 gnissim eht decudorp ,rotcaf egduf on htiw ,ytivitaler lareneg s'nietsniE 5191 rebmevoN nI .dnuof reven saw ti ;yrucreM naht nuS eht ot resolc ,nacluV ,tenalp neesnu na desoporp eH .enutpeN gnitciderp ni hpmuirt sih retfa dna )7861( aipicnirP s'notweN retfa sraey 071 ylhguor ,9581 ni pag eht deggalf reirreV eL niabrU",
+        "p3": ".)2891 ,droL eht si eltbuS ,siaP maharbA ni detouq sa( tnemeticxe suoyoj htiw flesmih ediseb saw eh syad wef a rof taht 6191 yraunaJ ni tsefnerhE luaP dneirf sih ot etorw nietsniE",
+        "p4": ".mih edisni pans gnihtemos tlef eh taht saaH ed dna ,snoitatiplap traeh mih evag tluser eht taht rekkoF naairdA dlot eh :gnitirw nwo s'nietsniE ton dna siaP yb dloter ,snoitcellocer retal owT",
+        "link1": "aidepikiW no ytivitaler lareneg fo stseT",
+        "link2": "nietsniE treblA fo srepaP detcelloC ehT"
+      },
+      "sun": {
+        "title": "esolc oot ylf t'noD",
+        "p1": ".mih rof deman si hcihw ,aeS nairacI eht ,aes eht otni sllaf dna sgniw sih sesol ,ecivda eht serongi suracI .meht hcrocs lliw nuS eht dna hgih oot ,nwod sgniw eht hgiew lliw yarps aes dna wol oot :htap elddim eht ot peek ot suracI snraw eH .eterC epacse nac suracI nos sih dna eh taht os xaw dna srehtaef fo sgniw sekam suladeaD namstfarc eht ,htym keerG eht nI",
+        "p2": ".xaw eht stlem nuS eht hcihw ni noisrev a sllet ydaerla )ECB yrutnec ts1( suluciS surodoiD ;namoR si noisrev suomaf eht os ,gnillet nwonk-tseb eht si )nitaL ni ,EC 8 dnuora nettirw ,8 kooB( sesohpromateM s'divO",
+        "note": ".htap elddim eht si ecivda gnitsal ehT .xaw gnitlem naht erom suracI laer a yrrow dluow ria niht ,dloc os ,C seerged 46 ot 26 tuoba ta stlem xawseeB .)erehpsomta rewol eht ni mk rep C seerged 5.6 ylhguor( bmilc uoy sa redloc steg ria eht dna ,sevirra thgilnus hcum woh tuoba gnihton segnahc edutitla fo sertemolik wef a os ,yawa mk noillim 051 tuoba si nuS ehT",
+        "link1": "aidepikiW no suracI",
+        "link2": ")suesreP( 8 sesohpromateM ,divO"
+      },
+      "moon": {
+        "title": "nooM eht no naM",
+        "p1": ".namfuaK tuoba mlif 9991 eht ot eltit sti evag gnos ehT .tsurt no ekat ot gnilliw era ew tahw sksa dna ,eveels sih pu gnihton sah namwohs a gniveileb ot gnidnal noom eht ni gniveileb seit surohc stI .)4891-9491( namfuaK ydnA naidemoc eht ot etubirt a si )elpoeP eht rof citamotuA no ,2991( \"nooM eht no naM\" s'.M.E.R",
+        "p2": ".elbuort otni repooC rehtaf reh dna hpruM steg deneppah yeht taht hturt eht ot gnikcits dna ,adnagaporp sa dessimsid era sgnidnal ollopA eht hcihw ni enecs loohcs a sah )4102( ralletsretnI s'naloN rehpotsirhC",
+        "note": ".nooM eht ffo sresal ecnuob ot desu llits era tfel yeht srotcelferorter eht dna ,selpmas fo gk 283 tuoba kcab gnignirb ,2791 dna 9691 neewteb snoissim xis no nooM eht no deklaw elpoep evlewt :laer era sgnidnal ollopA ehT",
+        "link1": "aidepikiW no )gnos( nooM eht no naM",
+        "link2": "noitarolpxe nooM :ASAN",
+        "link3": "gnivig no speek taht tnemirepxe ollopA eht :ASAN"
+      },
+      "jupiter": {
+        "title": "retypuJ dna retipuJ",
+        "p1": ".detroppus tsrif ti segaugnal eht ,R dna nohtyP ,ailuJ ot don a sa debircsed si ,)i na ton ,y a htiw( s'tenalp eht fo enohpomoh-raen a ,eman sti dna ,4102 ni nohtyPI fo tuo werg tcejorp ehT .tnemucod eno ni rehtegot seton dna stluser ,edoc peek skoobeton s'retypuJ tcejorP",
+        "p2": ".yrotsih detnemucod naht rehtar noitaicossa dnof a sa taht taert os ,os yas ton od segap nwo s'retypuJ .)hcraM taht suicnuN suerediS ni dehsilbup( 0161 yraunaJ morf otsillaC dna edemynaG ,aporuE ,oI snoom eht dedrocer eh hcihw ni ,skoobeton s'oelilaG ot egamoh na sa ogol dna eman eht sebircsed osla aidepikiW",
+        "link1": "aidepikiW no retypuJ tcejorP",
+        "link2": "retypuJ tcejorP tuobA",
+        "link3": "aidepikiW no snoom naelilaG"
+      },
+      "uranus": {
+        "title": "ratS s'egroeG",
+        "p1": ".)suleaC saw tnelaviuqe namoR eht( htym namoR naht rehtar keerG morf eman hsilgnE na htiw tenalp ylno eht si sunarU ,ylddO .0581 litnu tuo dleh eciffO canamlA lacituaN eht nevE .tuo now ,rehtaf s'nrutaS rof deman ,)2871( sunarU s'edoB nnahoJ litnu ,srehto gnoma ,enutpeN ro elebyC ,aeartsA detseggus nirepsorP kirE dna ,lehcsreH detseggus ednalaL .daorba ralupopnu saw eman ehT .rosdniW ot evom eh taht noitidnoc no dnepits ylraey 002£ a mih evag ohw ,III egroeG gniK nortap sih rof ,\"ratS s'egroeG\" ,sudiS muigroeG desoporp lehcsreH .tenalp a saw ti dewohs snoitaluclac tibro s'llexeL srednA ;temoc a sa ti detroper dna htaB ni gnivil elihw 1871 hcraM 31 no tenalp eht dnuof lehcsreH mailliW",
+        "pronunciation": ".ekoj suomaf eht spetsedis hcihw ,sun-hu-ROOY ,elballys tsrif eht sserts sremonortsa ynam :ti yas ot woH",
+        "hawaiian": ".alekeʻeleH si tenalp eht ,naiiawaH nI",
+        "link1": "aidepikiW no sunarU",
+        "link2": "ymonortsA fo muesuM lehcsreH"
+      },
+      "neptune": {
+        "title": "egdurg s'nodiesoP",
+        "p1": ".enots otni emoh suessydO deirrac taht pihs naicaeahP eht snrut eh 31 kooB ni dna ,5 kooB ni tfar sih skcerw nodiesoP .)1 kooB( emoh yenruoj sih tuo sgard regna s'dog aes eht dna ,)9 kooB( nodiesoP fo nos a ,sumehpyloP spolcyC eht sdnilb suessydO ,yessydO eht nI .noitidart cipe rediw eht dna yessydO eht ot gnoleb emoh segayov eht dna kcas eht ;sllaf yorT erofeb ,larenuf s'rotceH htiw sdne dailI ehT",
+        "p2": ".dog namoR taht rof deman si ,6481 ni dnuof ,tenalp ehT .mrots a smlac enutpeN ,meop namoR a ,)1 kooB( dieneA s'ligriV nI .eman eht htiw emac sekauqhtrae dna sesroh ot sknil eht dna tnedirt eht ,shtym keerG eht ,nodiesoP htiw mih deifitnedi emoR nehW .yluJ etal ni ailanutpeN eht ta deruonoh ,retaw hserf fo dog cilatI na sa nageb ylbaborp enutpeN namoR ehT",
+        "link1": "aidepikiW no )ygolohtym( enutpeN",
+        "link2": ")noitalsnart reltuB( 5 kooB ,yessydO ehT",
+        "link3": ")noitalsnart nedyrD( 1 kooB ,dieneA ehT"
+      }
     }
   }
 }

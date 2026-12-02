@@ -4,12 +4,15 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 import BodyPageView from './BodyPageView.vue';
 import BodiesIndexView from './BodiesIndexView.vue';
 import BodyInfoPanel from '@/components/BodyInfoPanel.vue';
-import { BODIES } from '@/data/bodies';
+import { BODIES, EGGS } from '@/data/bodies';
 import { i18n } from '@/i18n';
 
 expect.extend(toHaveNoViolations);
 
-const currentRoute = vi.hoisted(() => ({ params: { slug: 'sun' } as Record<string, string>, query: {} as Record<string, string> }));
+const currentRoute = vi.hoisted(() => ({
+  params: { slug: 'sun' } as Record<string, string>,
+  query: {} as Record<string, string | string[]>
+}));
 vi.mock('vue-router', async () => {
   const actual = await vi.importActual<typeof import('vue-router')>('vue-router');
   return { ...actual, useRoute: () => currentRoute };
@@ -57,22 +60,91 @@ describe('body information pages', () => {
     expect(wrapper.find('figcaption').text()).toMatch(/License: NASA/);
     wrapper.unmount();
   });
-  it('shows the fiction note on Earth only when answer=42', async () => {
-    currentRoute.query = {};
-    let wrapper = await mountBody('earth');
-    expect(wrapper.text()).not.toContain('Mostly harmless');
-    wrapper.unmount();
+  describe('easter eggs', () => {
+    const triggerCases = EGGS.flatMap(egg => egg.triggers.map(trigger => [egg.slug, trigger.param, trigger.value] as const));
+    const eggTitle = (slug: string) => i18n.global.t(`bodyInfo.eggs.${slug}.title`);
 
-    currentRoute.query = { answer: '42' };
-    wrapper = await mountBody('earth');
-    expect(wrapper.text()).toContain('Mostly harmless');
-    expect(wrapper.find('a[href*="hitchhikers"]').exists()).toBe(true);
-    wrapper.unmount();
+    it.each(EGGS.map(egg => egg.slug))('hides the %s egg without a trigger', async (slug) => {
+      currentRoute.query = {};
+      const wrapper = await mountBody(slug);
+      expect(wrapper.find('#egg-heading').exists()).toBe(false);
+      wrapper.unmount();
+    });
 
-    wrapper = await mountBody('mars');
-    expect(wrapper.text()).not.toContain('Mostly harmless');
-    wrapper.unmount();
-    currentRoute.query = {};
+    it.each(triggerCases)('shows the %s egg for ?%s=%s in any case', async (slug, param, value) => {
+      for (const query of [
+        { [param]: value },
+        { [param.toUpperCase()]: value.toUpperCase() },
+        { [param]: [value.replace(/^./, c => c.toUpperCase()), 'other'] }
+      ]) {
+        currentRoute.query = query;
+        const wrapper = await mountBody(slug);
+        expect(wrapper.find('#egg-heading').exists(), JSON.stringify(query)).toBe(true);
+        expect(wrapper.find('#egg-heading + article h3').text()).toContain(eggTitle(slug));
+        expect(wrapper.text()).not.toContain('bodyInfo.');
+        wrapper.findAll('#egg-heading ~ article a').forEach(a => {
+          expect(a.attributes('href')).toMatch(/^https:\/\//);
+          expect(a.attributes('rel')).toBe('noopener noreferrer');
+        });
+        wrapper.unmount();
+      }
+      currentRoute.query = {};
+    });
+
+    it('does not show an egg for a non-matching value or another body’s trigger', async () => {
+      currentRoute.query = { answer: '41' };
+      let wrapper = await mountBody('earth');
+      expect(wrapper.find('#egg-heading').exists()).toBe(false);
+      wrapper.unmount();
+
+      for (const egg of EGGS) {
+        const other = EGGS.find(e => e.slug !== egg.slug)!;
+        currentRoute.query = { [other.triggers[0].param]: other.triggers[0].value };
+        wrapper = await mountBody(egg.slug);
+        expect(wrapper.find('#egg-heading').exists(), egg.slug).toBe(false);
+        wrapper.unmount();
+      }
+      currentRoute.query = {};
+    });
+
+    it('labels each egg with its category badge and keeps the fiction wording to fiction eggs', async () => {
+      const badges: Record<string, string> = {
+        earth: 'Fiction', mars: 'Fiction', sun: 'Fiction', saturn: 'Real science', mercury: 'Real science',
+        venus: 'History and myth', neptune: 'History and myth', moon: 'Culture', jupiter: 'Culture', uranus: 'History'
+      };
+      for (const egg of EGGS) {
+        currentRoute.query = { [egg.triggers[0].param]: egg.triggers[0].value };
+        const wrapper = await mountBody(egg.slug);
+        expect(wrapper.find('#egg-heading + article .badge').text()).toBe(badges[egg.slug]);
+        expect(wrapper.text().includes('Not a measurement; included for fun.')).toBe(['earth', 'mars'].includes(egg.slug));
+        wrapper.unmount();
+      }
+      currentRoute.query = {};
+    });
+
+    it('marks the Sun science check and the Moon grounding note', async () => {
+      currentRoute.query = { wings: 'melt' };
+      let wrapper = await mountBody('sun');
+      expect(wrapper.text()).toContain('Science check:');
+      wrapper.unmount();
+      currentRoute.query = { man: 'moon' };
+      wrapper = await mountBody('moon');
+      expect(wrapper.text()).toContain('Grounding note:');
+      wrapper.unmount();
+      currentRoute.query = {};
+    });
+
+    it('renders American spellings in the en-US copy and has no axe violations', async () => {
+      currentRoute.query = { hexagon: 'bestagon' };
+      currentRoute.params.slug = 'saturn';
+      i18n.global.locale.value = 'en-US';
+      const wrapper = mount(BodyPageView, { attachTo: document.body });
+      await flushPromises();
+      expect(wrapper.find('#egg-heading + article').text()).toContain('at its center');
+      expect(await axe(wrapper.element as HTMLElement)).toHaveNoViolations();
+      wrapper.unmount();
+      currentRoute.query = {};
+    });
   });
   it('shows a not-found state with a link to the index for unknown slugs', async () => {
     const wrapper = await mountBody('pluto');

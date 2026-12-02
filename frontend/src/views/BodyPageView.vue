@@ -73,13 +73,18 @@
           </article>
         </section>
 
-        <section v-if="showEgg" aria-labelledby="egg-heading">
-          <h2 id="egg-heading">{{ t('bodyInfo.page.eggHeading') }}</h2>
+        <section v-if="egg" aria-labelledby="egg-heading">
+          <h2 id="egg-heading">{{ t(`bodyInfo.eggs.categories.${egg.category}.heading`) }}</h2>
           <article class="item">
-            <h3>{{ t('bodyInfo.page.eggTitle') }} <span class="badge unknown">{{ t('bodyInfo.page.eggBadge') }}</span></h3>
-            <p>{{ t('bodyInfo.page.eggText') }}</p>
+            <h3>{{ t(`bodyInfo.eggs.${egg.slug}.title`) }} <span :class="['badge', egg.category]">{{ t(`bodyInfo.eggs.categories.${egg.category}.badge`) }}</span></h3>
+            <p v-for="key in egg.paragraphs" :key="key">{{ t(`bodyInfo.eggs.${egg.slug}.${key}`) }}</p>
+            <p v-if="egg.note" class="note">
+              <strong>{{ t(`bodyInfo.eggs.notes.${egg.note}`) }}</strong> {{ t(`bodyInfo.eggs.${egg.slug}.note`) }}
+            </p>
             <p class="note">
-              <a :href="HHGTTG_URL" target="_blank" rel="noopener noreferrer">{{ t('bodyInfo.page.eggLink') }}</a>
+              <template v-for="(link, i) in egg.links" :key="link.key">
+                <a :href="link.url" target="_blank" rel="noopener noreferrer">{{ t(`bodyInfo.eggs.${egg.slug}.${link.key}`) }}</a><span v-if="i < egg.links.length - 1"> · </span>
+              </template>
             </p>
           </article>
         </section>
@@ -138,7 +143,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute } from 'vue-router';
-import { getBodyInfo, SOURCES_BY_ID } from '../data/bodies';
+import { getBodyInfo, matchEgg, SOURCES_BY_ID } from '../data/bodies';
 import type { Fact, NumericFact, Source } from '../data/bodies';
 import images from '../data/bodies/images.json';
 import { normalizeLocaleForIntl } from '../utils/locale';
@@ -148,8 +153,7 @@ const route = useRoute();
 
 const info = computed(() => getBodyInfo(String(route.params.slug)));
 const image = computed(() => images.images.find(item => item.id === info.value?.imageId));
-const HHGTTG_URL = 'https://hitchhikers.fandom.com/wiki/Earth';
-const showEgg = computed(() => info.value?.slug === 'earth' && route.query.answer === '42');
+const egg = computed(() => (info.value ? matchEgg(info.value.slug, route.query) : undefined));
 const bodyName = computed(() => (info.value ? t(`astronomy.bodyNames.${info.value.slug}`) : ''));
 const intlLocale = computed(() => normalizeLocaleForIntl(locale.value));
 
@@ -236,7 +240,10 @@ tbody th { color: #eee; font-weight: 500; }
 .badge.established { border-color: #4caf80; }
 .badge.well-supported { border-color: #7eb8f7; }
 .badge.contested { border-color: #e0a040; }
-.badge.unknown { border-color: #999; }
+.badge.unknown, .badge.fiction { border-color: #999; }
+.badge.realScience { border-color: #4caf80; }
+.badge.history, .badge.historyMyth { border-color: #7eb8f7; }
+.badge.culture { border-color: #b388e0; }
 .item { padding: 0.75rem 0; border-bottom: 1px solid #1e1e2e; }
 .item p { margin: 0.25rem 0; }
 .dispute { font-size: 0.85rem; color: #bbb; border-left: 3px solid #e0a040; padding-left: 0.6rem; }
