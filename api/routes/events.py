@@ -236,7 +236,8 @@ VISIBILITY_MAP_CACHE_TTL = 3600
         503: {"description": "ephemeris_unavailable"},
     },
 )
-@limiter.limit(LIMIT_EXPENSIVE_EVENTS)
+# Shared scope: SlowAPI keys buckets by URL path, and event_id varies per request.
+@limiter.shared_limit(LIMIT_EXPENSIVE_EVENTS, scope="visibility-map")
 def get_visibility_map_route(
     request: Request,  # pylint: disable=unused-argument
     response: Response,

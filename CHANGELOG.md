@@ -10,6 +10,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ### Fixed
 - Eclipse visibility map (#245): umbral and partial-region edges at sunrise/sunset now follow the true horizon, holes that cross a polar-view clipping boundary become notches instead of stray outlines, the Events date picker limits dates to the supported 1900-2100 range (the bounds are optional picker props, so the Sun/Moon scene is unaffected), concave footprints clipped in the World view split into separate polygons (each hole notch goes to its own piece), polygon outlines skip artificial antimeridian cut edges, and the release verifier fetches the DE440s kernel before starting the API.
+- Visibility-map rate limit (8/min/IP) is now shared across event ids; previously each distinct `event_id` URL got its own bucket, so varying the id bypassed the limit.
 
 ### Added
 - About page credits the new libraries (Shapely, jplephem, proj4js) and the data and imagery sources (JPL DE440s, NASA GIBS, OpenStreetMap, NASA eclipse path tables) (#245).
