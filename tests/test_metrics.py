@@ -527,3 +527,53 @@ class TestRequestLevelMetrics:
         
         # Should show http_requests_in_progress gauge
         assert 'http_requests_in_progress' in text
+
+
+class TestEphemerisAndVisibilityMapMetrics:
+    """Kernel, Delta T and visibility-map metrics and their safe wrappers."""
+
+    def test_collector_methods_update_metrics(self):
+        metrics = get_metrics()
+        kernel = metrics.ephemeris_kernel_verifications_total
+        ok_before = kernel.labels(outcome='ok')._value.get()
+        failed_before = kernel.labels(outcome='failed')._value.get()
+        metrics.record_ephemeris_kernel(True, 0.1)
+        assert kernel.labels(outcome='ok')._value.get() == ok_before + 1
+        assert metrics.ephemeris_kernel_ready._value.get() == 1
+        metrics.record_ephemeris_kernel(False, 0.1)
+        assert kernel.labels(outcome='failed')._value.get() == failed_before + 1
+        assert metrics.ephemeris_kernel_ready._value.get() == 0
+        delta_t = metrics.delta_t_evaluations_total.labels(source='observed')
+        before = delta_t._value.get()
+        metrics.record_delta_t('observed')
+        assert delta_t._value.get() == before + 1
+        metrics.record_visibility_map_compute('ready', 1.5)
+        assert 'visibility_map_compute_seconds' in metrics.get_metrics_text().decode()
+
+    def test_safe_wrappers_record_outside_test_mode(self, monkeypatch):
+        from api import metrics as metrics_module
+
+        monkeypatch.setattr(metrics_module, "_is_test_mode", lambda: False)
+        delta_t = get_metrics().delta_t_evaluations_total.labels(source='predicted')
+        before = delta_t._value.get()
+        metrics_module.record_delta_t_safe('predicted')
+        metrics_module.record_ephemeris_kernel_safe(True, 0.01)
+        metrics_module.record_visibility_map_compute_safe('ready', 0.5)
+        assert delta_t._value.get() == before + 1
+
+    def test_safe_wrappers_are_noops_in_test_mode(self):
+        from api import metrics as metrics_module
+
+        delta_t = get_metrics().delta_t_evaluations_total.labels(source='historical_model')
+        before = delta_t._value.get()
+        metrics_module.record_delta_t_safe('historical_model')
+        assert delta_t._value.get() == before
+
+
+def test_startup_hook_verifies_the_ephemeris_kernel():
+    from unittest.mock import patch
+    from api.main import _verify_ephemeris_on_startup
+
+    with patch("api.services.eclipse_ephemeris_kernel.verify_kernel") as verify:
+        _verify_ephemeris_on_startup()
+    verify.assert_called_once_with()
