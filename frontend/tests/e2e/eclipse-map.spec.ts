@@ -83,10 +83,23 @@ test.describe('Eclipse visibility map', () => {
   });
 });
 
+async function fittedExtents(page: Page) {
+  const map = page.getByTestId('eclipse-map');
+  const read = async (name: string) => JSON.parse((await map.getAttribute(name)) || 'null') as number[] | null;
+  return { data: await read('data-data-extent'), visible: await read('data-visible-extent') };
+}
+
+function expectInside(data: number[], visible: number[]) {
+  expect(data[0]).toBeGreaterThanOrEqual(visible[0]);
+  expect(data[1]).toBeGreaterThanOrEqual(visible[1]);
+  expect(data[2]).toBeLessThanOrEqual(visible[2]);
+  expect(data[3]).toBeLessThanOrEqual(visible[3]);
+}
+
 test.describe('Eclipse visibility map on a phone', () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
-  test('fits the screen, keeps controls apart and the data inside the map', async ({ page }) => {
+  test('fits the page and keeps the map controls apart', async ({ page }) => {
     await openMap(page, 'solar-2026-08-12', 'world');
 
     const noScroll = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -103,10 +116,27 @@ test.describe('Eclipse visibility map on a phone', () => {
     expect(views!.x + views!.width).toBeLessThanOrEqual(frame!.x + frame!.width);
   });
 
-  test('refits when the screen is rotated', async ({ page }) => {
+  for (const { eventId, view } of [
+    { eventId: 'solar-2026-08-12', view: 'world' },
+    { eventId: 'solar-2026-08-12', view: 'arctic' },
+    { eventId: 'solar-2027-02-06', view: 'antarctic' },
+  ]) {
+    test(`keeps the ${eventId} data inside the ${view} view`, async ({ page }) => {
+      await openMap(page, eventId, view);
+      const { data, visible } = await fittedExtents(page);
+      expect(data).not.toBeNull();
+      expectInside(data!, visible!);
+    });
+  }
+
+  test('refits the data inside the map when the screen is rotated', async ({ page }) => {
     await openMap(page, 'solar-2026-08-12', 'world');
+    const before = await fittedExtents(page);
     await page.setViewportSize({ width: 667, height: 375 });
-    await expect(page.locator('.eclipse-map canvas')).toBeVisible();
+    await expect.poll(async () => (await fittedExtents(page)).visible).not.toEqual(before.visible);
+
+    const { data, visible } = await fittedExtents(page);
+    expectInside(data!, visible!);
     const canvas = await page.locator('.eclipse-map canvas').boundingBox();
     const frame = await page.locator('.map-frame').boundingBox();
     expect(canvas!.width).toBeLessThanOrEqual(frame!.width);

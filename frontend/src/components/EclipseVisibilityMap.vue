@@ -115,6 +115,14 @@ function buildBasemap(view: MapViewId): BaseLayer {
   });
 }
 
+// Exposes the fitted extents so end-to-end tests can assert the data is inside the viewport.
+function publishFit(data: number[] | null, visible: number[]) {
+  const el = mapContainer.value;
+  if (!el) return;
+  el.dataset.dataExtent = data ? JSON.stringify(data) : '';
+  el.dataset.visibleExtent = JSON.stringify(visible);
+}
+
 function applyView(view: MapViewId) {
   if (!map) return;
   const def = VIEW_DEFINITIONS[view];
@@ -133,7 +141,8 @@ function applyView(view: MapViewId) {
     projection,
     center: [0, 0],
     zoom: isPolar ? 1 : 2,
-    minZoom: isPolar ? 0 : 1,
+    minZoom: 0,
+    multiWorld: !isPolar,
     extent: isPolar ? def.extent : undefined,
     constrainOnlyCenter: isPolar,
   });
@@ -152,6 +161,7 @@ function applyView(view: MapViewId) {
     const size = map?.getSize();
     mapView.fit(fitExtent, { padding: fitPadding(size), maxZoom: hasData ? (isPolar ? 8 : 6) : undefined, size });
     fitState = { view: mapView, center: mapView.getCenter(), resolution: mapView.getResolution() };
+    publishFit(hasData ? dataExtent : null, mapView.calculateExtent(size));
   };
   refit = fitToData;
   fitToData();

@@ -52,6 +52,7 @@ app = FastAPI(
         "API for astronomical calculations including day of week, "
         "sun/moon/Venus positions, and more"
     ),
+    version="0.2.0",
 )
 
 
@@ -958,7 +959,7 @@ async def root():
     """Root endpoint with API information"""
     return {
         "message": "Astronomy API",
-        "version": "0.1.0",
+        "version": app.version,
         "docs": "/docs",
         "health": "ok"
     }
