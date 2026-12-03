@@ -82,3 +82,33 @@ test.describe('Eclipse visibility map', () => {
     await expect(popup.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
   });
 });
+
+test.describe('Eclipse visibility map on a phone', () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  test('fits the screen, keeps controls apart and the data inside the map', async ({ page }) => {
+    await openMap(page, 'solar-2026-08-12', 'world');
+
+    const noScroll = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    expect(noScroll).toBe(true);
+
+    const frame = await page.locator('.map-frame').boundingBox();
+    expect(frame!.width).toBeLessThanOrEqual(375);
+    expect(frame!.height).toBeGreaterThanOrEqual(320);
+    expect(frame!.height).toBeLessThanOrEqual(667);
+
+    const zoom = await page.locator('.ol-zoom').boundingBox();
+    const views = await page.locator('.ol-view-tool').boundingBox();
+    expect(zoom!.x + zoom!.width).toBeLessThanOrEqual(views!.x);
+    expect(views!.x + views!.width).toBeLessThanOrEqual(frame!.x + frame!.width);
+  });
+
+  test('refits when the screen is rotated', async ({ page }) => {
+    await openMap(page, 'solar-2026-08-12', 'world');
+    await page.setViewportSize({ width: 667, height: 375 });
+    await expect(page.locator('.eclipse-map canvas')).toBeVisible();
+    const canvas = await page.locator('.eclipse-map canvas').boundingBox();
+    const frame = await page.locator('.map-frame').boundingBox();
+    expect(canvas!.width).toBeLessThanOrEqual(frame!.width);
+  });
+});

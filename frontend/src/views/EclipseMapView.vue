@@ -61,6 +61,7 @@ import EclipseMapLegend from '@/components/EclipseMapLegend.vue';
 import { useEclipseVisibilityMap } from '@/composables/useEclipseVisibilityMap';
 import { SUPPORTED_RANGE, type MapViewId, type VisibilityLayerId } from '@/types/eclipseMap.types';
 import { defaultViewFor, isMapViewId, VIEW_DEFINITIONS } from '@/utils/eclipseMapViews';
+import { formatCoordinates } from '@/utils/eclipseMapFormat';
 import { normalizeLocaleForIntl } from '@/utils/locale';
 
 // OpenLayers is large; load it only when a map is shown.
@@ -98,8 +99,7 @@ const summaryText = computed(() => {
     : '';
   const place = event.greatest_eclipse
     ? ' ' + t('eclipseMap.greatestLocation', {
-        latitude: event.greatest_eclipse.lat.toFixed(1),
-        longitude: event.greatest_eclipse.lon.toFixed(1),
+        location: formatCoordinates(event.greatest_eclipse.lat, event.greatest_eclipse.lon, locale.value, t),
       })
     : '';
   return t('eclipseMap.summary', { type, time }) + place;
@@ -199,6 +199,11 @@ function onSelectMode(mode: 'solarSystem' | 'eclipses') {
 @media (max-width: 800px) {
   .map-layout {
     grid-template-columns: 1fr;
+  }
+  .map-frame {
+    height: 65vh;
+    height: min(65dvh, 560px);
+    min-height: 320px;
   }
 }
 </style>

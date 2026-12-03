@@ -145,6 +145,11 @@ describe('EclipseMapView', () => {
     expect(router.push).toHaveBeenLastCalledWith(expect.stringMatching(/\/events$/));
   });
 
+  it('names the hemisphere of the greatest-eclipse location', async () => {
+    const wrapper = mount(EclipseMapView, { global: { stubs } });
+    expect(wrapper.find('.summary').text()).toMatch(/near \d+\.\d° [NS], \d+\.\d° [EW]\./);
+  });
+
   it('summarises events with missing or malformed time and location', async () => {
     const base = getFixtureMapResponse('solar-2026-08-12')!;
     state({ response: { ...base, event: { ...base.event, greatest_eclipse_utc: 'not a date', greatest_eclipse: null } } });

@@ -40,4 +40,7 @@ describe('production discovery files', () => {
     }
     expect(xml).not.toMatch(/lastmod|xx-reverse|en-UK|localhost|\/about/)
   })
+  it('leaves per-event eclipse map deep links out of the sitemap (they are shared links, not landing pages)', () => {
+    expect(renderSitemap()).not.toContain('/map')
+  })
 })

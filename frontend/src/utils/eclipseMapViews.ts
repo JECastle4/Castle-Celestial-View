@@ -10,6 +10,7 @@ export const VIEW_IDS: readonly MapViewId[] = ['world', 'arctic', 'antarctic'] a
 
 // NASA GIBS polar tile matrices cover +/-4194304 m (roughly 4000 km from the pole).
 export const GIBS_EXTENT: Extent = [-4194304, -4194304, 4194304, 4194304];
+export const WORLD_EXTENT: Extent = [-20037508, -9000000, 20037508, 9000000];
 export const GIBS_LAYER = 'BlueMarble_ShadedRelief_Bathymetry';
 export const GIBS_ATTRIBUTION =
   'Imagery provided by services from the Global Imagery Browse Services (GIBS), operated by the NASA/GSFC/Earth Science Data and Information System (<a href="https://earthdata.nasa.gov" target="_blank" rel="noopener noreferrer">ESDIS</a>) with funding provided by NASA/HQ.';
@@ -82,6 +83,14 @@ export function getViewProjection(id: MapViewId): Projection {
 
 export function isMapViewId(value: unknown): value is MapViewId {
   return typeof value === 'string' && (VIEW_IDS as readonly string[]).includes(value);
+}
+
+const COMPACT_MAP_WIDTH_PX = 520;
+
+/** Fit padding [top, right, bottom, left] in px; narrow maps keep room for the data, not the controls. */
+export function fitPadding(size: readonly number[] | null | undefined): number[] {
+  const compact = size != null && size[0] < COMPACT_MAP_WIDTH_PX;
+  return compact ? [44, 12, 12, 44] : [48, 48, 48, 72];
 }
 
 /** Default view when the user has not chosen one: polar eclipses open in the polar view. */

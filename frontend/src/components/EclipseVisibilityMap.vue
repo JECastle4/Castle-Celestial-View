@@ -39,6 +39,8 @@ import {
   GIBS_ATTRIBUTION,
   GIBS_EXTENT,
   GIBS_LAYER,
+  WORLD_EXTENT,
+  fitPadding,
   VIEW_DEFINITIONS,
   VIEW_IDS,
   getViewProjection,
@@ -144,12 +146,15 @@ function applyView(view: MapViewId) {
     const g = f.getGeometry();
     if (g) extend(dataExtent, g.getExtent());
   });
-  const padding = [48, 48, 48, 72];
-  if (!isEmpty(dataExtent) && dataExtent.every(Number.isFinite)) {
-    mapView.fit(dataExtent, { padding, maxZoom: isPolar ? 8 : 6, size: map.getSize() ?? undefined });
-  } else {
-    mapView.fit(isPolar ? GIBS_EXTENT : [-20037508, -9000000, 20037508, 9000000], { padding, size: map.getSize() ?? undefined });
-  }
+  const hasData = !isEmpty(dataExtent) && dataExtent.every(Number.isFinite);
+  const fitExtent = hasData ? dataExtent : isPolar ? GIBS_EXTENT : WORLD_EXTENT;
+  const fitToData = () => {
+    const size = map?.getSize();
+    mapView.fit(fitExtent, { padding: fitPadding(size), maxZoom: hasData ? (isPolar ? 8 : 6) : undefined, size });
+    fitState = { view: mapView, center: mapView.getCenter(), resolution: mapView.getResolution() };
+  };
+  refit = fitToData;
+  fitToData();
   syncViewControl();
   announcement.value = t('eclipseMap.map.viewAnnounce', { view: t(`eclipseMap.views.${view}`) });
 }
@@ -164,20 +169,26 @@ onMounted(() => {
     ],
   });
   applyView(props.view);
-  // The container may be laid out after mount (async component); refit once its real size is known.
-  let fitted = true;
+  // The container may be laid out after mount or resized (rotation, small screens); refit until the user pans or zooms.
   resizeObserver = new ResizeObserver(() => {
     if (!map) return;
     map.updateSize();
-    if (fitted) {
-      fitted = false;
-      applyView(props.view);
-    }
+    if (isUntouched()) refit?.();
   });
   if (mapContainer.value) resizeObserver.observe(mapContainer.value);
 });
 
 let resizeObserver: ResizeObserver | null = null;
+let refit: (() => void) | null = null;
+let fitState: { view: View; center?: number[]; resolution?: number } | null = null;
+
+// True while the view is still exactly where the last automatic fit left it.
+function isUntouched(): boolean {
+  const current = map?.getView();
+  if (!current || !fitState || current !== fitState.view) return false;
+  const center = current.getCenter();
+  return current.getResolution() === fitState.resolution && center?.[0] === fitState.center?.[0] && center?.[1] === fitState.center?.[1];
+}
 
 watch(() => props.view, (view) => applyView(view));
 watch(() => props.geometry, () => applyView(props.view));
@@ -248,6 +259,17 @@ onBeforeUnmount(() => {
 .eclipse-map :deep(.ol-view-tool button[aria-pressed='true']) {
   color: #fff;
   background: #0b5cad;
+}
+
+/* Keep the view switcher clear of the zoom buttons on narrow phones. */
+@media (max-width: 420px) {
+  .eclipse-map :deep(.ol-view-tool) {
+    max-width: calc(100% - 56px);
+  }
+  .eclipse-map :deep(.ol-view-tool button) {
+    padding: 4px 6px;
+    font-size: 0.78rem;
+  }
 }
 
 .eclipse-map :deep(.ol-attribution) {

@@ -3,6 +3,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import { setCurrentLocale } from './i18n'
 import { PRODUCTION_LOCALES, updatePageMetadata } from './metadata'
 import { updateBodyPageMetadata } from './bodyPages'
+import { updateEclipseMapMetadata } from './eclipseMapPage'
 
 // Include xx-reverse in dev mode so router accepts /xx-reverse/ URLs
 // The string is tree-shaken from production builds
@@ -95,6 +96,8 @@ router.afterEach((to, _from, failure) => {
   if (failure) return
   if (to.name === 'home' || to.name === 'events' || to.name === 'about') {
     updatePageMetadata(to.name, String(to.params.locale))
+  } else if (to.name === 'eclipse-map') {
+    updateEclipseMapMetadata(String(to.params.eventId), String(to.params.locale))
   } else if (to.name === 'bodies' || to.name === 'body') {
     updateBodyPageMetadata(to.name === 'body' ? String(to.params.slug) : null, String(to.params.locale))
   }

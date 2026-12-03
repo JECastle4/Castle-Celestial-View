@@ -239,7 +239,19 @@
 		"partialOnly": "This is a partial eclipse everywhere. There is no path of totality or annularity, only the region where the Moon partly covers the Sun.",
 		"revisionRefreshed": "The calendar entry was out of date, so the latest calculation is shown.",
 		"summary": "{type} solar eclipse. Greatest eclipse: {time}.",
-		"greatestLocation": "Greatest eclipse near {latitude}, {longitude}.",
+		"greatestLocation": "Greatest eclipse near {location}.",
+		"coordinates": {
+			"north": "{value}° N",
+			"south": "{value}° S",
+			"east": "{value}° E",
+			"west": "{value}° W"
+		},
+		"metadata": {
+			"title": "Solar eclipse map, {date} | Castle Celestial View",
+			"description": "Map of where the solar eclipse of {date} is visible, with the central line, umbral path and partial eclipse region.",
+			"fallbackTitle": "Solar eclipse map | Castle Celestial View",
+			"fallbackDescription": "Map of where a solar eclipse is visible."
+		},
 		"timeModel": "Calculated with {ephemeris}. Delta T {deltaT} s, uncertainty {uncertainty} s ({source}).",
 		"deltaTSource": {
 			"observed": "observed",

@@ -239,7 +239,19 @@
     "partialOnly": ".nuS eht srevoc yltrap nooM eht erehw noiger eht ylno ,ytiralunna ro ytilatot fo htap on si erehT .erehwyreve espilce laitrap a si sihT",
     "revisionRefreshed": ".nwohs si noitaluclac tsetal eht os ,etad fo tuo saw yrtne radnelac ehT",
     "summary": ".{time} :espilce tsetaerG .espilce ralos {type}",
-    "greatestLocation": ".{longitude} ,{latitude} raen espilce tsetaerG",
+    "greatestLocation": ".{location} raen espilce tsetaerG",
+    "coordinates": {
+      "north": "N °{value}",
+      "south": "S °{value}",
+      "east": "E °{value}",
+      "west": "W °{value}"
+    },
+    "metadata": {
+      "title": "weiV laitselaC elstaC | {date} ,pam espilce ralos",
+      "description": ".{date} fo espilce ralos eht erehw fo pam",
+      "fallbackTitle": "weiV laitselaC elstaC | pam espilce ralos",
+      "fallbackDescription": ".elbisiv si espilce ralos a erehw fo pam"
+    },
     "timeModel": ".){source}( s {uncertainty} ytniatrecnu ,s {deltaT} T atleD .{ephemeris} htiw detaluclaC",
     "deltaTSource": {
       "observed": "devresbo",
