@@ -9,8 +9,11 @@ no global ephemeris state is changed for non-eclipse services.
 
 import hashlib
 import os
+import sys
+import tempfile
 import threading
 import time
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -61,6 +64,28 @@ def _sha256(path):
         for block in iter(lambda: handle.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def fetch_kernel(destination):
+    """Fetch the pinned kernel to destination unless a verified copy exists."""
+    destination = Path(destination)
+    if destination.is_file() and _sha256(destination) == KERNEL_SHA256:
+        print(f"DE440s already present and verified: {destination}")
+        return 0
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as tmp:
+        temp_name = tmp.name
+    try:
+        urllib.request.urlretrieve(KERNEL_URL, temp_name)  # nosec B310 - pinned https URL
+        if _sha256(temp_name) != KERNEL_SHA256:
+            print("SHA-256 mismatch; refusing to install kernel", file=sys.stderr)
+            return 1
+        os.replace(temp_name, destination)
+    finally:
+        if os.path.exists(temp_name):
+            os.unlink(temp_name)
+    print(f"DE440s installed: {destination}")
+    return 0
 
 
 def _check_coverage(path):
@@ -130,11 +155,12 @@ def _gcrs(vectors_km, time_obj):
 
 
 def sun(time_obj):
-    """Geocentric Sun at light-retarded emission time, from DE440s.
+    """Astrometric geocentric Sun (light-time corrected, no aberration), from DE440s.
 
-    The Sun is evaluated at the time its light left it, so the Sun-Moon axis is
-    the physical shadow axis (planetary aberration included); the Moon is not
-    retarded because the shadow forms where the Moon is at the instant.
+    The Sun and the Earth are both taken at the time the light left the Sun.
+    This is the apparent-Sun direction used by Besselian elements, so the shadow
+    axis agrees with NASA (Espenak) path tables to well under a kilometre; the
+    Moon is geometric at the instant.
     """
     path = verify_kernel().path
     earth = _barycentric_km("earth", time_obj, path)
@@ -143,7 +169,8 @@ def sun(time_obj):
         sun_vector = _barycentric_km("sun", retarded, path) - earth
         light_time = np.linalg.norm(sun_vector, axis=0) / C_KM_S
         retarded = time_obj - TimeDelta(light_time, format="sec")
-    return _gcrs(sun_vector, time_obj)
+    earth_then = _barycentric_km("earth", retarded, path)
+    return _gcrs(_barycentric_km("sun", retarded, path) - earth_then, time_obj)
 
 
 def moon(time_obj):

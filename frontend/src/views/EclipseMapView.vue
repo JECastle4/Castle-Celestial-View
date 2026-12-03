@@ -84,7 +84,7 @@ const isPolarView = computed(() => VIEW_DEFINITIONS[view.value].basemap === 'gib
 const availableLayers = computed<VisibilityLayerId[]>(() =>
   (response.value?.layers ?? []).filter((l) => l.available).map((l) => l.layer)
 );
-const partialOnly = computed(() => response.value?.event.central === false);
+const partialOnly = computed(() => response.value?.event.global_eclipse_type === 'PARTIAL');
 
 const summaryText = computed(() => {
   const event = response.value?.event;

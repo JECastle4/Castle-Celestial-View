@@ -61,6 +61,7 @@ jobs:
     
     - name: Fetch DE440s ephemeris kernel
       run: python scripts/fetch_de440s.py
+      working-directory: .
 
     - name: Run tests with coverage
       run: |
@@ -262,6 +263,7 @@ jobs:
 
     - name: Fetch DE440s ephemeris kernel
       run: python scripts/fetch_de440s.py
+      working-directory: .
 
     - name: Start FastAPI backend
       run: |
@@ -341,6 +343,7 @@ jobs:
 
     - name: Fetch DE440s ephemeris kernel
       run: python scripts/fetch_de440s.py
+      working-directory: .
 
     - name: Install Playwright Browsers
       run: |

@@ -101,7 +101,7 @@ sudo systemctl status castle-celestial-api
 
 ### Ephemeris kernel (required)
 
-Run `python scripts/fetch_de440s.py` as the service user on the server (deploy or first install) so `data/ephemeris/de440s.bsp` exists, or point `CCV_DE440S_PATH` at it in the service environment. The API refuses to start if the kernel is missing or fails its SHA-256 check. See `docs/BUILD.md`.
+`scripts/deploy-production-release.sh` fetches and verifies the kernel into `/home/deployuser/data/ephemeris/de440s.bsp` on every deploy (`EPHEMERIS_KERNEL_PATH`), and the service unit sets `CCV_DE440S_PATH` to that path. Existing servers must add `Environment=CCV_DE440S_PATH=...` to `/etc/systemd/system/castle-celestial-api.service` (see `scripts/castle-celestial-api.service`) and run `systemctl daemon-reload` once. For manual installs, run `python scripts/fetch_de440s.py` instead. The API refuses to start if the kernel is missing or fails its SHA-256 check. See `docs/BUILD.md`.
 
 ---
 

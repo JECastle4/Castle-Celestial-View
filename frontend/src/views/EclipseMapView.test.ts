@@ -73,6 +73,18 @@ describe('EclipseMapView', () => {
     expect(wrapper.find('[data-testid="map-partial-only"]').exists()).toBe(true);
   });
 
+  it('does not show the partial-only notice for a non-central total eclipse', async () => {
+    const base = getFixtureMapResponse('solar-2026-08-12')!;
+    const response = {
+      ...base,
+      event: { ...base.event, global_eclipse_type: 'TOTAL' as const, central: false },
+    };
+    state({ response });
+    const wrapper = mount(EclipseMapView, { global: { stubs } });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="map-partial-only"]').exists()).toBe(false);
+  });
+
   it('shows backend warnings as a notice list', async () => {
     const response = {
       ...getFixtureMapResponse('solar-2026-08-12')!,

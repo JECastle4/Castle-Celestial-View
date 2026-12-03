@@ -31,10 +31,10 @@ NASA = json.loads(
 EVENTS = list(NASA)
 LAYERS = ("central_line", "northern_limit", "southern_limit", "umbral_path",
           "partial_envelope", "greatest_eclipse")
-# NASA tables use a Besselian apparent-Sun axis; the canonical geometry uses the
-# physical light-retarded shadow axis, which differs by ~15 km on the ground.
-CENTRAL_MEDIAN_KM = 25.0
-LIMIT_MEDIAN_KM = 30.0
+# Issue #245 requires agreement with NASA path tables within a few kilometres.
+CENTRAL_MEDIAN_KM = 3.0
+CENTRAL_MAX_KM = 6.0
+LIMIT_MEDIAN_KM = 3.0
 client = TestClient(app)
 _cache = {}
 
@@ -70,6 +70,7 @@ def test_central_line_and_limits_match_nasa_path_tables(date):
               for layer in ("northern_limit", "southern_limit") if line_parts(response, layer)]
     central_km = [distance_to_lines_km(*row["central"], central) for row in rows]
     assert np.median(central_km) < CENTRAL_MEDIAN_KM
+    assert max(central_km) < CENTRAL_MAX_KM
     for side in ("north", "south"):
         km = [min(distance_to_lines_km(*row[side], segments) for segments in limits) for row in rows]
         assert np.median(km) < LIMIT_MEDIAN_KM

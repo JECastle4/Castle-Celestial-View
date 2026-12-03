@@ -73,8 +73,8 @@ Warning codes: `outside_supported_range`, `non_central_umbra`, `hybrid_eclipse`
 
 ## Accuracy
 
-Geometry is the canonical `eclipse_geometry` / `eclipse_classification` physical shadow axis (DE440s,
-light-retarded Sun). Against NASA (Espenak) path tables the central line and limits agree to a median
-of about 15 km (up to about 25 km); NASA's tables use an apparent-Sun Besselian axis, so a systematic
-offset of this size is expected and is covered by test tolerances. Compute is about 0.3 s for geometry
+Geometry is the canonical `eclipse_geometry` / `eclipse_classification` shadow axis (DE440s, with the
+Sun taken as its astrometric, light-time corrected direction, as in Besselian elements). Against NASA
+(Espenak) path tables the central line agrees to a median of about 2 km (tests enforce a median under
+3 km and a maximum under 6 km), and the limits to a median under 3 km. Compute is about 0.3 s for geometry
 plus classification (about 3 to 4 s cold); payloads are about 20 KiB.

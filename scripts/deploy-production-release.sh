@@ -21,6 +21,8 @@ SERVICE_API="castle-celestial-api"      # systemd service name for gunicorn (e.g
 DEPLOY_USER="deployuser"                # User who owns the API and frontend files
 API_VENV_DIR="/home/$DEPLOY_USER/venv"  # Python venv with gunicorn and dependencies
 FE_INSTALL_DIR="/home/$DEPLOY_USER/dist" # Frontend static files directory
+# Persistent JPL DE440s kernel (must match CCV_DE440S_PATH in the service unit)
+EPHEMERIS_KERNEL_PATH="/home/$DEPLOY_USER/data/ephemeris/de440s.bsp"
 
 # Nginx configuration (frontend is served as static files by nginx)
 NGINX_RELOAD=true                       # Reload nginx after updating frontend files
@@ -544,6 +546,22 @@ install_api() {
   debug "API installation completed (or would be in dry-run)"
 }
 
+# The API refuses to start without the verified DE440s kernel. It is not in the
+# wheel, so fetch it (SHA-256 checked, no-op when present) into a persistent
+# path before the service restarts.
+provision_ephemeris_kernel() {
+  step "Provisioning DE440s ephemeris kernel"
+
+  run_command "Fetching/verifying DE440s at $EPHEMERIS_KERNEL_PATH" \
+    "$API_VENV_DIR/bin/python" -c \
+    "import sys; from api.services.eclipse_ephemeris_kernel import fetch_kernel; sys.exit(fetch_kernel(sys.argv[1]))" \
+    "$EPHEMERIS_KERNEL_PATH"
+
+  # The service runs as a different user than the deploy user
+  run_command "Making kernel readable by the service user" \
+    chmod -R a+rX "$(dirname "$(dirname "$EPHEMERIS_KERNEL_PATH")")"
+}
+
 # Snapshot the whole API venv (so dependency and entry-point changes are
 # recoverable) and the frontend, for rollback(). Independent of --skip-backup
 # because it guards the live site. Failures here abort before any change.
@@ -663,6 +681,7 @@ main() {
   snapshot_for_rollback
   stop_services
   install_api
+  provision_ephemeris_kernel
   install_frontend
   start_services
 
