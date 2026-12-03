@@ -1,4 +1,4 @@
-﻿"""Solar eclipse visibility map: GeoJSON layers built on the canonical shadow cones.
+"""Solar eclipse visibility map: GeoJSON layers built on the canonical shadow cones.
 
 Event ids are ``solar-YYYY-MM-DD`` (UTC date of the new moon). Geometry comes from
 ``eclipse_geometry`` (DE440s, NASA radii); the global classification and the
@@ -108,12 +108,37 @@ def _polygon_union(rings, tolerance):
     return sg.union_polygons(pieces, tolerance, 10 ** -COORD_DECIMALS)
 
 
-def _limit_lines(frame, rings):
-    """Left/right-of-motion limit polylines from umbral footprint extremes."""
+def _largest_ring_per_index(rings):
     best = {}
     for ring in rings:
         if ring["index"] not in best or len(ring["lon"]) > len(best[ring["index"]]["lon"]):
             best[ring["index"]] = ring
+    return best
+
+
+def _extend_limit_run(current, ring, left_unit, sign, lasts_state, track):
+    """Add the extreme vertex on one side to the current run, or end the run."""
+    side_lasts, side = lasts_state
+    score = sign * (ring["xyz"] - ring["xyz"].mean(axis=0)) @ left_unit
+    pick = int(np.argmax(score))
+    if not ring["cone"][pick]:
+        if current[-1]:
+            current.append([])
+        return
+    xyz = ring["xyz"][pick]
+    last = side_lasts.get(side)
+    # Near the sunrise/sunset ends the footprint is elongated and the
+    # extreme vertex flips between samples; require forward progress.
+    if (current[-1] and last is not None and np.linalg.norm(track) > 0
+            and float((xyz - last) @ track) <= 0):
+        return
+    side_lasts[side] = xyz
+    current[-1].append((ring["lon"][pick], ring["lat"][pick]))
+
+
+def _limit_lines(frame, rings):  # pylint: disable=unused-argument
+    """Left/right-of-motion limit polylines from umbral footprint extremes."""
+    best = _largest_ring_per_index(rings)
     indices = sorted(best)
     if len(indices) < 3:
         return {"left": [], "right": []}
@@ -121,40 +146,23 @@ def _limit_lines(frame, rings):
     for i in indices:
         c = best[i]["xyz"].mean(axis=0)
         centroids[i] = c / np.linalg.norm(c)
+    last_pos = len(indices) - 1
     runs = {"left": [[]], "right": [[]]}
     previous = None
     lasts = {}
     for pos, i in enumerate(indices):
-        lo = indices[max(pos - 1, 0)]
-        hi = indices[min(pos + 1, len(indices) - 1)]
-        motion = centroids[hi] - centroids[lo]
+        motion = centroids[indices[min(pos + 1, last_pos)]] - centroids[indices[max(pos - 1, 0)]]
         left = np.cross(centroids[i], motion)
         norm = np.linalg.norm(left)
-        track = centroids[indices[min(pos + 5, len(indices) - 1)]] - centroids[indices[max(pos - 5, 0)]]
-        track_norm = np.linalg.norm(track)
+        track = centroids[indices[min(pos + 5, last_pos)]] - centroids[indices[max(pos - 5, 0)]]
         contiguous = previous is not None and i - previous == 1
         previous = i
         for side, sign in (("left", 1.0), ("right", -1.0)):
             current = runs[side]
             if not contiguous and current[-1]:
                 current.append([])
-            if norm == 0:
-                continue
-            ring = best[i]
-            score = sign * (ring["xyz"] - ring["xyz"].mean(axis=0)) @ (left / norm)
-            pick = int(np.argmax(score))
-            if ring["cone"][pick]:
-                xyz = ring["xyz"][pick]
-                last = lasts.get(side)
-                # Near the sunrise/sunset ends the footprint is elongated and the
-                # extreme vertex flips between samples; require forward progress.
-                if (current[-1] and last is not None and track_norm > 0
-                        and float((xyz - last) @ track) <= 0):
-                    continue
-                lasts[side] = xyz
-                current[-1].append((ring["lon"][pick], ring["lat"][pick]))
-            elif current[-1]:
-                current.append([])
+            if norm != 0:
+                _extend_limit_run(current, best[i], left / norm, sign, (lasts, side), track)
     lines = {}
     for side, parts in runs.items():
         pieces = []
@@ -335,45 +343,26 @@ def compute_visibility_map(event_id):
     return _build_ready(event_id, syzygy, cls)
 
 
-def _build_ready(event_id, syzygy, cls):  # pylint: disable=too-many-locals
-    kernel = verify_kernel()
-    greatest = cls.greatest_eclipse_time
-    dt = delta_t(greatest)
-    warnings = []
+def _umbral_products(cls, dt_seconds, coarse, coarse_times, limbs):
+    """Umbral region, limit lines and central-line pieces from the fine grid."""
+    window = _active_window(coarse_times, sg.footprints(coarse, "umbra", 24, limbs))
+    if window is None:
+        return None, {"left": None, "right": None}, []
+    start, end = window[0] - COARSE_STEP_S * 4 * u.s, window[1] + COARSE_STEP_S * 4 * u.s
+    span = (end - start).to(u.s).value
+    fine_times = start + np.arange(0, span + FINE_STEP_S, FINE_STEP_S) * u.s
+    fine = sg.build_frame(fine_times, dt_seconds)
+    fine_limbs = sg.limb_polygons(fine)
+    polys = sg.footprints(fine, "umbra", UMBRA_VERTICES, fine_limbs)
+    rings = sg.footprint_rings(fine, polys, fine_limbs)
+    lines = _limit_lines(fine, rings)
+    limits = {side: _lines_geometry(lines[side], 0.004) for side in lines}
+    central = _central_line(fine, cls.central_path.central) if cls.central_path.central else []
+    return _polygon_union(rings, 0.005), limits, central
 
-    coarse_times = _grid(greatest, HALF_WINDOW_S, COARSE_STEP_S)
-    coarse = sg.build_frame(coarse_times, dt.seconds)
-    limbs = sg.limb_polygons(coarse)
-    umbra_coarse = sg.footprints(coarse, "umbra", 24, limbs)
-    window = _active_window(coarse_times, umbra_coarse)
 
-    penumbra_idx = np.arange(0, len(coarse), 3)
-    pen_frame = coarse.select(penumbra_idx)
-    pen_polys = sg.footprints(pen_frame, "penumbra", PENUMBRA_VERTICES, limbs[penumbra_idx])
-    pen_rings = sg.footprint_rings(pen_frame, pen_polys, limbs[penumbra_idx])
-    partial = _polygon_union(pen_rings, 0.02)
-
-    features, umbral, central_pieces = [], None, []
-    limits = {"left": None, "right": None}
-    if window is not None:
-        start, end = window[0] - COARSE_STEP_S * 4 * u.s, window[1] + COARSE_STEP_S * 4 * u.s
-        span = (end - start).to(u.s).value
-        fine_times = start + np.arange(0, span + FINE_STEP_S, FINE_STEP_S) * u.s
-        fine = sg.build_frame(fine_times, dt.seconds)
-        fine_limbs = sg.limb_polygons(fine)
-        polys = sg.footprints(fine, "umbra", UMBRA_VERTICES, fine_limbs)
-        rings = sg.footprint_rings(fine, polys, fine_limbs)
-        umbral = _polygon_union(rings, 0.005)
-        lines = _limit_lines(fine, rings)
-        limits = {side: _lines_geometry(lines[side], 0.004) for side in lines}
-        if cls.central_path.central:
-            central_pieces = _central_line(fine, cls.central_path.central)
-
-    central_geom = _lines_geometry(central_pieces, 0.002)
-    point = _greatest_point(cls, dt.seconds)
-    greatest_lonlat = _lon_lat(point[0], point[1]) if point else None
-    time_utc = _iso_z(point[3] if point else greatest)
-
+def _assemble_features(partial, umbral, limits, central_geom, point, greatest_lonlat, time_utc):
+    features = []
     if partial is not None:
         features.append(_feature(partial, "partial_envelope"))
     if umbral is not None:
@@ -387,16 +376,21 @@ def _build_ready(event_id, syzygy, cls):  # pylint: disable=too-many-locals
         features.append(_feature(Point(greatest_lonlat.lon, greatest_lonlat.lat),
                                  "greatest_eclipse", time_utc=time_utc,
                                  central=bool(point[2])))
+    return features
 
+
+def _layer_availability(features, umbral):
     present = {f["properties"]["layer"] for f in features}
-    reasons = {
-        "central_line": "no_central_path", "umbral_path": "no_umbra",
-        "northern_limit": "no_umbra" if umbral is None else "limit_not_reached",
-        "southern_limit": "no_umbra" if umbral is None else "limit_not_reached",
-    }
-    layers = [LayerAvailability(layer=name, available=name in present,
-                                reason=None if name in present else reasons.get(name))
-              for name in LAYERS]
+    limit_reason = "no_umbra" if umbral is None else "limit_not_reached"
+    reasons = {"central_line": "no_central_path", "umbral_path": "no_umbra",
+               "northern_limit": limit_reason, "southern_limit": limit_reason}
+    return [LayerAvailability(layer=name, available=name in present,
+                              reason=None if name in present else reasons.get(name))
+            for name in LAYERS]
+
+
+def _warnings(cls, dt, umbral, central_geom):
+    warnings = []
     if cls.global_type == "HYBRID":
         warnings.append(MapWarning(code="hybrid_eclipse",
                                    detail={"sequence": cls.central_path.hybrid_sequence}))
@@ -405,20 +399,44 @@ def _build_ready(event_id, syzygy, cls):  # pylint: disable=too-many-locals
     if dt.source != "observed":
         warnings.append(MapWarning(code=f"delta_t_{dt.source}",
                                    detail={"uncertainty_seconds": dt.uncertainty_seconds}))
+    return warnings
 
-    focus_geoms = [umbral if umbral is not None else partial]
-    view = ViewHints(
-        focus=greatest_lonlat, extents=_extents(focus_geoms),
-        polar=None, contains_north_pole=_touches_pole(partial, 90.0) or _touches_pole(umbral, 90.0),
-        contains_south_pole=_touches_pole(partial, -90.0) or _touches_pole(umbral, -90.0))
-    if view.contains_north_pole:
-        view.polar = "north"
-    elif view.contains_south_pole:
-        view.polar = "south"
+
+def _view_hints(partial, umbral, greatest_lonlat):
+    north = _touches_pole(partial, 90.0) or _touches_pole(umbral, 90.0)
+    south = _touches_pole(partial, -90.0) or _touches_pole(umbral, -90.0)
+    polar = "north" if north else "south" if south else None
+    return ViewHints(
+        focus=greatest_lonlat, extents=_extents([umbral if umbral is not None else partial]),
+        polar=polar, contains_north_pole=north, contains_south_pole=south)
+
+
+def _build_ready(event_id, syzygy, cls):  # pylint: disable=too-many-locals
+    kernel = verify_kernel()
+    greatest = cls.greatest_eclipse_time
+    dt = delta_t(greatest)
+
+    coarse_times = _grid(greatest, HALF_WINDOW_S, COARSE_STEP_S)
+    coarse = sg.build_frame(coarse_times, dt.seconds)
+    limbs = sg.limb_polygons(coarse)
+    penumbra_idx = np.arange(0, len(coarse), 3)
+    pen_frame = coarse.select(penumbra_idx)
+    pen_polys = sg.footprints(pen_frame, "penumbra", PENUMBRA_VERTICES, limbs[penumbra_idx])
+    pen_rings = sg.footprint_rings(pen_frame, pen_polys, limbs[penumbra_idx])
+    partial = _polygon_union(pen_rings, 0.02)
+
+    umbral, limits, central_pieces = _umbral_products(cls, dt.seconds, coarse, coarse_times, limbs)
+    central_geom = _lines_geometry(central_pieces, 0.002)
+    point = _greatest_point(cls, dt.seconds)
+    greatest_lonlat = _lon_lat(point[0], point[1]) if point else None
+    time_utc = _iso_z(point[3] if point else greatest)
+    features = _assemble_features(partial, umbral, limits, central_geom, point,
+                                  greatest_lonlat, time_utc)
 
     interval = cls.central_path.central_interval_utc
     summary = VisibilitySummary(
-        central_path_length_km=_path_length_km(central_pieces_shapely(central_geom)) if central_geom else None,
+        central_path_length_km=(
+            _path_length_km(central_pieces_shapely(central_geom)) if central_geom else None),
         central_interval_utc=list(interval) if interval else None,
         hybrid_sequence=cls.central_path.hybrid_sequence, size_ratio=cls.size_ratio)
     event = VisibilityEvent(
@@ -427,9 +445,11 @@ def _build_ready(event_id, syzygy, cls):  # pylint: disable=too-many-locals
         greatest_eclipse_utc=time_utc, greatest_eclipse=greatest_lonlat)
     return EclipseVisibilityMapResponse(
         map_status="ready", revision=current_revision(), geometry_revision=GEOMETRY_REVISION,
-        event=event, time_model=_time_model(dt, kernel), layers=layers, view_hints=view,
-        summary=summary, warnings=warnings, geometry={"type": "FeatureCollection", "features": features})
-
+        event=event, time_model=_time_model(dt, kernel),
+        layers=_layer_availability(features, umbral),
+        view_hints=_view_hints(partial, umbral, greatest_lonlat),
+        summary=summary, warnings=_warnings(cls, dt, umbral, central_geom),
+        geometry={"type": "FeatureCollection", "features": features})
 
 def central_pieces_shapely(geometry):
     """Line parts of a central-line geometry."""

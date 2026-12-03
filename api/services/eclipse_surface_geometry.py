@@ -149,7 +149,8 @@ def footprints(frame, kind, vertices, limbs=None):
     """
     if limbs is None:
         limbs = limb_polygons(frame)
-    phi = np.broadcast_to(np.linspace(0, 2 * np.pi, vertices, endpoint=False), (len(frame), vertices))
+    angles = np.linspace(0, 2 * np.pi, vertices, endpoint=False)
+    phi = np.broadcast_to(angles, (len(frame), vertices))
     u, v = cone_boundary(frame, kind, phi)
     coords = np.stack([u, v], axis=-1)
     coords = np.concatenate([coords, coords[:, :1]], axis=1)
