@@ -217,8 +217,8 @@
   },
   "eclipseMap": {
     "title": "elbisiv si espilce eht erehW",
-    "showMap": "esplice fo pam wohS",
-    "opensNewTab": "(bat wen a ni snepo)",
+    "showMap": "espilce fo pam wohS",
+    "opensNewTab": ")bat wen a ni snepo(",
     "backToEvents": "stneve ot kcaB",
     "loading": "...pam espilce gnidaoL",
     "loadError": ".dedaol eb ton dluoc pam espilce ehT",
@@ -239,6 +239,15 @@
       "historical_model": "ledom lacirotsih"
     },
     "predictedNote": ".derusaem si noitator htraE sa ylthgils tfihs yam htap eht os ,setad erutuf rof detciderp si T atleD",
+    "warnings": {
+      "title": "secitoN",
+      "unknown": "{code} :ecitoN",
+      "outside_supported_range": ".elbailernu eb yam stluser os ,egnar detroppus eht edistuo si etad sihT",
+      "non_central_umbra": ".ecafrus eht sehcuot arbmu eht fo trap ylno os ,htraE sessim sixa wodahs ehT",
+      "hybrid_eclipse": ".){sequence}( htap sti gnola latot dna ralunna neewteb segnahc ti :espilce dirbyH",
+      "delta_t_predicted": ".ylthgils tfihs yam htap eht os ,)s {uncertainty} tuoba ytniatrecnu( etad siht rof detciderp si T atleD",
+      "delta_t_historical_model": ".)s {uncertainty} tuoba ytniatrecnu( etad siht rof ledom lacirotsih a morf semoc T atleD"
+    },
     "types": {
       "TOTAL": "latoT",
       "ANNULAR": "ralunnA",
@@ -249,7 +258,7 @@
     },
     "map": {
       "ariaLabel": "pam ytilibisiv espilcE",
-      "description": ".spam citcratnA dna citcrA ,dlrow ,dradnats neewteb hctiws ot snottub weiv eht esU .nap ot syek worra esu ro gard dna ,mooz ot llorcs ro slortnoc mooz eht esU .elbisiv si espilce ralos eht erehw fo paM",
+      "description": ".spam citcratnA dna citcrA ,dlrow neewteb hctiws ot snottub weiv eht esU .nap ot syek worra esu ro gard dna ,mooz ot llorcs ro slortnoc mooz eht esU .elbisiv si espilce ralos eht erehw fo paM",
       "viewAnnounce": ".weiv {view} eht gniwohS",
       "polarNote": ".atad ton si dnoyeb dnuorgkcab nialp eht ;elop eht dnuora mk 000,4 tuoba srevoc pamesab etilletas ehT .elop eht no dertnec spam talf era sweiv raloP",
       "mercatorNote": ".sedutital hgih ta sezis setareggaxe dna selop eht wohs tonnac rotacreM beW"
