@@ -58,6 +58,7 @@ function clipLine(coords: Position[], band: LatitudeBand): Position[][] {
   flush();
   return runs;
 }
+
 // Sutherland-Hodgman against one latitude half-plane.
 function clipRingHalfPlane(ring: Position[], edge: number, keepAbove: boolean): Position[] {
   const inside = (p: Position) => (keepAbove ? p[1] >= edge : p[1] <= edge);
@@ -77,23 +78,91 @@ function clipRingHalfPlane(ring: Position[], edge: number, keepAbove: boolean): 
   return out;
 }
 
-function clipRing(ring: Position[], band: LatitudeBand): Position[] | null {
-  let clipped = clipRingHalfPlane(ring, band.min, true);
-  if (clipped.length) clipped = clipRingHalfPlane([...clipped, clipped[0]], band.max, false);
-  if (clipped.length < 3) return null;
-  return [...clipped, clipped[0]];
+type Ring = Position[];
+
+// Open paths of a clipped hole that leave the cut line and come back to it. Each one is
+// the notch the hole carves into the exterior along that line.
+function holeNotches(hole: Ring, edge: number): Ring[] {
+  const open = hole.slice(0, -1);
+  const n = open.length;
+  const onLine = (i: number) => open[i % n][1] === edge;
+  const lineEdge = (i: number) => onLine(i) && onLine(i + 1);
+  const first = open.findIndex((_, i) => lineEdge(i));
+  if (first < 0) return [];
+  const notches: Ring[] = [];
+  let i = (first + 1) % n;
+  for (let seen = 0; seen < n; ) {
+    if (lineEdge(i)) {
+      i = (i + 1) % n;
+      seen++;
+      continue;
+    }
+    const path: Ring = [open[i]];
+    while (!lineEdge(i)) {
+      i = (i + 1) % n;
+      seen++;
+      path.push(open[i]);
+    }
+    notches.push(path);
+  }
+  return notches;
+}
+
+// Splices notches into the exterior edge lying on the cut line that spans them.
+function insertNotches(exterior: Ring, notches: Ring[], edge: number): Ring | null {
+  const open = exterior.slice(0, -1);
+  const inserts = new Map<number, Ring[]>();
+  for (const notch of notches) {
+    const [a, b] = [notch[0][0], notch[notch.length - 1][0]];
+    const at = open.findIndex((q, i) => {
+      const next = open[(i + 1) % open.length];
+      if (q[1] !== edge || next[1] !== edge) return false;
+      const [lo, hi] = [Math.min(q[0], next[0]), Math.max(q[0], next[0])];
+      return a >= lo && a <= hi && b >= lo && b <= hi;
+    });
+    if (at < 0) return null;
+    const ordered = Math.abs(a - open[at][0]) <= Math.abs(b - open[at][0]) ? notch : [...notch].reverse();
+    inserts.set(at, [...(inserts.get(at) ?? []), ordered]);
+  }
+  const out: Ring = [];
+  open.forEach((point, i) => {
+    out.push(point);
+    const list = (inserts.get(i) ?? []).sort(
+      (m, k) => Math.abs(m[0][0] - point[0]) - Math.abs(k[0][0] - point[0])
+    );
+    list.forEach((notch) => out.push(...notch));
+  });
+  return [...out, out[0]];
+}
+
+// Clips a polygon (exterior + holes) to one latitude half-plane, keeping topology:
+// a hole crossing the cut becomes a notch in the exterior instead of a stray outline.
+function clipPolygonHalfPlane(rings: Ring[], edge: number, keepAbove: boolean): Ring[] | null {
+  const inside = (p: Position) => (keepAbove ? p[1] >= edge : p[1] <= edge);
+  const [exterior, ...holes] = rings;
+  const clippedExterior = clipRingHalfPlane(exterior, edge, keepAbove);
+  if (clippedExterior.length < 3) return null;
+  let outer: Ring = [...clippedExterior, clippedExterior[0]];
+  const keptHoles: Ring[] = [];
+  for (const hole of holes) {
+    if (hole.every(inside)) {
+      keptHoles.push(hole);
+      continue;
+    }
+    const clipped = clipRingHalfPlane(hole, edge, keepAbove);
+    if (clipped.length < 3) continue;
+    const closed: Ring = [...clipped, clipped[0]];
+    const merged = insertNotches(outer, holeNotches(closed, edge), edge);
+    if (merged) outer = merged;
+    else keptHoles.push(closed);
+  }
+  return [outer, ...keptHoles];
 }
 
 function clipPolygon(rings: Position[][], band: LatitudeBand): Position[][] | null {
-  const [exterior, ...holes] = rings;
-  const clippedExterior = clipRing(exterior, band);
-  if (!clippedExterior) return null;
-  const clippedHoles = holes
-    .map((hole) => clipRing(hole, band))
-    .filter((hole): hole is Position[] => hole !== null);
-  return [clippedExterior, ...clippedHoles];
+  const lower = clipPolygonHalfPlane(rings, band.min, true);
+  return lower && clipPolygonHalfPlane(lower, band.max, false);
 }
-
 /**
  * Restricts geometry to a latitude band by clipping (not clamping), so no
  * vertex is invented at the wrong place. Needed because Web Mercator and the

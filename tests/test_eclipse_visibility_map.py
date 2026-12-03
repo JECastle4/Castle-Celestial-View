@@ -7,11 +7,14 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
+from astropy import units as u
+from astropy.time import Time
 from fastapi.testclient import TestClient
 from shapely.geometry import shape
 
 from api.cache import clear_response_cache
 from api.main import app
+from api.services import eclipse_surface_geometry as sg
 from api.services import eclipse_visibility_map as visibility_map
 from api.services.eclipse_errors import EclipseCalculationError
 from api.services.eclipse_ephemeris_kernel import EphemerisUnavailableError, verify_kernel
@@ -242,3 +245,23 @@ def test_endpoint_uses_expensive_timeout_tier_and_bounded_label():
     assert ENDPOINT_COSTS[label] == "expensive"
     stub = SimpleNamespace(url=SimpleNamespace(path="/api/v1/astronomical-events/solar-2024-04-08/visibility-map"))
     assert _get_pre_route_label(stub) == label
+
+def test_clipped_limb_vertices_lie_on_the_true_horizon():
+    """Vertices created by clipping against the inscribed limb polygon sit on the true limb."""
+    times = Time("2026-08-12T17:00:00", scale="utc") + np.arange(0, 3600, 600) * u.s
+    frame = sg.build_frame(times, 69.4)
+    limbs = sg.limb_polygons(frame)
+    polys = sg.footprints(frame, "penumbra", 120, limbs)
+    rings = sg.footprint_rings(frame, polys, limbs)
+    checked = 0
+    for ring in rings:
+        limb = ~ring["cone"]
+        if not limb.any():
+            continue
+        axis = sg.to_fixed(frame.era[ring["index"]], frame.axis[ring["index"]])
+        normals = ring["xyz"][limb] / sg.AX2
+        normals /= np.linalg.norm(normals, axis=1)[:, None]
+        # On the true horizon the surface normal is perpendicular to the viewing axis.
+        assert np.abs(normals @ axis).max() < 1e-6
+        checked += limb.sum()
+    assert checked > 0

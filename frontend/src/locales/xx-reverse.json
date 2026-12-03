@@ -94,6 +94,7 @@
     "latitudeRange": "°09 dna °09- neewteb eb tsum edutitaL",
     "longitudeRange": "°081 dna °081- neewteb eb tsum edutignoL",
     "startBeforeEnd": "etad dne erofeb eb tsum etad tratS",
+    "dateOutOfRange": "{min} dna {max} neewteb eb tsum setaD",
     "latitudeOutOfRange": "seerged 09 dna 09- neewteb eb tsum edutitaL",
     "longitudeOutOfRange": "seerged 081 dna 081- neewteb eb tsum edutignoL",
     "frameCountMinimum": "2 tsael ta eb tsum tnuoc emarF",

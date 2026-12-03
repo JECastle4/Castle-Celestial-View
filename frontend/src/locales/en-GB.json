@@ -101,6 +101,7 @@
 		"latitudeRange": "Latitude must be between -90° and 90°",
 		"longitudeRange": "Longitude must be between -180° and 180°",
 		"startBeforeEnd": "Start date must be before end date",
+		"dateOutOfRange": "Dates must be between {min} and {max}",
 		"latitudeOutOfRange": "Latitude must be between -90 and 90 degrees",
 		"longitudeOutOfRange": "Longitude must be between -180 and 180 degrees",
 		"frameCountMinimum": "Frame count must be at least 2",

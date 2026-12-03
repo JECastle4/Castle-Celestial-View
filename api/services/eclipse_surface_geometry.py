@@ -82,13 +82,18 @@ def _near_depth(n, p):
     return (-b - np.sqrt(np.maximum(disc, 0.0))) / a, disc, a, a * c0 - b * b
 
 
-def _plane_point(frame, u, v):
-    """Surface point for plane coordinates; points beyond the limb are pulled onto it."""
+def _plane_point(frame, u, v, on_limb=None):
+    """Surface point for plane coordinates; points beyond the limb are pulled onto it.
+
+    ``on_limb`` (broadcastable boolean) also moves points inside the limb out onto the
+    analytic limb, used for vertices created by clipping against the limb polygon.
+    """
     n, e1, e2 = (frame.axis[:, None, :], frame.e1[:, None, :], frame.e2[:, None, :])
     p = u[..., None] * e1 + v[..., None] * e2
     zeta, disc, a, f = _near_depth(n, p)
     outside = disc < 0
-    scale = np.where(outside, np.sqrt(a / np.where(outside, f, 1.0)), 1.0)
+    snap = outside if on_limb is None else outside | (np.asarray(on_limb) & (f > 0))
+    scale = np.where(snap, np.sqrt(a / np.where(snap, np.maximum(f, 1e-300), 1.0)), 1.0)
     p = p * scale[..., None]
     zeta, _, _, _ = _near_depth(n, p)
     return p + zeta[..., None] * n, ~outside
@@ -202,11 +207,12 @@ def footprint_rings(frame, polygons, limbs):
     index = np.concatenate([np.full(len(c), i) for i, c in pieces])
     coords = np.concatenate([c for _, c in pieces])
     sub = frame.select(index)
-    point, _ = _plane_point(sub, coords[:, 0:1], coords[:, 1:2])
-    fixed = to_fixed(sub.era[:, None], point)[:, 0, :]
-    lon, lat = geodetic(fixed)
     boundary = shapely.boundary(limbs)[index]
     on_cone = shapely.distance(shapely.points(coords), boundary) > 0.3
+    # The limb polygon is inscribed in the true silhouette; move its vertices onto it.
+    point, _ = _plane_point(sub, coords[:, 0:1], coords[:, 1:2], on_limb=(~on_cone)[:, None])
+    fixed = to_fixed(sub.era[:, None], point)[:, 0, :]
+    lon, lat = geodetic(fixed)
     rings, start = [], 0
     for i, c in pieces:
         stop = start + len(c)

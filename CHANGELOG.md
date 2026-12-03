@@ -8,6 +8,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Fixed
+- Eclipse visibility map (#245): umbral and partial-region edges at sunrise/sunset now follow the true horizon, holes that cross a polar-view clipping boundary become notches instead of stray outlines, and the date picker limits dates to the supported 1900-2100 range with a localised message.
+
 ### Added
 - About page credits the new libraries (Shapely, jplephem, proj4js) and the data and imagery sources (JPL DE440s, NASA GIBS, OpenStreetMap, NASA eclipse path tables) (#245).
 - Solar eclipse visibility map (#245): a "Show where visible" link on solar eclipse details opens a map with a World (EPSG:3857) view plus Arctic (EPSG:3413) and Antarctic (EPSG:3031) polar views, showing the central line, northern/southern limits, umbral path, partial envelope and greatest-eclipse point, with a legend and loading, error, unsupported and no-eclipse states. Polar views use NASA GIBS imagery (attribution shown). Set `VITE_ECLIPSE_MAP_MOCK=true` to use bundled fixtures without the backend.

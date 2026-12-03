@@ -25,6 +25,30 @@ describe('DateRangePicker', () => {
     expect(eventPayload && eventPayload.end).toEqual(new Date('2026-02-07'));
   });
 
+  describe('supported date range', () => {
+    it('limits the inputs and blocks Apply for dates outside 1900-2100', async () => {
+      const wrapper = mount(DateRangePicker, {
+        props: { initialStartDate: '2026-02-01', initialEndDate: '2026-02-07' }
+      });
+      const inputs = wrapper.findAll('input[type="date"]');
+      expect(inputs[0].attributes('min')).toBe('1900-01-01');
+      expect(inputs[1].attributes('max')).toBe('2100-12-31');
+
+      await inputs[0].setValue('1850-01-01');
+      expect(wrapper.find('.error-message').text()).toContain('1900-01-01');
+      expect(wrapper.find('button').attributes('disabled')).toBeDefined();
+
+      await inputs[0].setValue('2026-02-01');
+      await inputs[1].setValue('2101-01-01');
+      expect(wrapper.find('.error-message').exists()).toBe(true);
+      expect(wrapper.find('button').attributes('disabled')).toBeDefined();
+
+      await inputs[1].setValue('2100-12-31');
+      expect(wrapper.find('.error-message').exists()).toBe(false);
+      expect(wrapper.find('button').attributes('disabled')).toBeUndefined();
+    });
+  });
+
   describe('disabled prop reactivity', () => {
     it('should disable date inputs when disabled prop is false initially', () => {
       const wrapper = mount(DateRangePicker, {

@@ -2,11 +2,11 @@
   <div class="date-range-picker">
     <div class="calendar">
       <label :for="idPrefix + '-start'">{{ t('forms.labels.startDate') }}</label>
-      <input :id="idPrefix + '-start'" type="date" v-model="startDateString" @change="validateDates" :disabled="disabled" />
+      <input :id="idPrefix + '-start'" type="date" :min="minDate" :max="maxDate" v-model="startDateString" @change="validateDates" :disabled="disabled" />
     </div>
     <div class="calendar">
       <label :for="idPrefix + '-end'">{{ t('forms.labels.endDate') }}</label>
-      <input :id="idPrefix + '-end'" type="date" v-model="endDateString" @change="validateDates" :disabled="disabled" />
+      <input :id="idPrefix + '-end'" type="date" :min="minDate" :max="maxDate" v-model="endDateString" @change="validateDates" :disabled="disabled" />
     </div>
     <div v-if="errorMessage" class="error-message">
       <span class="error-icon" aria-label="Error">&#9888;</span>
@@ -23,6 +23,10 @@
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import { defineComponent, ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+
+// Matches the backend's supported ephemeris range (DE440s).
+const MIN_DATE = '1900-01-01';
+const MAX_DATE = '2100-12-31';
 
 let instanceCounter = 0;
 
@@ -41,8 +45,10 @@ export default defineComponent({
     const endDateString = ref(props.initialEndDate);
     const errorMessage = ref('');
     const disabled = computed(() => props.disabled);
+    const inRange = (value: string) => value >= MIN_DATE && value <= MAX_DATE;
     const isValid = computed(() => {
       if (!startDateString.value || !endDateString.value) return false;
+      if (!inRange(startDateString.value) || !inRange(endDateString.value)) return false;
       const start = new Date(startDateString.value);
       const end = new Date(endDateString.value);
       return start <= end;
@@ -51,6 +57,10 @@ export default defineComponent({
     const validateDates = () => {
       if (!startDateString.value || !endDateString.value) {
         errorMessage.value = '';
+        return;
+      }
+      if (!inRange(startDateString.value) || !inRange(endDateString.value)) {
+        errorMessage.value = t('validation.dateOutOfRange', { min: MIN_DATE, max: MAX_DATE });
         return;
       }
       const start = new Date(startDateString.value);
@@ -83,6 +93,8 @@ export default defineComponent({
 
     return {
       idPrefix,
+      minDate: MIN_DATE,
+      maxDate: MAX_DATE,
       startDateString,
       endDateString,
       errorMessage,

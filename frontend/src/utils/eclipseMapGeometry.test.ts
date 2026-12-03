@@ -109,6 +109,32 @@ describe('clipFeaturesToBand geometry kinds', () => {
     expect(clipFeaturesToBand(feature({ type: 'Polygon', coordinates: [[[0, -20], [5, -20], [5, -10], [0, -20]]] }), band)).toHaveLength(0);
   });
 
+  const area = (ring: number[][]) =>
+    Math.abs(ring.slice(1).reduce((sum, p, i) => sum + ring[i][0] * p[1] - p[0] * ring[i][1], 0)) / 2;
+
+  it('turns a hole crossing the clip boundary into a notch in the exterior', () => {
+    const outer = [[0, 0], [20, 0], [20, 40], [0, 40], [0, 0]];
+    const hole = [[5, 5], [10, 5], [10, 25], [5, 25], [5, 5]];
+    const out = clipFeaturesToBand(feature({ type: 'Polygon', coordinates: [outer, hole] }), { min: 15, max: 90 });
+    const rings = (out[0].geometry as any).coordinates as number[][][];
+    expect(rings).toHaveLength(1);
+    expect(area(rings[0])).toBeCloseTo(20 * 25 - 5 * 10);
+    const keys = rings[0].map((p) => p.join(','));
+    ['5,15', '5,25', '10,25', '10,15'].forEach((k) => expect(keys).toContain(k));
+  });
+
+  it('handles a hole crossing the upper boundary and several notches', () => {
+    const outer = [[0, 0], [30, 0], [30, 40], [0, 40], [0, 0]];
+    const holes = [
+      [[5, 30], [10, 30], [10, 50], [5, 50], [5, 30]],
+      [[15, 10], [20, 10], [20, 45], [15, 45], [15, 10]],
+    ];
+    const out = clipFeaturesToBand(feature({ type: 'Polygon', coordinates: [outer, ...holes] }), { min: 0, max: 35 });
+    const rings = (out[0].geometry as any).coordinates as number[][][];
+    expect(rings).toHaveLength(1);
+    expect(area(rings[0])).toBeCloseTo(30 * 35 - 5 * 5 - 5 * 25);
+  });
+
   it('handles horizontal segments inside and outside the band', () => {
     expect(clipFeaturesToBand(feature({ type: 'LineString', coordinates: [[0, 5], [10, 5]] }), band)).toHaveLength(0);
   });
