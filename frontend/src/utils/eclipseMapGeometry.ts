@@ -241,13 +241,16 @@ function clipPolygonHalfPlane(rings: Ring[], edge: number, keepAbove: boolean): 
     const clipped = clipRingHalfPlane(hole, edge, keepAbove);
     if (clipped.length < 3) continue;
     const closed: Ring = [...clipped, clipped[0]];
-    const notches = holeNotches(closed, edge);
-    const owner = polygons.find((polygon) => {
-      const merged = insertNotches(polygon[0], notches, edge);
-      if (merged) polygon[0] = merged;
-      return merged !== null;
-    });
-    if (!owner) polygons[0].push(closed);
+    // Each notch belongs to whichever exterior piece owns the cut-line edge it spans.
+    for (const notch of holeNotches(closed, edge)) {
+      for (const polygon of polygons) {
+        const merged = insertNotches(polygon[0], [notch], edge);
+        if (merged) {
+          polygon[0] = merged;
+          break;
+        }
+      }
+    }
   }
   return polygons;
 }

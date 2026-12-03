@@ -407,6 +407,7 @@ def _get_pre_route_label(request: Request) -> str:
     if path.startswith("/api/v1/astronomical-events/contact-times"):
         return "/api/v1/astronomical-events/contact-times"
 
+    # Per-event visibility maps share one bounded label (event ids are unbounded)
     if path.startswith("/api/v1/astronomical-events/") and path.endswith("/visibility-map"):
         return VISIBILITY_MAP_LABEL
 
@@ -415,10 +416,8 @@ def _get_pre_route_label(request: Request) -> str:
     if path.startswith("/api/v1/"):
         relative = path[8:]  # Remove "/api/v1/" prefix
         first_segment = relative.split("/")[0]
-        if first_segment in ALLOWED_API_V1_SEGMENTS:
-            return f"/api/v1/{first_segment}"
-        # Unknown or malicious first segment - return bounded label
-        return "unknown"
+        # Unknown or malicious first segments get the bounded label
+        return f"/api/v1/{first_segment}" if first_segment in ALLOWED_API_V1_SEGMENTS else "unknown"
 
     # Known utility endpoints
     if path in ("/", "/health", "/cache-stats", "/rate-limit-stats"):

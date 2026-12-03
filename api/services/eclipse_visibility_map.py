@@ -91,7 +91,7 @@ def _grid(center, half_s, step_s):
 
 def _active_window(frame_times, polygons):
     hit = np.flatnonzero([p is not None for p in polygons])
-    if not len(hit):
+    if hit.size == 0:
         return None
     return frame_times[hit[0]], frame_times[hit[-1]]
 
@@ -129,8 +129,8 @@ def _extend_limit_run(current, ring, left_unit, sign, lasts_state, track):
     last = side_lasts.get(side)
     # Near the sunrise/sunset ends the footprint is elongated and the
     # extreme vertex flips between samples; require forward progress.
-    if (current[-1] and last is not None and np.linalg.norm(track) > 0
-            and float((xyz - last) @ track) <= 0):
+    advancing = float((xyz - last) @ track) > 0 if last is not None else True
+    if current[-1] and np.linalg.norm(track) > 0 and not advancing:
         return
     side_lasts[side] = xyz
     current[-1].append((ring["lon"][pick], ring["lat"][pick]))

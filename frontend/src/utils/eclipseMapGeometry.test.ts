@@ -165,6 +165,21 @@ describe('clipFeaturesToBand geometry kinds', () => {
     expect(polygons.map((p) => p.length).sort()).toEqual([1, 2]);
   });
 
+  it('gives each notch to its own piece when exterior and hole both split', () => {
+    const arch = (x0: number, x1: number, y0: number, top: number, inner: number) => [
+      [x0, y0], [x0 + inner, y0], [x0 + inner, top], [x1 - inner, top], [x1 - inner, y0], [x1, y0], [x1, top + 10], [x0, top + 10], [x0, y0],
+    ];
+    const exterior = arch(0, 30, 0, 30, 10);
+    const hole = [[2, 2], [8, 2], [8, 20], [2, 20], [2, 2]];
+    const hole2 = [[22, 2], [28, 2], [28, 20], [22, 20], [22, 2]];
+    const out = clipFeaturesToBand(feature({ type: 'Polygon', coordinates: [exterior, hole, hole2] }), { min: 10, max: 25 });
+    const polygons = (out[0].geometry as any).coordinates as number[][][][];
+    expect(polygons).toHaveLength(2);
+    polygons.forEach((polygon) => {
+      expect(polygon).toHaveLength(1);
+      expect(area(polygon[0])).toBeCloseTo(10 * 15 - 6 * 10);
+    });
+  });
   it('adds outline features that skip artificial antimeridian cut edges', () => {
     const out = clipFeaturesToBand(
       feature({ type: 'Polygon', coordinates: [[[170, 0], [180, 0], [180, 10], [170, 10], [170, 0]]] }),
