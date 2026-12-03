@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import Feature from 'ol/Feature';
+import Polygon from 'ol/geom/Polygon';
+import LineString from 'ol/geom/LineString';
 import { LAYER_COLORS, visibilityStyle } from './eclipseMapStyles';
 import type { VisibilityLayerId } from '@/types/eclipseMap.types';
 
@@ -27,5 +29,17 @@ describe('visibilityStyle', () => {
     expect(styleOf('partial_envelope')!.getFill()).not.toBeNull();
     expect(styleOf('bogus')).toBeUndefined();
     expect(styleOf(undefined)).toBeUndefined();
+  });
+
+  it('fills polygons without a stroke and outlines them via companion line features', () => {
+    const ring = [[0, 0], [1, 0], [1, 1], [0, 0]];
+    const poly = visibilityStyle(new Feature({ layer: 'partial_envelope', geometry: new Polygon([ring]) }))!;
+    expect(poly.getStroke()).toBeNull();
+    expect(poly.getFill()).not.toBeNull();
+    const outline = visibilityStyle(
+      new Feature({ layer: 'partial_envelope', outline: true, geometry: new LineString(ring) })
+    )!;
+    expect(outline.getStroke()).not.toBeNull();
+    expect(outline.getFill()).toBeNull();
   });
 });

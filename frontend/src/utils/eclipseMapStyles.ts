@@ -15,15 +15,17 @@ export const LAYER_COLORS: Record<VisibilityLayerId, { stroke: string; fill?: st
   greatest_eclipse: { stroke: '#000000', fill: '#ffffff', width: 2 },
 };
 
-const styleCache = new Map<VisibilityLayerId, Style>();
+type Part = 'full' | 'fill' | 'outline';
+const styleCache = new Map<string, Style>();
 
-function styleFor(layer: VisibilityLayerId): Style {
-  const cached = styleCache.get(layer);
+function styleFor(layer: VisibilityLayerId, part: Part): Style {
+  const key = `${layer}:${part}`;
+  const cached = styleCache.get(key);
   if (cached) return cached;
   const c = LAYER_COLORS[layer];
   const style = new Style({
-    stroke: new Stroke({ color: c.stroke, width: c.width, lineDash: c.dash }),
-    fill: c.fill ? new Fill({ color: c.fill }) : undefined,
+    stroke: part === 'fill' ? undefined : new Stroke({ color: c.stroke, width: c.width, lineDash: c.dash }),
+    fill: c.fill && part !== 'outline' ? new Fill({ color: c.fill }) : undefined,
     image: new CircleStyle({
       radius: 7,
       fill: new Fill({ color: c.fill ?? '#ffffff' }),
@@ -32,11 +34,15 @@ function styleFor(layer: VisibilityLayerId): Style {
     // Greatest-eclipse mark draws above lines; polygons below.
     zIndex: layer === 'greatest_eclipse' ? 10 : layer === 'central_line' ? 5 : layer.endsWith('limit') ? 4 : 1,
   });
-  styleCache.set(layer, style);
+  styleCache.set(key, style);
   return style;
 }
 
 export function visibilityStyle(feature: FeatureLike): Style | undefined {
   const layer = feature.get('layer') as VisibilityLayerId | undefined;
-  return layer && layer in LAYER_COLORS ? styleFor(layer) : undefined;
+  if (!layer || !(layer in LAYER_COLORS)) return undefined;
+  // Polygon strokes come from companion outline features, which skip artificial cut edges.
+  const type = feature.getGeometry()?.getType();
+  const isPolygon = type === 'Polygon' || type === 'MultiPolygon';
+  return styleFor(layer, feature.get('outline') ? 'outline' : isPolygon ? 'fill' : 'full');
 }

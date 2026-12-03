@@ -24,10 +24,6 @@ import '@fortawesome/fontawesome-free/css/all.min.css';
 import { defineComponent, ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-// Matches the backend's supported ephemeris range (DE440s).
-const MIN_DATE = '1900-01-01';
-const MAX_DATE = '2100-12-31';
-
 let instanceCounter = 0;
 
 export default defineComponent({
@@ -35,7 +31,9 @@ export default defineComponent({
   props: {
     initialStartDate: { type: String, required: true },
     initialEndDate: { type: String, required: true },
-    disabled: { type: Boolean, default: false }
+    disabled: { type: Boolean, default: false },
+    minDate: { type: String, default: '' },
+    maxDate: { type: String, default: '' }
   },
   emits: ['update:dates'],
   setup(props, { emit }) {
@@ -45,7 +43,7 @@ export default defineComponent({
     const endDateString = ref(props.initialEndDate);
     const errorMessage = ref('');
     const disabled = computed(() => props.disabled);
-    const inRange = (value: string) => value >= MIN_DATE && value <= MAX_DATE;
+    const inRange = (value: string) => (!props.minDate || value >= props.minDate) && (!props.maxDate || value <= props.maxDate);
     const isValid = computed(() => {
       if (!startDateString.value || !endDateString.value) return false;
       if (!inRange(startDateString.value) || !inRange(endDateString.value)) return false;
@@ -60,7 +58,7 @@ export default defineComponent({
         return;
       }
       if (!inRange(startDateString.value) || !inRange(endDateString.value)) {
-        errorMessage.value = t('validation.dateOutOfRange', { min: MIN_DATE, max: MAX_DATE });
+        errorMessage.value = t('validation.dateOutOfRange', { min: props.minDate || '…', max: props.maxDate || '…' });
         return;
       }
       const start = new Date(startDateString.value);
@@ -93,8 +91,6 @@ export default defineComponent({
 
     return {
       idPrefix,
-      minDate: MIN_DATE,
-      maxDate: MAX_DATE,
       startDateString,
       endDateString,
       errorMessage,

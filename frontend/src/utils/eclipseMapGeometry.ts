@@ -135,33 +135,127 @@ function insertNotches(exterior: Ring, notches: Ring[], edge: number): Ring | nu
   return [...out, out[0]];
 }
 
+function signedArea(ring: Ring): number {
+  let sum = 0;
+  ring.forEach((p, i) => {
+    const q = ring[(i + 1) % ring.length];
+    sum += p[0] * q[1] - q[0] * p[1];
+  });
+  return sum / 2;
+}
+
+function pointInRing(point: Position, ring: Ring): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > point[1] !== yj > point[1] && point[0] < ((xj - xi) * (point[1] - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+// Clips one closed ring to a half-plane and returns every resulting ring. A concave ring
+// that leaves and re-enters the plane yields several rings rather than one ring whose
+// closing edge doubles back along the cut line.
+function splitRingHalfPlane(ring: Ring, edge: number, keepAbove: boolean): Ring[] {
+  const inside = (p: Position) => (keepAbove ? p[1] >= edge : p[1] <= edge);
+  const open = ring.slice(0, -1);
+  if (open.every(inside)) return [ring];
+  if (!open.some(inside)) return [];
+
+  const ccw = signedArea(open) > 0;
+  const ordered = ccw ? open : [...open].reverse();
+  const start = ordered.findIndex((p) => !inside(p));
+  const pts = [...ordered.slice(start), ...ordered.slice(0, start)];
+
+  const chains: Ring[] = [];
+  let chain: Ring = [];
+  const pushDistinct = (p: Position) => {
+    const last = chain[chain.length - 1];
+    if (!last || last[0] !== p[0] || last[1] !== p[1]) chain.push(p);
+  };
+  pts.forEach((prev, i) => {
+    const cur = pts[(i + 1) % pts.length];
+    const prevIn = inside(prev);
+    const curIn = inside(cur);
+    if (!prevIn && curIn) {
+      chain = [];
+      pushDistinct(crossing(prev, cur, edge));
+      pushDistinct(cur);
+    } else if (prevIn && curIn) {
+      pushDistinct(cur);
+    } else if (prevIn && !curIn) {
+      pushDistinct(crossing(prev, cur, edge));
+      chains.push(chain);
+    }
+  });
+
+  // With the interior on the left, the cut line is walked towards +x (keeping the
+  // upper side) or -x (keeping the lower side) from each exit to the next entry.
+  const dir = keepAbove ? 1 : -1;
+  const next = chains.map((c, i) => {
+    const exitX = c[c.length - 1][0];
+    let best = i;
+    let bestGap = Infinity;
+    chains.forEach((other, j) => {
+      const gap = (other[0][0] - exitX) * dir;
+      if (gap >= 0 && gap < bestGap && !(j === i && gap === 0 && chains.length > 1)) {
+        best = j;
+        bestGap = gap;
+      }
+    });
+    return best;
+  });
+
+  const used = new Set<number>();
+  const rings: Ring[] = [];
+  chains.forEach((_, first) => {
+    if (used.has(first)) return;
+    const out: Ring = [];
+    for (let i = first; !used.has(i); i = next[i]) {
+      used.add(i);
+      out.push(...chains[i]);
+    }
+    const closed: Ring = [...out, out[0]];
+    rings.push(ccw ? closed : closed.reverse());
+  });
+  return rings;
+}
+
 // Clips a polygon (exterior + holes) to one latitude half-plane, keeping topology:
-// a hole crossing the cut becomes a notch in the exterior instead of a stray outline.
-function clipPolygonHalfPlane(rings: Ring[], edge: number, keepAbove: boolean): Ring[] | null {
+// a hole crossing the cut becomes a notch in the exterior instead of a stray outline,
+// and an exterior that falls apart becomes several polygons.
+function clipPolygonHalfPlane(rings: Ring[], edge: number, keepAbove: boolean): Ring[][] {
   const inside = (p: Position) => (keepAbove ? p[1] >= edge : p[1] <= edge);
   const [exterior, ...holes] = rings;
-  const clippedExterior = clipRingHalfPlane(exterior, edge, keepAbove);
-  if (clippedExterior.length < 3) return null;
-  let outer: Ring = [...clippedExterior, clippedExterior[0]];
-  const keptHoles: Ring[] = [];
+  const polygons: Ring[][] = splitRingHalfPlane(exterior, edge, keepAbove).map((ring) => [ring]);
+  if (!polygons.length) return [];
   for (const hole of holes) {
     if (hole.every(inside)) {
-      keptHoles.push(hole);
+      const owner = polygons.find((polygon) => pointInRing(hole[0], polygon[0])) ?? polygons[0];
+      owner.push(hole);
       continue;
     }
     const clipped = clipRingHalfPlane(hole, edge, keepAbove);
     if (clipped.length < 3) continue;
     const closed: Ring = [...clipped, clipped[0]];
-    const merged = insertNotches(outer, holeNotches(closed, edge), edge);
-    if (merged) outer = merged;
-    else keptHoles.push(closed);
+    const notches = holeNotches(closed, edge);
+    const owner = polygons.find((polygon) => {
+      const merged = insertNotches(polygon[0], notches, edge);
+      if (merged) polygon[0] = merged;
+      return merged !== null;
+    });
+    if (!owner) polygons[0].push(closed);
   }
-  return [outer, ...keptHoles];
+  return polygons;
 }
 
-function clipPolygon(rings: Position[][], band: LatitudeBand): Position[][] | null {
-  const lower = clipPolygonHalfPlane(rings, band.min, true);
-  return lower && clipPolygonHalfPlane(lower, band.max, false);
+function clipPolygon(rings: Position[][], band: LatitudeBand): Position[][][] {
+  return clipPolygonHalfPlane(rings, band.min, true).flatMap((polygon) =>
+    clipPolygonHalfPlane(polygon, band.max, false)
+  );
 }
 /**
  * Restricts geometry to a latitude band by clipping (not clamping), so no
@@ -191,13 +285,12 @@ export function clipGeometryToBand(
       return runs.length ? { type: 'MultiLineString', coordinates: runs } : null;
     }
     case 'Polygon': {
-      const rings = clipPolygon(geometry.coordinates, band);
-      return rings ? { type: 'Polygon', coordinates: rings } : null;
+      const polygons = clipPolygon(geometry.coordinates, band);
+      if (!polygons.length) return null;
+      return polygons.length === 1 ? { type: 'Polygon', coordinates: polygons[0] } : { type: 'MultiPolygon', coordinates: polygons };
     }
     case 'MultiPolygon': {
-      const polygons = geometry.coordinates
-        .map((polygon) => clipPolygon(polygon, band))
-        .filter((polygon): polygon is Position[][] => polygon !== null);
+      const polygons = geometry.coordinates.flatMap((polygon) => clipPolygon(polygon, band));
       return polygons.length ? { type: 'MultiPolygon', coordinates: polygons } : null;
     }
     default:
@@ -239,10 +332,48 @@ function densifyGeometry(geometry: VisibilityGeometryType): VisibilityGeometryTy
   }
 }
 
+const onAntimeridian = (a: Position, b: Position) => Math.abs(a[0]) === 180 && a[0] === b[0];
+
+// Ring edges that are real region boundaries: the backend splits polygons at the
+// antimeridian, and those artificial cut edges must not be outlined.
+function outlineRuns(rings: Position[][]): Position[][] {
+  const runs: Position[][] = [];
+  for (const ring of rings) {
+    let run: Position[] = [];
+    for (let i = 1; i < ring.length; i++) {
+      if (onAntimeridian(ring[i - 1], ring[i])) {
+        if (run.length > 1) runs.push(run);
+        run = [];
+      } else {
+        if (!run.length) run.push(ring[i - 1]);
+        run.push(ring[i]);
+      }
+    }
+    if (run.length > 1) runs.push(run);
+  }
+  return runs;
+}
+
+function outlineGeometry(geometry: VisibilityGeometryType): VisibilityGeometryType | null {
+  let rings: Position[][] = [];
+  if (geometry.type === 'Polygon') rings = geometry.coordinates;
+  else if (geometry.type === 'MultiPolygon') rings = geometry.coordinates.flat();
+  else return null;
+  const runs = outlineRuns(rings);
+  return runs.length ? { type: 'MultiLineString', coordinates: runs } : null;
+}
+
 export function clipFeaturesToBand(geometry: VisibilityGeometry, band: LatitudeBand): VisibilityFeature[] {
   return geometry.features.flatMap((feature) => {
     if (!feature.geometry) return [];
     const clipped = clipGeometryToBand(feature.geometry, band);
-    return clipped ? [{ ...feature, geometry: densifyGeometry(clipped) }] : [];
+    if (!clipped) return [];
+    const dense = densifyGeometry(clipped);
+    const result: VisibilityFeature[] = [{ ...feature, geometry: dense }];
+    const outline = outlineGeometry(dense);
+    if (outline) {
+      result.push({ ...feature, geometry: outline, properties: { ...feature.properties, outline: true } });
+    }
+    return result;
   });
 }

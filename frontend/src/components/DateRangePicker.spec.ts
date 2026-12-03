@@ -28,7 +28,7 @@ describe('DateRangePicker', () => {
   describe('supported date range', () => {
     it('limits the inputs and blocks Apply for dates outside 1900-2100', async () => {
       const wrapper = mount(DateRangePicker, {
-        props: { initialStartDate: '2026-02-01', initialEndDate: '2026-02-07' }
+        props: { initialStartDate: '2026-02-01', initialEndDate: '2026-02-07', minDate: '1900-01-01', maxDate: '2100-12-31' }
       });
       const inputs = wrapper.findAll('input[type="date"]');
       expect(inputs[0].attributes('min')).toBe('1900-01-01');
@@ -47,6 +47,18 @@ describe('DateRangePicker', () => {
       expect(wrapper.find('.error-message').exists()).toBe(false);
       expect(wrapper.find('button').attributes('disabled')).toBeUndefined();
     });
+  });
+
+  it('does not restrict dates when no bounds are given', async () => {
+    const wrapper = mount(DateRangePicker, {
+      props: { initialStartDate: '2026-02-01', initialEndDate: '2026-02-07' }
+    });
+    const inputs = wrapper.findAll('input[type="date"]');
+    expect(inputs[0].attributes('min')).toBeFalsy();
+    await inputs[0].setValue('1850-01-01');
+    await inputs[1].setValue('2150-01-01');
+    expect(wrapper.find('.error-message').exists()).toBe(false);
+    expect(wrapper.find('button').attributes('disabled')).toBeUndefined();
   });
 
   describe('disabled prop reactivity', () => {

@@ -135,6 +135,50 @@ describe('clipFeaturesToBand geometry kinds', () => {
     expect(area(rings[0])).toBeCloseTo(30 * 35 - 5 * 5 - 5 * 25);
   });
 
+  it('splits a concave polygon that leaves and re-enters the band into separate polygons', () => {
+    const arch = [[0, 0], [10, 0], [10, 30], [20, 30], [20, 0], [30, 0], [30, 40], [0, 40], [0, 0]];
+    const out = clipFeaturesToBand(feature({ type: 'Polygon', coordinates: [arch] }), { min: -10, max: 25 });
+    const geometry = out[0].geometry as any;
+    expect(geometry.type).toBe('MultiPolygon');
+    expect(geometry.coordinates).toHaveLength(2);
+    geometry.coordinates.forEach((polygon: number[][][]) => {
+      expect(polygon).toHaveLength(1);
+      expect(area(polygon[0])).toBeCloseTo(10 * 25);
+      expect(polygon[0][0]).toEqual(polygon[0][polygon[0].length - 1]);
+    });
+  });
+
+  it('splits a clockwise concave polygon cutting the upper boundary', () => {
+    const cup = [[0, 40], [10, 40], [10, 10], [20, 10], [20, 40], [30, 40], [30, 0], [0, 0], [0, 40]];
+    const out = clipFeaturesToBand(feature({ type: 'Polygon', coordinates: [cup] }), { min: 20, max: 90 });
+    const geometry = out[0].geometry as any;
+    expect(geometry.type).toBe('MultiPolygon');
+    expect(geometry.coordinates).toHaveLength(2);
+    geometry.coordinates.forEach((polygon: number[][][]) => expect(area(polygon[0])).toBeCloseTo(10 * 20));
+  });
+
+  it('keeps a hole with the piece that contains it after a split', () => {
+    const arch = [[0, 0], [10, 0], [10, 30], [20, 30], [20, 0], [30, 0], [30, 40], [0, 40], [0, 0]];
+    const hole = [[22, 5], [25, 5], [25, 8], [22, 8], [22, 5]];
+    const out = clipFeaturesToBand(feature({ type: 'Polygon', coordinates: [arch, hole] }), { min: -10, max: 25 });
+    const polygons = (out[0].geometry as any).coordinates as number[][][][];
+    expect(polygons.map((p) => p.length).sort()).toEqual([1, 2]);
+  });
+
+  it('adds outline features that skip artificial antimeridian cut edges', () => {
+    const out = clipFeaturesToBand(
+      feature({ type: 'Polygon', coordinates: [[[170, 0], [180, 0], [180, 10], [170, 10], [170, 0]]] }),
+      { min: -85, max: 85 }
+    );
+    expect(out).toHaveLength(2);
+    const outline = out.find((f) => f.properties.outline) as any;
+    expect(outline.geometry.type).toBe('MultiLineString');
+    outline.geometry.coordinates.forEach((run: number[][]) =>
+      run.slice(1).forEach((p, i) => expect(p[0] === 180 && run[i][0] === 180).toBe(false))
+    );
+    const interior = clipFeaturesToBand(feature({ type: 'Polygon', coordinates: [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]] }), { min: -85, max: 85 });
+    expect((interior[1].geometry as any).coordinates).toHaveLength(1);
+  });
   it('handles horizontal segments inside and outside the band', () => {
     expect(clipFeaturesToBand(feature({ type: 'LineString', coordinates: [[0, 5], [10, 5]] }), band)).toHaveLength(0);
   });
