@@ -115,8 +115,8 @@ testWithPersistentPage.describe('Eclipse Events - August/September 2026 (Serial)
     expect(await summary.getAttribute('aria-controls')).toBe(await details.getAttribute('id'));
 
     const rows = details.locator('.detail-row');
-    // 2026-08-12 17:45:49.662 UTC greatest eclipse, size_ratio 1.031566
-    await expect(rows.filter({ hasText: 'Greatest Eclipse' })).toContainText(timeVariants('17', '45', '49'));
+    // 2026-08-12 17:45:58.5 UTC greatest eclipse (DE440s, astrometric Sun), size_ratio 1.0316
+    await expect(rows.filter({ hasText: 'Greatest Eclipse' })).toContainText(timeVariants('17', '45', '58'));
     await expect(rows.filter({ hasText: 'Size Ratio' })).toContainText('1.0316');
     await expect(details.locator('.loading-spinner')).toHaveCount(0, { timeout: 90000 });
     await expect(details.locator('.error-message')).toHaveCount(0);
