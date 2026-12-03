@@ -136,6 +136,15 @@ def _extend_limit_run(current, ring, left_unit, sign, lasts_state, track):
     current[-1].append((ring["lon"][pick], ring["lat"][pick]))
 
 
+def _run_pieces(parts):
+    pieces = []
+    for part in parts:
+        if len(part) >= 2:
+            arr = np.asarray(part)
+            pieces.extend(sg.line_pieces(arr[:, 0], arr[:, 1]))
+    return pieces
+
+
 def _limit_lines(frame, rings):  # pylint: disable=unused-argument
     """Left/right-of-motion limit polylines from umbral footprint extremes."""
     best = _largest_ring_per_index(rings)
@@ -163,15 +172,7 @@ def _limit_lines(frame, rings):  # pylint: disable=unused-argument
                 current.append([])
             if norm != 0:
                 _extend_limit_run(current, best[i], left / norm, sign, (lasts, side), track)
-    lines = {}
-    for side, parts in runs.items():
-        pieces = []
-        for part in parts:
-            if len(part) >= 2:
-                arr = np.asarray(part)
-                pieces.extend(sg.line_pieces(arr[:, 0], arr[:, 1]))
-        lines[side] = pieces
-    return lines
+    return {side: _run_pieces(parts) for side, parts in runs.items()}
 
 
 def _lines_geometry(pieces, tolerance):
@@ -249,30 +250,26 @@ def _greatest_point(cls, dt_seconds):
     return float(lon[0]), float(lat[0]), False, w_time[0]
 
 
+def _union_box(boxes):
+    return [min(b[0] for b in boxes), min(b[1] for b in boxes),
+            max(b[2] for b in boxes), max(b[3] for b in boxes)]
+
+
+def _geometry_boxes(geometries):
+    return [part.bounds for geometry in geometries if geometry is not None
+            for part in shapely.get_parts(geometry)]
+
+
 def _extents(geometries):
-    boxes = []
-    for geometry in geometries:
-        if geometry is None:
-            continue
-        for part in shapely.get_parts(geometry):
-            boxes.append(part.bounds)
+    boxes = _geometry_boxes(geometries)
     if not boxes:
         return []
-    west = min(b[0] for b in boxes)
-    east = max(b[2] for b in boxes)
-    south = min(b[1] for b in boxes)
-    north = max(b[3] for b in boxes)
-    if east - west < 300.0:
-        return [[west, south, east, north]]
-    east_side = [b for b in boxes if (b[0] + b[2]) / 2 >= 0]
-    west_side = [b for b in boxes if (b[0] + b[2]) / 2 < 0]
-    result = []
-    for group in (west_side, east_side):
-        if group:
-            result.append([min(b[0] for b in group), min(b[1] for b in group),
-                           max(b[2] for b in group), max(b[3] for b in group)])
-    return result
-
+    overall = _union_box(boxes)
+    if overall[2] - overall[0] < 300.0:
+        return [overall]
+    sides = ([b for b in boxes if (b[0] + b[2]) / 2 < 0],
+             [b for b in boxes if (b[0] + b[2]) / 2 >= 0])
+    return [_union_box(group) for group in sides if group]
 
 def _touches_pole(geometry, latitude):
     if geometry is None:
