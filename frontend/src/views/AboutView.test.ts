@@ -32,6 +32,8 @@ describe('AboutView attributions', () => {
     const credits = wrapper.findAll('.data-credits a');
     expect(credits.map((a) => a.text())).toEqual([
       en.about.dataDe440s,
+      en.about.dataIers,
+      en.about.dataDeltaT,
       en.about.dataGibs,
       en.about.dataOsm,
       en.about.dataNasaPaths,

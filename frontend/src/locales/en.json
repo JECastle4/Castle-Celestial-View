@@ -22,6 +22,8 @@
     "dataGibs": "Polar map imagery: Blue Marble Shaded Relief and Bathymetry, NASA Global Imagery Browse Services (GIBS), NASA/GSFC ESDIS.",
     "dataOsm": "World map tiles and data: OpenStreetMap contributors, ODbL.",
     "dataNasaPaths": "Eclipse path accuracy checks: NASA Eclipse Web Site, Fred Espenak (NASA/GSFC).",
+    "dataIers": "Earth orientation and leap-second data: International Earth Rotation and Reference Systems Service (IERS), via Astropy.",
+    "dataDeltaT": "Delta T (TT-UT1) model: polynomial expressions by Fred Espenak and Jean Meeus (NASA Technical Publication TP-2006-214141).",
     "sourceCode": "Source Code on GitHub",
     "reportIssue": "Report an Issue",
     "close": "Close"

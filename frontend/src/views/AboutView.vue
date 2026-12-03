@@ -76,6 +76,8 @@ const libraries = [
 
 const dataCredits = [
   { key: 'dataDe440s',     url: 'https://naif.jpl.nasa.gov/naif/data_generic.html' },
+  { key: 'dataIers',      url: 'https://www.iers.org/' },
+  { key: 'dataDeltaT',    url: 'https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html' },
   { key: 'dataGibs',      url: 'https://earthdata.nasa.gov/eosdis/science-system-description/eosdis-components/gibs' },
   { key: 'dataOsm',       url: 'https://www.openstreetmap.org/copyright' },
   { key: 'dataNasaPaths', url: 'https://eclipse.gsfc.nasa.gov/' },
