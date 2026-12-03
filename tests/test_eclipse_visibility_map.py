@@ -148,12 +148,17 @@ def test_polar_events_are_pole_safe(date, pole):
 
 
 def test_antimeridian_crossing_is_split_into_valid_parts():
-    response = compute("solar-2024-04-08")
-    umbra = shape(features(response, "umbral_path")[0].geometry.model_dump())
-    assert umbra.is_valid
-    for part in getattr(umbra, "geoms", [umbra]):
-        longitudes = np.array(part.exterior.coords)[:, 0]
-        assert np.max(np.abs(np.diff(longitudes))) < 180.0
+    response = compute("solar-2021-06-10")
+    line = shape(features(response, "central_line")[0].geometry.model_dump())
+    pieces = list(getattr(line, "geoms", [line]))
+    assert len(pieces) > 1
+    longitudes = np.concatenate([np.array(piece.coords)[:, 0] for piece in pieces])
+    assert np.isclose(longitudes.min(), -180.0) and np.isclose(longitudes.max(), 180.0)
+    assert line.is_valid
+    for piece in pieces:
+        assert np.max(np.abs(np.diff(np.array(piece.coords)[:, 0]))) < 180.0
+    for feature in response.geometry.features:
+        assert shape(feature.geometry.model_dump()).is_valid
 
 
 def test_geometry_phase_meets_cold_budget():

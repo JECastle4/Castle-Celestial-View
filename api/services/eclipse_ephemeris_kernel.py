@@ -114,7 +114,11 @@ def _verify(path):
         raise EphemerisUnavailableError(
             f"DE440s kernel not found at {path}; run scripts/fetch_de440s.py "
             f"or set {KERNEL_ENV_VAR}")
-    if _sha256(path) != KERNEL_SHA256:
+    try:
+        digest = _sha256(path)
+    except OSError as error:
+        raise EphemerisUnavailableError(f"DE440s kernel at {path} is unreadable: {error}") from error
+    if digest != KERNEL_SHA256:
         raise EphemerisUnavailableError(f"DE440s kernel at {path} failed SHA-256 check")
     try:
         _check_coverage(path)

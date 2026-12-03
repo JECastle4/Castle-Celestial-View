@@ -36,6 +36,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
 pip install pytest-cov bandit pip-audit pylint radon   # test and check tooling used by CI
+python scripts/fetch_de440s.py                         # one-off: download the DE440s ephemeris kernel the eclipse map needs
 uvicorn api.main:app --reload --port 8000
 ```
 

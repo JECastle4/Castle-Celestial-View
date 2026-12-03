@@ -73,6 +73,17 @@ def test_corrupt_kernel_fails_checksum(tmp_path, monkeypatch):
         kernel.verify_kernel()
 
 
+def test_unreadable_kernel_is_unavailable_and_counted(tmp_path, monkeypatch):
+    locked = tmp_path / "de440s.bsp"
+    locked.write_bytes(b"x")
+    monkeypatch.setenv("CCV_DE440S_PATH", str(locked))
+    with patch.object(kernel, "_sha256", side_effect=PermissionError("denied")), \
+            patch.object(kernel, "record_ephemeris_kernel_safe") as record:
+        with pytest.raises(kernel.EphemerisUnavailableError, match="unreadable"):
+            kernel.verify_kernel()
+    assert record.call_args.args[0] is False
+
+
 def test_kernel_metrics_are_recorded():
     with patch.object(kernel, "record_ephemeris_kernel_safe") as record:
         kernel.verify_kernel()
