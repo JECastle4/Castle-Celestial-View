@@ -9,6 +9,7 @@ no global ephemeris state is changed for non-eclipse services.
 
 import hashlib
 import os
+import shutil
 import sys
 import tempfile
 import threading
@@ -33,6 +34,7 @@ EPHEMERIS_ID = "de440s"
 C_KM_S = 299792.458
 KERNEL_ENV_VAR = "CCV_DE440S_PATH"
 DEFAULT_KERNEL_PATH = Path(__file__).resolve().parents[2] / "data" / "ephemeris" / "de440s.bsp"
+DOWNLOAD_TIMEOUT_SECONDS = 60  # a stalled transfer must fail so deployment can roll back
 KERNEL_URL = "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp"
 KERNEL_SHA256 = "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2"
 
@@ -76,7 +78,12 @@ def fetch_kernel(destination):
     with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as tmp:
         temp_name = tmp.name
     try:
-        urllib.request.urlretrieve(KERNEL_URL, temp_name)  # nosec B310 - pinned https URL
+        request = urllib.request.Request(KERNEL_URL)
+        # nosec B310 below: URL is a pinned https constant
+        with urllib.request.urlopen(  # nosec B310
+                request, timeout=DOWNLOAD_TIMEOUT_SECONDS) as response, \
+                open(temp_name, 'wb') as out:
+            shutil.copyfileobj(response, out)
         if _sha256(temp_name) != KERNEL_SHA256:
             print("SHA-256 mismatch; refusing to install kernel", file=sys.stderr)
             return 1

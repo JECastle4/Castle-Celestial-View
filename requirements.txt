@@ -1,6 +1,6 @@
 astropy
 numpy
-shapely
+shapely>=2.0
 scipy
 matplotlib
 PyOpenGL

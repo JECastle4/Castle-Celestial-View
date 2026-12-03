@@ -14,7 +14,7 @@ dependencies = [
     "astropy",
     "jplephem>=2.22",
     "numpy",
-    "shapely",
+    "shapely>=2.0",
     "scipy",
     "matplotlib",
     "PyOpenGL",

@@ -17,6 +17,9 @@ pip3 install -r /app/requirements.txt -e /app \
     --break-system-packages \
     --quiet
 
+echo "==> Fetching DE440s ephemeris kernel..."
+python /app/scripts/fetch_de440s.py
+
 echo "==> Installing Node dependencies..."
 cd /app/frontend
 npm ci --silent

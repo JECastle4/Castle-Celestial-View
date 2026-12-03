@@ -705,3 +705,12 @@ class TestLocaleNormalization:
         assert resp.status_code == 200
         data = resp.json()
         assert "events" in data
+
+
+@pytest.mark.parametrize("start,end", [("2185-07-20", "2185-07-30"), ("1899-12-25", "1900-01-05")])
+def test_route_stream_outside_supported_range_returns_400(start, end):
+    """Dates beyond the ephemeris coverage fail before the stream starts."""
+    resp = client.get("/api/v1/astronomical-events-stream", params={
+        "start_date": start, "end_date": end})
+    assert resp.status_code == 400
+    assert "1900-01-01" in resp.text

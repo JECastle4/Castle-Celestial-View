@@ -18,6 +18,15 @@
         </ul>
       </section>
 
+      <section class="attributions" aria-labelledby="data-credits-heading">
+        <h2 id="data-credits-heading">{{ t('about.dataAttributionsTitle') }}</h2>
+        <ul class="attribution-list data-credits">
+          <li v-for="credit in dataCredits" :key="credit.key">
+            <a :href="credit.url" target="_blank" rel="noopener noreferrer">{{ t(`about.${credit.key}`) }}</a>
+          </li>
+        </ul>
+      </section>
+
       <section class="project-links" aria-label="Project links">
         <a href="https://github.com/JECastle4/Castle-Celestial-View" target="_blank" rel="noopener noreferrer">{{ t('about.sourceCode') }}</a>
         <a href="https://github.com/JECastle4/Castle-Celestial-View/issues" target="_blank" rel="noopener noreferrer">{{ t('about.reportIssue') }}</a>
@@ -59,7 +68,17 @@ const libraries = [
   { name: 'Pillow',                license: 'HPND',         url: 'https://github.com/python-pillow/Pillow/blob/main/LICENSE' },
   { name: 'Pygments',              license: 'BSD-2-Clause', url: 'https://github.com/pygments/pygments/blob/master/LICENSE' },
   { name: 'python-dotenv',         license: 'BSD-3-Clause', url: 'https://github.com/theskumar/python-dotenv/blob/main/LICENSE' },
+  { name: 'Shapely',               license: 'BSD-3-Clause', url: 'https://github.com/shapely/shapely/blob/main/LICENSE.txt' },
+  { name: 'jplephem',              license: 'MIT',          url: 'https://github.com/brandon-rhodes/python-jplephem/blob/master/LICENSE.txt' },
+  { name: 'proj4js',               license: 'MIT',          url: 'https://github.com/proj4js/proj4js/blob/master/LICENSE.md' },
   { name: 'Requests',              license: 'Apache-2.0',   url: 'https://github.com/psf/requests/blob/main/LICENSE' },
+];
+
+const dataCredits = [
+  { key: 'dataDe440s',     url: 'https://naif.jpl.nasa.gov/naif/data_generic.html' },
+  { key: 'dataGibs',      url: 'https://earthdata.nasa.gov/eosdis/science-system-description/eosdis-components/gibs' },
+  { key: 'dataOsm',       url: 'https://www.openstreetmap.org/copyright' },
+  { key: 'dataNasaPaths', url: 'https://eclipse.gsfc.nasa.gov/' },
 ];
 </script>
 
@@ -141,6 +160,10 @@ h2 {
   border-top: 1px solid #1e1e2e;
   max-height: 180px;
   overflow-y: auto;
+}
+
+.data-credits {
+  max-height: none;
 }
 
 .attribution-list li {

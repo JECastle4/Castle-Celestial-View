@@ -329,6 +329,12 @@ def _resolve_accept_language(header: str) -> str:
             return matched
     return 'en'
 
+# Route template carries a path parameter; metrics use one bounded label so
+# completion samples, timeout lookup and ENDPOINT_COSTS agree.
+VISIBILITY_MAP_ROUTE_TEMPLATE = "/api/v1/astronomical-events/{event_id}/visibility-map"
+VISIBILITY_MAP_LABEL = "/api/v1/astronomical-events/visibility-map"
+
+
 def _get_route_label(request: Request) -> str:
     """Extract matched route label for Prometheus metrics (cardinality safety).
 
@@ -355,6 +361,8 @@ def _get_route_label(request: Request) -> str:
         if effective is not None:
             route = effective
         if route and isinstance(getattr(route, 'path', None), str):
+            if route.path == VISIBILITY_MAP_ROUTE_TEMPLATE:
+                return VISIBILITY_MAP_LABEL
             return route.path
     except (AttributeError, KeyError, TypeError):  # Best-effort route extraction
         # Ignore errors accessing request.scope or route attributes
@@ -400,7 +408,7 @@ def _get_pre_route_label(request: Request) -> str:
         return "/api/v1/astronomical-events/contact-times"
 
     if path.startswith("/api/v1/astronomical-events/") and path.endswith("/visibility-map"):
-        return "/api/v1/astronomical-events/visibility-map"
+        return VISIBILITY_MAP_LABEL
 
     # API v1 endpoints: extract and validate the first path segment
     # Only return labels for allowlisted segments; map others to "unknown"

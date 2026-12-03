@@ -17,6 +17,11 @@
     "license": "Licensed under the MIT License.",
     "version": "Version {version}",
     "attributionsTitle": "Open Source Attributions",
+    "dataAttributionsTitle": "Data and Imagery Credits",
+    "dataDe440s": "Planetary and lunar positions: JPL DE440s ephemeris (NASA/JPL, NAIF).",
+    "dataGibs": "Polar map imagery: Blue Marble Shaded Relief and Bathymetry, NASA Global Imagery Browse Services (GIBS), NASA/GSFC ESDIS.",
+    "dataOsm": "World map tiles and data: OpenStreetMap contributors, ODbL.",
+    "dataNasaPaths": "Eclipse path accuracy checks: NASA Eclipse Web Site, Fred Espenak (NASA/GSFC).",
     "sourceCode": "Source Code on GitHub",
     "reportIssue": "Report an Issue",
     "close": "Close"

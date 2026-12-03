@@ -35,6 +35,7 @@ from api.services.eclipse_classification import (
 from api.services.eclipse_contact_times import (
     calculate_lunar_contact_times,
 )
+from api.services.eclipse_time_model import SUPPORTED_END_ISO, SUPPORTED_START_ISO
 
 # Coarse sampling interval (hours) used to bracket new/full moon crossings. The
 # synodic month is ~29.5 days, so 12h sampling gives ~59 samples per lunation -
@@ -296,13 +297,19 @@ def validate_date_range(start_date_str, end_date_str):
         end_date_str + 1 day so it is inclusive of the whole end_date.
 
     Raises:
-        ValueError: if the date range is invalid or too large
+        ValueError: if the date range is invalid, too large or unsupported
     """
     start_time = Time(start_date_str, scale='utc')
     end_time = Time(end_date_str, scale='utc') + 1 * u.day  # inclusive of end_date
 
     if end_time <= start_time:
         raise ValueError("end_date must be after start_date")
+
+    # The DE440s kernel only covers the supported range; fail before any stream starts.
+    supported_end = Time(SUPPORTED_END_ISO[:10], scale='utc')
+    if start_time < Time(SUPPORTED_START_ISO, scale='utc') or end_time - 1 * u.day > supported_end:
+        raise ValueError(
+            f"Dates must be within {SUPPORTED_START_ISO[:10]} to {SUPPORTED_END_ISO[:10]}")
 
     if (end_time - start_time).to(u.day).value > MAX_RANGE_DAYS:
         raise ValueError(f"Date range too large (max {MAX_RANGE_DAYS} days)")
@@ -345,7 +352,7 @@ def get_astronomical_events(
         dict: {'events': [...], 'pagination': {...}}
 
     Raises:
-        ValueError: if the date range is invalid or too large
+        ValueError: if the date range is invalid, too large or unsupported
     """
     start_time, end_time = validate_date_range(start_date_str, end_date_str)
 
@@ -405,7 +412,7 @@ def stream_astronomical_events(
         dict: {'page_size': int, 'total_events': int, 'total_pages': int} once, last
 
     Raises:
-        ValueError: if the date range is invalid or too large
+        ValueError: if the date range is invalid, too large or unsupported
     """
     start_time, end_time = validate_date_range(start_date_str, end_date_str)
 
