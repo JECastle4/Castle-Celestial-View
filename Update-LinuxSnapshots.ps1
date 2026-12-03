@@ -29,7 +29,9 @@
 #>
 
 #Requires -Version 5.1
+param([string[]]$Specs = @())
 $ErrorActionPreference = 'Stop'
+$Specs = @($Specs | ForEach-Object { $_ -split ',' })
 
 $ProjectRoot = $PSScriptRoot
 $ImageName   = 'playwright-linux-snapshots'
@@ -69,7 +71,7 @@ docker run --rm `
     --volume "${ProjectRoot}:/app" `
     --volume "${VolumeName}:/app/frontend/node_modules" `
     $ImageName `
-    bash /app/update-linux-snapshots.sh
+    bash /app/update-linux-snapshots.sh @Specs
 
 if ($LASTEXITCODE -ne 0) {
     Write-Error 'Snapshot update failed. Check the output above for details.'

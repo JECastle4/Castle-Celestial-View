@@ -97,16 +97,19 @@ function syncViewControl() {
 function buildBasemap(view: MapViewId): BaseLayer {
   const def = VIEW_DEFINITIONS[view];
   if (def.basemap === 'osm') return new TileLayer({ source: new OSM() });
+  const source = new ImageWMS({
+    url: def.gibsUrl,
+    params: { LAYERS: GIBS_LAYER, FORMAT: 'image/jpeg', VERSION: '1.3.0' },
+    projection: def.projection,
+    crossOrigin: 'anonymous',
+    attributions: GIBS_ATTRIBUTION,
+  });
+  // The first image can arrive after the view was refitted; repaint once it is available.
+  source.on('imageloadend', () => map?.render());
   return new ImageLayer({
     // Imagery only covers the central ~4000 km; outside it the plain background shows.
     extent: GIBS_EXTENT,
-    source: new ImageWMS({
-      url: def.gibsUrl,
-      params: { LAYERS: GIBS_LAYER, FORMAT: 'image/jpeg', VERSION: '1.3.0' },
-      projection: def.projection,
-      crossOrigin: 'anonymous',
-      attributions: GIBS_ATTRIBUTION,
-    }),
+    source,
   });
 }
 

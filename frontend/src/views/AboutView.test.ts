@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { mount, RouterLinkStub } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import en from '../locales/en.json';
 import AboutView from './AboutView.vue';
@@ -8,7 +8,7 @@ import AboutView from './AboutView.vue';
 
 function mountAbout() {
   const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } });
-  return mount(AboutView, { global: { plugins: [i18n], stubs: { RouterLink: true } } });
+  return mount(AboutView, { global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } } });
 }
 
 describe('AboutView attributions', () => {
@@ -17,6 +17,12 @@ describe('AboutView attributions', () => {
     for (const name of ['Shapely', 'jplephem', 'proj4js', 'OpenLayers']) {
       expect(text).toContain(name);
     }
+  });
+
+  it('links back to the locale home page', () => {
+    const link = mountAbout().findComponent(RouterLinkStub);
+    expect(link.props('to')).toBe('/en/');
+    expect(link.text()).toContain(en.about.close);
   });
 
   it('acknowledges the data and imagery sources with links', () => {

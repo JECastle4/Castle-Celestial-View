@@ -31,6 +31,8 @@ npx playwright install --with-deps chromium firefox webkit
 echo ""
 echo "Updating snapshots"
 CI=true \
+SNAPSHOT_UPDATE=1 \
+RATE_LIMIT_ENABLED=false \
 LIBGL_ALWAYS_SOFTWARE=1 \
 MESA_GL_VERSION_OVERRIDE=4.5 \
 xvfb-run --server-args="-screen 0 1280x720x24" \
@@ -39,7 +41,8 @@ xvfb-run --server-args="-screen 0 1280x720x24" \
         --project=webkit \
         --project=edge \
         --project=firefox \
-        --update-snapshots
+        --update-snapshots=all \
+        "$@"
 
 echo ""
 echo "==> Done! Linux snapshots have been updated."
