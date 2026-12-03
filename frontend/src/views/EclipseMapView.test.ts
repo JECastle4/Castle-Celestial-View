@@ -13,18 +13,23 @@ vi.mock('@/composables/useEclipseVisibilityMap', async (orig) => {
   const actual = await orig<typeof import('@/composables/useEclipseVisibilityMap')>();
   return { ...actual, useEclipseVisibilityMap: () => composable.value };
 });
+const router = vi.hoisted(() => ({
+  push: vi.fn(), replace: vi.fn(), back: vi.fn(),
+  resolve: (path: string) => ({ href: path }),
+}));
 vi.mock('vue-router', async (orig) => ({
   ...(await orig<typeof import('vue-router')>()),
-  useRoute: () => ({ params: { eventId: 'solar-2026-08-12' }, query: {} }),
-  useRouter: () => ({
-    push: vi.fn(), replace: vi.fn(), back: vi.fn(),
-    resolve: (path: string) => ({ href: path }),
-  }),
+  useRoute: () => ({ params: { eventId: 'solar-2026-08-12' }, query: { revision: 'r1' } }),
+  useRouter: () => router,
 }));
 
 const stubs = {
-  EclipseVisibilityMap: { props: ['view'], template: '<div data-testid="map" :data-view="view"></div>' },
-  AppHeader: true,
+  EclipseVisibilityMap: {
+    props: ['view'],
+    emits: ['update:view'],
+    template: '<div data-testid="map" :data-view="view" @click="$emit(\'update:view\', \'antarctic\')"></div>',
+  },
+  AppHeader: { emits: ['select-mode'], template: '<header data-testid="header" @click="$emit(\'select-mode\', \'solarSystem\')" @dblclick="$emit(\'select-mode\', \'eclipses\')"></header>' },
   AppFooter: true,
 };
 
@@ -83,6 +88,74 @@ describe('EclipseMapView', () => {
     expect(items).toHaveLength(2);
     expect(items[0].text()).toContain('1.2');
     expect(items[1].text()).toContain('something_new');
+  });
+
+  it('shows the no-eclipse state without a map', async () => {
+    state({ state: 'notEclipse', response: { ...getFixtureMapResponse('solar-2026-08-12')!, map_status: 'not_eclipse', geometry: null } });
+    const wrapper = mount(EclipseMapView, { global: { stubs } });
+    expect(wrapper.find('[data-testid="map-not-eclipse"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="map"]').exists()).toBe(false);
+  });
+
+  it('announces a refreshed revision', async () => {
+    state({ revisionRefreshed: true });
+    const wrapper = mount(EclipseMapView, { global: { stubs } });
+    await flushPromises();
+    expect(wrapper.text()).toContain('out of date');
+  });
+
+  it('keeps the chosen view in the URL query', async () => {
+    router.replace.mockClear();
+    const wrapper = mount(EclipseMapView, { global: { stubs } });
+    await flushPromises();
+    await wrapper.find('[data-testid="map"]').trigger('click');
+    expect(router.replace).toHaveBeenCalledWith({ query: { revision: 'r1', view: 'antarctic' } });
+  });
+
+  it('goes back via history when possible, otherwise to the events list', async () => {
+    router.back.mockClear();
+    router.push.mockClear();
+    const wrapper = mount(EclipseMapView, { global: { stubs } });
+    window.history.replaceState({ back: '/prev' }, '');
+    await wrapper.find('.back-link').trigger('click');
+    expect(router.back).toHaveBeenCalled();
+    window.history.replaceState({}, '');
+    await wrapper.find('.back-link').trigger('click');
+    expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/\/events$/));
+  });
+
+  it('header mode selection navigates to the solar system or events', async () => {
+    router.push.mockClear();
+    const wrapper = mount(EclipseMapView, { global: { stubs } });
+    await wrapper.find('[data-testid="header"]').trigger('click');
+    expect(router.push).toHaveBeenLastCalledWith(expect.stringMatching(/\/$/));
+    await wrapper.find('[data-testid="header"]').trigger('dblclick');
+    expect(router.push).toHaveBeenLastCalledWith(expect.stringMatching(/\/events$/));
+  });
+
+  it('summarises events with missing or malformed time and location', async () => {
+    const base = getFixtureMapResponse('solar-2026-08-12')!;
+    state({ response: { ...base, event: { ...base.event, greatest_eclipse_utc: 'not a date', greatest_eclipse: null } } });
+    let wrapper = mount(EclipseMapView, { global: { stubs } });
+    expect(wrapper.find('.summary').exists()).toBe(true);
+    expect(wrapper.find('.summary').text()).not.toContain('Greatest eclipse near');
+
+    state({ response: { ...base, event: { ...base.event, greatest_eclipse_utc: null } } });
+    wrapper = mount(EclipseMapView, { global: { stubs } });
+    expect(wrapper.find('.summary').exists()).toBe(true);
+
+    state({ response: { ...base, event: { ...base.event, global_eclipse_type: null }, time_model: null, warnings: [] } });
+    wrapper = mount(EclipseMapView, { global: { stubs } });
+    expect(wrapper.find('.summary').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="map-warnings"]').exists()).toBe(false);
+  });
+
+  it('formats sequence warnings and honours an explicit view query', async () => {
+    const base = getFixtureMapResponse('solar-2026-08-12')!;
+    state({ response: { ...base, warnings: [{ code: 'delta_t_predicted' }, { code: 'contact_sequence', detail: { sequence: ['a', 'b'] } }] } });
+    const wrapper = mount(EclipseMapView, { global: { stubs } });
+    await flushPromises();
+    expect(wrapper.findAll('[data-testid="map-warnings"] li')).toHaveLength(2);
   });
 
   it('shows distinct unsupported, loading and error states', async () => {

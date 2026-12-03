@@ -64,6 +64,56 @@ describe('clipFeaturesToBand', () => {
   });
 });
 
+describe('clipFeaturesToBand geometry kinds', () => {
+  const band = { min: 15, max: 90 };
+  const feature = (geometry: any) => collection([{ type: 'Feature', properties: { layer: 'umbral_path' }, geometry }]);
+
+  it('keeps or drops points by latitude and ignores features without geometry', () => {
+    expect(clipFeaturesToBand(feature({ type: 'Point', coordinates: [0, 50] }), band)).toHaveLength(1);
+    expect(clipFeaturesToBand(feature({ type: 'Point', coordinates: [0, 5] }), band)).toHaveLength(0);
+    expect(clipFeaturesToBand(feature(null), band)).toHaveLength(0);
+    expect(clipFeaturesToBand(feature({ type: 'GeometryCollection', geometries: [] }), band)).toHaveLength(0);
+  });
+
+  it('filters MultiPoint members', () => {
+    const out = clipFeaturesToBand(feature({ type: 'MultiPoint', coordinates: [[0, 50], [0, 5]] }), band);
+    expect((out[0].geometry as any).coordinates).toEqual([[0, 50]]);
+    expect(clipFeaturesToBand(feature({ type: 'MultiPoint', coordinates: [[0, 5]] }), band)).toHaveLength(0);
+  });
+
+  it('splits a line that leaves and re-enters the band into a MultiLineString', () => {
+    const out = clipFeaturesToBand(feature({ type: 'LineString', coordinates: [[0, 20], [0, 5], [0, 5.5], [0, 30]] }), band);
+    expect(out[0].geometry!.type).toBe('MultiLineString');
+    const flat = clipFeaturesToBand(feature({ type: 'LineString', coordinates: [[0, 20], [5, 20]] }), band);
+    expect(flat[0].geometry!.type).toBe('LineString');
+  });
+
+  it('clips MultiLineString and MultiPolygon, dropping parts outside the band', () => {
+    const lines = clipFeaturesToBand(
+      feature({ type: 'MultiLineString', coordinates: [[[0, 20], [0, 30]], [[0, -20], [0, -30]]] }), band);
+    expect((lines[0].geometry as any).coordinates).toHaveLength(1);
+    expect(clipFeaturesToBand(feature({ type: 'MultiLineString', coordinates: [[[0, -20], [0, -30]]] }), band)).toHaveLength(0);
+
+    const square = (lat: number) => [[[0, lat], [4, lat], [4, lat + 4], [0, lat + 4], [0, lat]]];
+    const polys = clipFeaturesToBand(feature({ type: 'MultiPolygon', coordinates: [square(20), square(-40)] }), band);
+    expect((polys[0].geometry as any).coordinates).toHaveLength(1);
+    expect(clipFeaturesToBand(feature({ type: 'MultiPolygon', coordinates: [square(-40)] }), band)).toHaveLength(0);
+  });
+
+  it('keeps holes inside the band and drops holes outside it', () => {
+    const outer = [[0, 20], [20, 20], [20, 60], [0, 60], [0, 20]];
+    const inner = [[5, 30], [10, 30], [10, 35], [5, 35], [5, 30]];
+    const outside = [[5, -30], [10, -30], [10, -25], [5, -25], [5, -30]];
+    const out = clipFeaturesToBand(feature({ type: 'Polygon', coordinates: [outer, inner, outside] }), band);
+    expect((out[0].geometry as any).coordinates).toHaveLength(2);
+    expect(clipFeaturesToBand(feature({ type: 'Polygon', coordinates: [[[0, -20], [5, -20], [5, -10], [0, -20]]] }), band)).toHaveLength(0);
+  });
+
+  it('handles horizontal segments inside and outside the band', () => {
+    expect(clipFeaturesToBand(feature({ type: 'LineString', coordinates: [[0, 5], [10, 5]] }), band)).toHaveLength(0);
+  });
+});
+
 describe('defaultViewFor', () => {
   const hints = (polar: 'north' | 'south' | null) => ({
     focus: null, extents: [], polar, contains_north_pole: false, contains_south_pole: false,

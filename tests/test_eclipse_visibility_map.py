@@ -13,6 +13,7 @@ from shapely.geometry import shape
 from api.cache import clear_response_cache
 from api.main import app
 from api.services import eclipse_visibility_map as visibility_map
+from api.services.eclipse_errors import EclipseCalculationError
 from api.services.eclipse_ephemeris_kernel import EphemerisUnavailableError, verify_kernel
 from api.timeout_config import ENDPOINT_COSTS
 from tests.visibility_map_helpers import distance_to_lines_km, line_vectors
@@ -216,6 +217,21 @@ class TestEndpoint:
             response = client.get(self.path.format("solar-2024-04-08"))
         assert response.status_code == 503
         assert response.json()["detail"]["code"] == "ephemeris_unavailable"
+
+    def test_calculation_failure_maps_to_500(self):
+        with patch("api.routes.events.compute_visibility_map", side_effect=EclipseCalculationError("x")):
+            response = client.get(self.path.format("solar-2024-04-08"))
+        assert response.status_code == 500
+        assert response.json()["detail"]["code"] == "calculation_failed"
+
+    @pytest.mark.parametrize("event_id, reason", [
+        ("solar-1850-01-01", "before_supported_range"),
+        ("solar-2150-01-01", "after_supported_range"),
+    ])
+    def test_out_of_range_dates_are_unsupported_without_geometry(self, event_id, reason):
+        body = client.get(self.path.format(event_id)).json()
+        assert body["map_status"] == "unsupported" and body["unsupported_reason"] == reason
+        assert body["geometry"] is None
 
 
 def test_endpoint_uses_expensive_timeout_tier_and_bounded_label():
