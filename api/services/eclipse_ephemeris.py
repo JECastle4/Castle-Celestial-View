@@ -4,8 +4,10 @@ import threading
 from collections import OrderedDict
 
 import numpy as np
-from astropy.coordinates import EarthLocation, get_body, get_sun
+from astropy.coordinates import EarthLocation
 import astropy.units as u
+
+from api.services import eclipse_ephemeris_kernel as eclipse_kernel
 
 GEOCENTRIC = EarthLocation.from_geocentric(0 * u.km, 0 * u.km, 0 * u.km)
 _INV_PHI = (np.sqrt(5) - 1) / 2
@@ -46,8 +48,8 @@ GREATEST_ECLIPSE_CACHE = _BoundedCache()
 
 def sun_moon_separation_deg(time_obj):
     """Return geocentric Sun–Moon angular separation in degrees."""
-    sun = get_sun(time_obj)
-    moon = get_body("moon", time_obj, location=GEOCENTRIC)
+    sun = eclipse_kernel.sun(time_obj)
+    moon = eclipse_kernel.moon(time_obj)
     return sun.separation(moon).degree
 
 

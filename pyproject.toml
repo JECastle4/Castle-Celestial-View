@@ -12,7 +12,9 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "astropy",
+    "jplephem>=2.22",
     "numpy",
+    "shapely>=2.0",
     "scipy",
     "matplotlib",
     "PyOpenGL",

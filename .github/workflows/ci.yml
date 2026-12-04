@@ -59,6 +59,10 @@ jobs:
         if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; fi
         pip install pytest-cov bandit pip-audit pylint radon
     
+    - name: Fetch DE440s ephemeris kernel
+      run: python scripts/fetch_de440s.py
+      working-directory: .
+
     - name: Run tests with coverage
       run: |
         PYTHONPATH=. pytest tests/ --cov=. --cov-report=xml --cov-report=term-missing
@@ -257,6 +261,10 @@ jobs:
         if [ -f pyproject.toml ]; then pip install -e .; fi
       working-directory: .
 
+    - name: Fetch DE440s ephemeris kernel
+      run: python scripts/fetch_de440s.py
+      working-directory: .
+
     - name: Start FastAPI backend
       run: |
         uvicorn api.main:app --host 127.0.0.1 --port 8000 &
@@ -331,6 +339,10 @@ jobs:
         pip install -r requirements.txt
         pip install fastapi uvicorn
         if [ -f pyproject.toml ]; then pip install -e .; fi
+      working-directory: .
+
+    - name: Fetch DE440s ephemeris kernel
+      run: python scripts/fetch_de440s.py
       working-directory: .
 
     - name: Install Playwright Browsers

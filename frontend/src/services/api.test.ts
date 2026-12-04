@@ -17,6 +17,26 @@ describe('AstronomyApiClient', () => {
     vi.restoreAllMocks();
   });
 
+  describe('getVisibilityMap', () => {
+    it('requests the event map with revision and locale, and returns the body', async () => {
+      fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ map_status: 'ready' }) });
+      const result = await client.getVisibilityMap('solar-2024-04-08', { revision: 'r1' });
+      expect(result).toEqual({ map_status: 'ready' });
+      const url = fetchMock.mock.calls[0][0] as string;
+      expect(url).toContain('/solar-2024-04-08/visibility-map?');
+      expect(url).toContain('revision=r1');
+      expect(url).toContain('lang=');
+    });
+
+    it('omits revision when not given and surfaces API errors', async () => {
+      fetchMock.mockResolvedValueOnce({
+        ok: false, status: 409, statusText: 'Conflict', text: async () => '{"detail":{"code":"event_revision_unavailable"}}',
+      });
+      await expect(client.getVisibilityMap('solar-2024-04-08')).rejects.toMatchObject({ status: 409 });
+      expect(fetchMock.mock.calls[0][0] as string).not.toContain('revision=');
+    });
+  });
+
   describe('getBatchEarthObservations', () => {
     it('should successfully fetch batch observations', async () => {
       const mockResponse: BatchEarthObservationsResponse = {

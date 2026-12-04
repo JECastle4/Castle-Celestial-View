@@ -77,3 +77,6 @@ Thumbs.db
 # Project specific
 OPTIMIZATION_NOTES.md
 performance-baseline.json
+
+# Downloaded JPL ephemeris kernels (scripts/fetch_de440s.py)
+data/ephemeris/

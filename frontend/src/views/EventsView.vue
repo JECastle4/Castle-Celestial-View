@@ -16,6 +16,8 @@
             class="date-range-panel"
             :initialStartDate="startDate"
             :initialEndDate="endDate"
+            min-date="1900-01-01"
+            max-date="2100-12-31"
             @update:dates="onDateRangeSelectedSafe"
             :disabled="loading || isPreparingExport"
           />

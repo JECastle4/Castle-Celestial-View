@@ -2,11 +2,11 @@
   <div class="date-range-picker">
     <div class="calendar">
       <label :for="idPrefix + '-start'">{{ t('forms.labels.startDate') }}</label>
-      <input :id="idPrefix + '-start'" type="date" v-model="startDateString" @change="validateDates" :disabled="disabled" />
+      <input :id="idPrefix + '-start'" type="date" :min="minDate" :max="maxDate" v-model="startDateString" @change="validateDates" :disabled="disabled" />
     </div>
     <div class="calendar">
       <label :for="idPrefix + '-end'">{{ t('forms.labels.endDate') }}</label>
-      <input :id="idPrefix + '-end'" type="date" v-model="endDateString" @change="validateDates" :disabled="disabled" />
+      <input :id="idPrefix + '-end'" type="date" :min="minDate" :max="maxDate" v-model="endDateString" @change="validateDates" :disabled="disabled" />
     </div>
     <div v-if="errorMessage" class="error-message">
       <span class="error-icon" aria-label="Error">&#9888;</span>
@@ -31,7 +31,9 @@ export default defineComponent({
   props: {
     initialStartDate: { type: String, required: true },
     initialEndDate: { type: String, required: true },
-    disabled: { type: Boolean, default: false }
+    disabled: { type: Boolean, default: false },
+    minDate: { type: String, default: '' },
+    maxDate: { type: String, default: '' }
   },
   emits: ['update:dates'],
   setup(props, { emit }) {
@@ -41,8 +43,10 @@ export default defineComponent({
     const endDateString = ref(props.initialEndDate);
     const errorMessage = ref('');
     const disabled = computed(() => props.disabled);
+    const inRange = (value: string) => (!props.minDate || value >= props.minDate) && (!props.maxDate || value <= props.maxDate);
     const isValid = computed(() => {
       if (!startDateString.value || !endDateString.value) return false;
+      if (!inRange(startDateString.value) || !inRange(endDateString.value)) return false;
       const start = new Date(startDateString.value);
       const end = new Date(endDateString.value);
       return start <= end;
@@ -51,6 +55,10 @@ export default defineComponent({
     const validateDates = () => {
       if (!startDateString.value || !endDateString.value) {
         errorMessage.value = '';
+        return;
+      }
+      if (!inRange(startDateString.value) || !inRange(endDateString.value)) {
+        errorMessage.value = t('validation.dateOutOfRange', { min: props.minDate || '…', max: props.maxDate || '…' });
         return;
       }
       const start = new Date(startDateString.value);

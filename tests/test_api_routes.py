@@ -324,7 +324,8 @@ class TestHealthEndpoints:
         data = response.json()
         
         assert "message" in data
-        assert "version" in data
+        assert data["version"] == "0.2.0"
+        assert client.get("/openapi.json").json()["info"]["version"] == data["version"]
         assert data["health"] == "ok"
     
     def test_health_endpoint(self):

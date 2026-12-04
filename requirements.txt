@@ -1,5 +1,6 @@
 astropy
 numpy
+shapely>=2.0
 scipy
 matplotlib
 PyOpenGL
@@ -29,3 +30,5 @@ msgpack>=1.2.4
 slowapi>=0.1.9
 # Prometheus metrics for monitoring (Phase 3.2)
 prometheus-client>=0.20.0
+# JPL DE440s ephemeris reader for eclipse calculations (kernel via scripts/fetch_de440s.py)
+jplephem>=2.22

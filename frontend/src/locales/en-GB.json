@@ -42,6 +42,13 @@
 		"license": "Licensed under the MIT License.",
 		"version": "Version {version}",
 		"attributionsTitle": "Open Source Attributions",
+		"dataAttributionsTitle": "Data and Imagery Credits",
+		"dataDe440s": "Planetary and lunar positions: JPL DE440s ephemeris (NASA/JPL, NAIF).",
+		"dataGibs": "Polar map imagery: Blue Marble Shaded Relief and Bathymetry, NASA Global Imagery Browse Services (GIBS), NASA/GSFC ESDIS.",
+		"dataOsm": "World map tiles and data: OpenStreetMap contributors, ODbL.",
+		"dataNasaPaths": "Eclipse path accuracy checks: NASA Eclipse Web Site, Fred Espenak (NASA/GSFC).",
+		"dataIers": "Earth orientation and leap-second data: International Earth Rotation and Reference Systems Service (IERS), via Astropy.",
+		"dataDeltaT": "Delta T (TT-UT1) model: polynomial expressions by Fred Espenak and Jean Meeus (NASA Technical Publication TP-2006-214141).",
 		"sourceCode": "Source Code on GitHub",
 		"reportIssue": "Report an Issue",
 		"close": "Close"
@@ -94,6 +101,7 @@
 		"latitudeRange": "Latitude must be between -90° and 90°",
 		"longitudeRange": "Longitude must be between -180° and 180°",
 		"startBeforeEnd": "Start date must be before end date",
+		"dateOutOfRange": "Dates must be between {min} and {max}",
 		"latitudeOutOfRange": "Latitude must be between -90 and 90 degrees",
 		"longitudeOutOfRange": "Longitude must be between -180 and 180 degrees",
 		"frameCountMinimum": "Frame count must be at least 2",
@@ -213,6 +221,82 @@
 			"activeDescription": "Pin placement tool active. Use arrow keys to pan the map. Press Enter to place a pin at the centre. Press Escape to cancel.",
 			"placed": "Pin placed.",
 			"cancelled": "Pin placement tool cancelled."
+		}
+	},
+	"eclipseMap": {
+		"title": "Where the eclipse is visible",
+		"showMap": "Show map of eclipse",
+		"opensNewTab": "(opens in a new tab)",
+		"backToEvents": "Back to events",
+		"loading": "Loading eclipse map...",
+		"loadError": "The eclipse map could not be loaded.",
+		"rateLimited": "Too many map requests. Please wait a minute and try again.",
+		"unavailable": "The map service is busy or timed out. Please try again.",
+		"notFound": "This eclipse event could not be found.",
+		"retry": "Try again",
+		"unsupported": "A map is not available for this date. Eclipse maps cover {start} to {end}.",
+		"notEclipse": "No eclipse occurs at this date, so there is nothing to map.",
+		"partialOnly": "This is a partial eclipse everywhere. There is no path of totality or annularity, only the region where the Moon partly covers the Sun.",
+		"revisionRefreshed": "The calendar entry was out of date, so the latest calculation is shown.",
+		"summary": "{type} solar eclipse. Greatest eclipse: {time}.",
+		"greatestLocation": "Greatest eclipse near {location}.",
+		"coordinates": {
+			"north": "{value}° N",
+			"south": "{value}° S",
+			"east": "{value}° E",
+			"west": "{value}° W"
+		},
+		"metadata": {
+			"title": "Solar eclipse map, {date} | Castle Celestial View",
+			"description": "Map of where the solar eclipse of {date} is visible, with the central line, umbral path and partial eclipse region.",
+			"fallbackTitle": "Solar eclipse map | Castle Celestial View",
+			"fallbackDescription": "Map of where a solar eclipse is visible."
+		},
+		"timeModel": "Calculated with {ephemeris}. Delta T {deltaT} s, uncertainty {uncertainty} s ({source}).",
+		"deltaTSource": {
+			"observed": "observed",
+			"predicted": "predicted",
+			"historical_model": "historical model"
+		},
+		"predictedNote": "Delta T is predicted for future dates, so the path may shift slightly as Earth rotation is measured.",
+		"warnings": {
+			"title": "Notices",
+			"unknown": "Notice: {code}",
+			"outside_supported_range": "This date is outside the supported range, so results may be unreliable.",
+			"non_central_umbra": "The shadow axis misses Earth, so only part of the umbra touches the surface.",
+			"hybrid_eclipse": "Hybrid eclipse: it changes between annular and total along its path ({sequence}).",
+			"delta_t_predicted": "Delta T is predicted for this date (uncertainty about {uncertainty} s), so the path may shift slightly.",
+			"delta_t_historical_model": "Delta T comes from a historical model for this date (uncertainty about {uncertainty} s)."
+		},
+		"types": {
+			"TOTAL": "Total",
+			"ANNULAR": "Annular",
+			"HYBRID": "Hybrid",
+			"PARTIAL": "Partial",
+			"PENUMBRAL": "Penumbral",
+			"NONE": "No eclipse"
+		},
+		"map": {
+			"ariaLabel": "Eclipse visibility map",
+			"description": "Map of where the solar eclipse is visible. Use the zoom controls or scroll to zoom, and drag or use arrow keys to pan. Use the view buttons to switch between world, Arctic and Antarctic maps.",
+			"viewAnnounce": "Showing the {view} view.",
+			"polarNote": "Polar views are flat maps centred on the pole. The satellite basemap covers about 4,000 km around the pole; the plain background beyond is not data.",
+			"mercatorNote": "Web Mercator cannot show the poles and exaggerates sizes at high latitudes."
+		},
+		"views": {
+			"ariaLabel": "Map view",
+			"world": "World",
+			"arctic": "Arctic",
+			"antarctic": "Antarctic"
+		},
+		"legend": {
+			"title": "Legend",
+			"central_line": "Central line (totality or annularity)",
+			"northern_limit": "Northern limit of the umbra",
+			"southern_limit": "Southern limit of the umbra",
+			"umbral_path": "Umbral region (total or annular)",
+			"partial_envelope": "Partial eclipse region",
+			"greatest_eclipse": "Greatest eclipse"
 		}
 	},
 	"ui": {

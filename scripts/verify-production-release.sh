@@ -433,6 +433,11 @@ start_api() {
     "$venv_pip" install --quiet "uvicorn[standard]"
   fi
 
+  # The API refuses to start without the verified DE440s kernel (not in the wheel)
+  export CCV_DE440S_PATH="${CCV_DE440S_PATH:-$WORK_DIR/de440s.bsp}"
+  info "Fetching/verifying DE440s kernel at $CCV_DE440S_PATH..."
+  ( cd "$WORK_DIR" && "$VENV_PYTHON" -c "import sys; from api.services.eclipse_ephemeris_kernel import fetch_kernel; sys.exit(fetch_kernel(sys.argv[1]))" "$CCV_DE440S_PATH" )
+
   # Start uvicorn in the background
   info "Starting uvicorn..."
   "$VENV_PYTHON" -m uvicorn api.main:app \

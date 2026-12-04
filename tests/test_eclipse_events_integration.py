@@ -18,6 +18,7 @@ from api.services.astronomical_events import (
 )
 from api.services.eclipse_classification import clear_classification_cache
 from api.services.eclipse_errors import EclipseCalculationError
+from api.services.eclipse_time_model import UnsupportedDateError
 
 
 client = TestClient(app)
@@ -128,37 +129,22 @@ def test_unexpected_stream_failure_is_not_reported_as_calculation_error():
             })
 
 
-def test_out_of_range_solar_circumstances_are_explicit():
-    event = get_astronomical_events(
-        "2185-07-26", "2185-07-26", include_contact_times=False, locale="en",
-    )["events"][0]
-    assert event["global_eclipse_type"] == "TOTAL"
-    assert "1900-2100" in event["classification_warning"]
+@pytest.mark.parametrize("start,end", [
+    ("2101-02-28", "2101-02-28"), ("2185-07-26", "2185-07-26"),
+    ("1899-12-31", "1900-01-02"),
+])
+def test_dates_outside_supported_range_are_rejected_not_approximated(start, end):
+    with pytest.raises(ValueError, match="Dates must be within 1900-01-01 to 2100-12-31"):
+        get_astronomical_events(start, end, include_contact_times=False, locale="en")
 
 
-@pytest.mark.parametrize("locale", ["en", "en-us", "en-gb", "xx-reverse"])
-def test_warning_is_localized_in_post_stream_and_warm_cache(locale):
-    clear_response_cache()
-    payload = {
-        "start_date": "2185-07-26", "end_date": "2185-07-26",
-        "include_contact_times": False,
-    }
-    response = client.post("/api/v1/astronomical-events", params={"lang": locale}, json=payload)
-    assert response.status_code == 200
-    expected = get_i18n(locale).get("events.solar.accuracyWarning")
-    assert expected != "events.solar.accuracyWarning"
-    assert response.json()["events"][0]["classification_warning"] == expected
-    warm = client.post("/api/v1/astronomical-events", params={"lang": locale}, json=payload)
-    assert warm.json() == response.json()
+@pytest.mark.parametrize("locale", ["en", "xx-reverse"])
+def test_out_of_range_dates_return_400_over_http(locale):
+    payload = {"start_date": "2101-02-28", "end_date": "2101-02-28", "include_contact_times": False}
+    post = client.post("/api/v1/astronomical-events", params={"lang": locale}, json=payload)
     stream = client.get("/api/v1/astronomical-events-stream", params={**payload, "lang": locale})
-    assert streamed_events(stream) == response.json()["events"]
-    other_locale = "en" if locale == "xx-reverse" else "xx-reverse"
-    other = client.post(
-        "/api/v1/astronomical-events", params={"lang": other_locale}, json=payload,
-    )
-    assert other.status_code == 200
-    assert other.json()["events"][0]["classification_warning"] != expected
-
+    assert post.status_code == 400
+    assert stream.status_code == 400
 
 @pytest.mark.parametrize("year,warned", [(1899, True), (1900, False), (2100, False), (2101, True)])
 def test_solar_warning_range_boundaries(year, warned):

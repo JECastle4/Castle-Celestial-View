@@ -301,3 +301,18 @@ class TestMetricLabelCardinality:
         for label in labels:
             assert "/" in label or label == "unknown", \
                 f"Label {label} should be a path or 'unknown'"
+
+
+def test_visibility_map_completion_label_matches_pre_route_label():
+    """Completion metrics, timeout lookup and ENDPOINT_COSTS share one bounded label."""
+    from types import SimpleNamespace
+    from api.main import VISIBILITY_MAP_ROUTE_TEMPLATE
+    from api.timeout_config import ENDPOINT_COSTS
+
+    scope = {"type": "http", "method": "GET", "headers": [], "query_string": b"",
+             "path": "/api/v1/astronomical-events/solar-2024-04-08/visibility-map"}
+    pre_route = extract_metric_label(Request(scope))
+    route = SimpleNamespace(path=VISIBILITY_MAP_ROUTE_TEMPLATE)
+    scope["route"] = route
+    assert _get_route_label(Request(scope)) == pre_route
+    assert pre_route in ENDPOINT_COSTS

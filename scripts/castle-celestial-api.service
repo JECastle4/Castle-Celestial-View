@@ -7,6 +7,7 @@ Type=simple
 User=www-data
 Group=www-data
 WorkingDirectory=/home/deployuser
+Environment=CCV_DE440S_PATH=/home/deployuser/data/ephemeris/de440s.bsp
 ExecStart=/home/deployuser/venv/bin/gunicorn -k uvicorn.workers.UvicornWorker api.main:app --bind 127.0.0.1:8000
 Restart=on-failure
 RestartSec=5

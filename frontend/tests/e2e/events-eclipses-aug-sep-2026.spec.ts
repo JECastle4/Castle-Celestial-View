@@ -115,8 +115,8 @@ testWithPersistentPage.describe('Eclipse Events - August/September 2026 (Serial)
     expect(await summary.getAttribute('aria-controls')).toBe(await details.getAttribute('id'));
 
     const rows = details.locator('.detail-row');
-    // 2026-08-12 17:45:49.662 UTC greatest eclipse, size_ratio 1.031566
-    await expect(rows.filter({ hasText: 'Greatest Eclipse' })).toContainText(timeVariants('17', '45', '49'));
+    // 2026-08-12 17:45:58.5 UTC greatest eclipse (DE440s, astrometric Sun), size_ratio 1.0316
+    await expect(rows.filter({ hasText: 'Greatest Eclipse' })).toContainText(timeVariants('17', '45', '58'));
     await expect(rows.filter({ hasText: 'Size Ratio' })).toContainText('1.0316');
     await expect(details.locator('.loading-spinner')).toHaveCount(0, { timeout: 90000 });
     await expect(details.locator('.error-message')).toHaveCount(0);
@@ -144,9 +144,9 @@ testWithPersistentPage.describe('Eclipse Events - August/September 2026 (Serial)
     // 2026-08-28 04:13:04.257 UTC greatest eclipse, umbral 0.9045, penumbral 1.9387
     // "Umbral Magnitude" is anchored to start of the row text - "Penumbral Magnitude" would
     // otherwise also match a plain substring filter since it contains "umbral Magnitude".
-    await expect(rows.filter({ hasText: 'Greatest Eclipse' })).toContainText(timeVariants('04', '13', '04'));
-    await expect(rows.filter({ hasText: /^Umbral Magnitude/ })).toContainText('0.9045');
-    await expect(rows.filter({ hasText: /^Penumbral Magnitude/ })).toContainText('1.9387');
+    await expect(rows.filter({ hasText: 'Greatest Eclipse' })).toContainText(timeVariants('04', '12', '53'));
+    await expect(rows.filter({ hasText: /^Umbral Magnitude/ })).toContainText('0.9050');
+    await expect(rows.filter({ hasText: /^Penumbral Magnitude/ })).toContainText('1.9392');
     await expect(details.locator('.loading-spinner')).toHaveCount(0, { timeout: 90000 });
     await expect(details.locator('.error-message')).toHaveCount(0);
     expect(response.ok()).toBe(true);
@@ -167,7 +167,7 @@ testWithPersistentPage.describe('Eclipse Events - August/September 2026 (Serial)
     // Skip screenshot validation in CI: rendering differs between Windows/Linux
     // (fonts, line heights), causing size mismatches that can't be overridden by thresholds.
     // Local tests validate render correctness; CI focuses on functional tests.
-    if (!process.env.CI) {
+    if (!process.env.CI || process.env.SNAPSHOT_UPDATE) {
       await expect(page.locator('.events-content')).toHaveScreenshot('events-aug-sep-2026-both-expanded.png');
     }
   });

@@ -38,3 +38,19 @@ def test_legacy_greatest_time_keeps_separation_patch_point(monkeypatch):
     )
 
     assert len(calls) == 4
+
+
+def test_fetch_kernel_download_uses_a_timeout(tmp_path, monkeypatch):
+    """A stalled download must raise instead of blocking deployment forever."""
+    from api.services import eclipse_ephemeris_kernel as kernel
+    seen = {}
+
+    def fake_urlopen(request, timeout=None):
+        seen["timeout"] = timeout
+        raise TimeoutError("stalled")
+
+    monkeypatch.setattr(kernel.urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(TimeoutError):
+        kernel.fetch_kernel(tmp_path / "de440s.bsp")
+    assert seen["timeout"] == kernel.DOWNLOAD_TIMEOUT_SECONDS
+    assert list(tmp_path.iterdir()) == []

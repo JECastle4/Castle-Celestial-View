@@ -99,6 +99,19 @@ sudo systemctl status castle-celestial-api
 
 **Note:** The frontend is served as static files by nginx from `/home/deployuser/dist`, so no separate frontend service is needed.
 
+### Ephemeris kernel (required)
+
+`scripts/deploy-production-release.sh` fetches and verifies the kernel into `/home/deployuser/data/ephemeris/de440s.bsp` on every deploy (`EPHEMERIS_KERNEL_PATH`), and the service unit sets `CCV_DE440S_PATH` to that path. Existing servers must add `Environment=CCV_DE440S_PATH=...` to `/etc/systemd/system/castle-celestial-api.service` (see `scripts/castle-celestial-api.service`) and run `systemctl daemon-reload` once. For manual or wheel-only installs (where `scripts/` is not available), fetch into the path the service will use, point the service at it and make it readable by the service user, then restart:
+
+```bash
+sudo install -d -o "$USER" -g "$(id -gn)" -m 755 /var/lib/castle-celestial/ephemeris
+python -c "import sys; from api.services.eclipse_ephemeris_kernel import fetch_kernel; sys.exit(fetch_kernel(sys.argv[1]))" /var/lib/castle-celestial/ephemeris/de440s.bsp
+chmod 644 /var/lib/castle-celestial/ephemeris/de440s.bsp
+# and add to the service unit: Environment=CCV_DE440S_PATH=/var/lib/castle-celestial/ephemeris/de440s.bsp
+```
+
+The API refuses to start if the kernel is missing, unreadable or fails its SHA-256 check. See `docs/BUILD.md`.
+
 ---
 
 ## Step 1.5: Set Up nginx Reverse Proxy and Security Headers

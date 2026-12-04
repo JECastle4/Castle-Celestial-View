@@ -126,6 +126,10 @@ class MockLimiter:
             return func
         return decorator
 
+    def shared_limit(self, _: str, **__) -> Callable:
+        """No-op counterpart of Limiter.shared_limit."""
+        return self.limit(_)
+
     def __call__(self, *args, **kwargs):
         """Allow MockLimiter to be used as a decorator directly."""
         if callable(args[0]):

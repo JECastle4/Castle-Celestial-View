@@ -52,8 +52,17 @@ app = FastAPI(
         "API for astronomical calculations including day of week, "
         "sun/moon/Venus positions, and more"
     ),
-    version="0.2.0"
+    version="0.2.0",
 )
+
+
+def _verify_ephemeris_on_startup():
+    """Fail fast if the DE440s kernel is missing or corrupt (no fallback ephemeris)."""
+    from api.services.eclipse_ephemeris_kernel import verify_kernel  # pylint: disable=import-outside-toplevel
+    verify_kernel()
+
+
+app.router.on_startup.append(_verify_ephemeris_on_startup)
 
 # Allowlist of known first-segment values for /api/v1/ endpoints
 # Used by _get_pre_route_label() to prevent cardinality explosion in metrics
@@ -321,6 +330,12 @@ def _resolve_accept_language(header: str) -> str:
             return matched
     return 'en'
 
+# Route template carries a path parameter; metrics use one bounded label so
+# completion samples, timeout lookup and ENDPOINT_COSTS agree.
+VISIBILITY_MAP_ROUTE_TEMPLATE = "/api/v1/astronomical-events/{event_id}/visibility-map"
+VISIBILITY_MAP_LABEL = "/api/v1/astronomical-events/visibility-map"
+
+
 def _get_route_label(request: Request) -> str:
     """Extract matched route label for Prometheus metrics (cardinality safety).
 
@@ -347,6 +362,8 @@ def _get_route_label(request: Request) -> str:
         if effective is not None:
             route = effective
         if route and isinstance(getattr(route, 'path', None), str):
+            if route.path == VISIBILITY_MAP_ROUTE_TEMPLATE:
+                return VISIBILITY_MAP_LABEL
             return route.path
     except (AttributeError, KeyError, TypeError):  # Best-effort route extraction
         # Ignore errors accessing request.scope or route attributes
@@ -391,15 +408,17 @@ def _get_pre_route_label(request: Request) -> str:
     if path.startswith("/api/v1/astronomical-events/contact-times"):
         return "/api/v1/astronomical-events/contact-times"
 
+    # Per-event visibility maps share one bounded label (event ids are unbounded)
+    if path.startswith("/api/v1/astronomical-events/") and path.endswith("/visibility-map"):
+        return VISIBILITY_MAP_LABEL
+
     # API v1 endpoints: extract and validate the first path segment
     # Only return labels for allowlisted segments; map others to "unknown"
     if path.startswith("/api/v1/"):
         relative = path[8:]  # Remove "/api/v1/" prefix
         first_segment = relative.split("/")[0]
-        if first_segment in ALLOWED_API_V1_SEGMENTS:
-            return f"/api/v1/{first_segment}"
-        # Unknown or malicious first segment - return bounded label
-        return "unknown"
+        # Unknown or malicious first segments get the bounded label
+        return f"/api/v1/{first_segment}" if first_segment in ALLOWED_API_V1_SEGMENTS else "unknown"
 
     # Known utility endpoints
     if path in ("/", "/health", "/cache-stats", "/rate-limit-stats"):
@@ -940,7 +959,7 @@ async def root():
     """Root endpoint with API information"""
     return {
         "message": "Astronomy API",
-        "version": "0.1.0",
+        "version": app.version,
         "docs": "/docs",
         "health": "ok"
     }
