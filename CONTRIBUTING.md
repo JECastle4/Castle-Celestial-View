@@ -28,7 +28,7 @@ pylint api
 radon cc api -a
 ```
 
-**Frontend** (from `frontend/`, Node 20.19+):
+**Frontend** (from `frontend/`, Node 22.22.2+; CI uses 24):
 
 ```powershell
 npm ci

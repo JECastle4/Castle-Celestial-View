@@ -21,7 +21,7 @@ The deployment automation consists of two scripts:
 - **Root/sudo access** on the server
 - **Git** (for cloning the repository)
 - **Python 3.9+** (3.14 preferred, matches the wheel)
-- **Node.js 20.19.0+** (for frontend)
+- **Node.js 22.22.2+** (24 LTS recommended) (for frontend)
 - **curl, unzip** (included in most Linux distributions)
 
 ### GitHub Access

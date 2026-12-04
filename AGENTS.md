@@ -18,7 +18,7 @@ $env:PYTHONPATH="." ; pytest tests/ --cov=. --cov-report=term-missing
 uvicorn api.main:app --reload --port 8000
 ```
 
-Frontend (`frontend/`, Node 20.19+):
+Frontend (`frontend/`, Node 22.22.2+; CI uses 24):
 
 ```powershell
 npm ci

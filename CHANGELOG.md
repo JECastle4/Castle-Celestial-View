@@ -8,6 +8,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Changed
+- Node.js: the minimum supported version is now 22.22.2 (`vue-i18n` and its dependencies require Node 22+) and CI and release builds use Node 24 LTS. Validated the frontend type-check, a11y lint, unit tests and build on Node 22 and 24 (#321).
+- Gunicorn: validated 27.0.1 (UvicornWorker behind nginx in Docker: routes, SSE streams, chunked bodies, `TimeoutMiddleware` 503 and stream cut-off) with the same results as 26.0.0, so production can move to 27. The requirement is now capped at `<28` (floor stays `>=23.0.0`) until newer majors are validated (#321).
+
 ### Fixed
 - Eclipse map: the greatest-eclipse location now reads as localised "12.3° N, 45.6° E" instead of signed decimals, the map refits to the data on small screens and when the device is rotated (until the user pans or zooms), and each map page sets its own title, description, canonical and hreflang (invalid event ids are `noindex`). Per-event map deep links are deliberately not added to the sitemap.
 - Eclipse visibility map (#245): umbral and partial-region edges at sunrise/sunset now follow the true horizon, holes that cross a polar-view clipping boundary become notches instead of stray outlines, the Events date picker limits dates to the supported 1900-2100 range (the bounds are optional picker props, so the Sun/Moon scene is unaffected), concave footprints clipped in the World view split into separate polygons (each hole notch goes to its own piece), polygon outlines skip artificial antimeridian cut edges, and the release verifier fetches the DE440s kernel before starting the API.

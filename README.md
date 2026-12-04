@@ -28,7 +28,7 @@ Visualise the Solar System. See the Earth and Moon from any location on Earth, f
 
 ## Quick start
 
-Prerequisites: Python 3.14+, Node.js 20.19+ and npm.
+Prerequisites: Python 3.14+, Node.js 22.22.2+ (24 LTS recommended) and npm.
 
 ```powershell
 # API (terminal 1), from the repository root
