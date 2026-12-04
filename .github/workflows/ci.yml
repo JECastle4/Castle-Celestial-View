@@ -345,9 +345,38 @@ jobs:
       run: python scripts/fetch_de440s.py
       working-directory: .
 
+    - name: Resolve Playwright version
+      id: playwright-version
+      run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Playwright browsers
+      id: playwright-cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}-chromium-firefox-webkit-msedge
+
     - name: Install Playwright Browsers
+      timeout-minutes: 15
+      env:
+        CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
       run: |
-        npx playwright install chromium firefox webkit msedge --with-deps
+        # Cache hit: browsers are already on disk, only OS packages are needed.
+        if [ "$CACHE_HIT" = "true" ]; then
+          INSTALL_CMD="npx playwright install-deps chromium firefox webkit msedge"
+        else
+          INSTALL_CMD="npx playwright install chromium firefox webkit msedge --with-deps"
+        fi
+        START=$SECONDS
+        for attempt in 1 2; do
+          if timeout 6m $INSTALL_CMD; then
+            echo "Playwright install (cache-hit=${CACHE_HIT:-false}) took $((SECONDS - START))s on attempt $attempt" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::warning::Playwright install attempt $attempt failed"
+        done
+        echo "::error::Playwright install failed after 2 attempts"
+        exit 1
 
     - name: Run Playwright E2E tests (All browsers – Xvfb + Mesa software rendering)
       run: |
@@ -404,8 +433,36 @@ jobs:
         env:
           REQUIRE_LANDING_DEPLOYMENT_TESTS: 'true'
         run: python -m pytest tests/test_landing_deployment.py -o addopts='' -q
+      - name: Resolve Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}-chromium-firefox-webkit
       - name: Install production-test browsers
-        run: npx playwright install chromium firefox webkit --with-deps
+        timeout-minutes: 15
+        env:
+          CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
+        run: |
+          # Cache hit: browsers are already on disk, only OS packages are needed.
+          if [ "$CACHE_HIT" = "true" ]; then
+            INSTALL_CMD="npx playwright install-deps chromium firefox webkit"
+          else
+            INSTALL_CMD="npx playwright install chromium firefox webkit --with-deps"
+          fi
+          START=$SECONDS
+          for attempt in 1 2; do
+            if timeout 6m $INSTALL_CMD; then
+              echo "Playwright install (cache-hit=${CACHE_HIT:-false}) took $((SECONDS - START))s on attempt $attempt" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "::warning::Playwright install attempt $attempt failed"
+          done
+          echo "::error::Playwright install failed after 2 attempts"
+          exit 1
       - name: Start production preview
         run: |
           npm run preview -- --host 127.0.0.1 > /tmp/landing-preview.log 2>&1 &
