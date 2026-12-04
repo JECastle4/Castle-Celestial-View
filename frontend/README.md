@@ -4,7 +4,7 @@ Vue 3 + TypeScript + Three.js frontend for astronomy visualizations.
 
 ## Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 22.22.2+ and npm
 - FastAPI backend running on `http://localhost:8000`
 
 ## Setup

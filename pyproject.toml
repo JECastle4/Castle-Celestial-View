@@ -21,7 +21,7 @@ dependencies = [
     "PyOpenGL-accelerate",
     "fastapi",
     "uvicorn[standard]>=0.34.0",
-    "gunicorn>=23.0.0; sys_platform != 'win32'",
+    "gunicorn>=23.0.0,<28; sys_platform != 'win32'",
     "slowapi>=0.1.9",
     "prometheus-client>=0.20.0",
     # Security: CVE-2026-25990, CVE-2026-40192 fixed in 12.2.0

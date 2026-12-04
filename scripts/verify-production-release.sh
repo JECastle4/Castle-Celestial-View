@@ -232,7 +232,7 @@ check_prerequisites() {
     fi
   fi
 
-  # Node version check: 20.19.0 minimum (matches frontend/package.json engines.node)
+  # Node version check: 22.22.2 minimum (matches frontend/package.json engines.node)
   if command -v node &>/dev/null; then
     local node_version_raw node_version
     local node_major node_minor node_patch
@@ -244,16 +244,16 @@ check_prerequisites() {
       node_minor="${BASH_REMATCH[2]}"
       node_patch="${BASH_REMATCH[3]}"
 
-      if (( node_major < 20 )) || \
-         (( node_major == 20 && node_minor < 19 )) || \
-         (( node_major == 20 && node_minor == 19 && node_patch < 0 )); then
-        err "Node 20.19.0+ required, found $node_version_raw"
+      if (( node_major < 22 )) || \
+         (( node_major == 22 && node_minor < 22 )) || \
+         (( node_major == 22 && node_minor == 22 && node_patch < 2 )); then
+        err "Node 22.22.2+ required, found $node_version_raw"
         missing=1
       else
         info "Node $node_version_raw  ✓"
       fi
     else
-      err "Unable to parse Node version '$node_version_raw' — Node 20.19.0+ required"
+      err "Unable to parse Node version '$node_version_raw' — Node 22.22.2+ required"
       missing=1
     fi
   fi
