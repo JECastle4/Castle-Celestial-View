@@ -29,15 +29,20 @@
       <template v-else-if="response && response.geometry">
         <p v-if="revisionRefreshed" class="status" role="status">{{ t('eclipseMap.revisionRefreshed') }}</p>
         <p v-if="summaryText" class="summary">{{ summaryText }}</p>
+        <p v-if="magnitudeText" class="summary" data-testid="map-magnitudes">{{ magnitudeText }}</p>
         <p v-if="partialOnly" class="status" role="status" data-testid="map-partial-only">
           {{ t('eclipseMap.partialOnly') }}
         </p>
+        <ul v-if="reasonTexts.length" class="status reasons" data-testid="map-layer-reasons">
+          <li v-for="text in reasonTexts" :key="text">{{ text }}</li>
+        </ul>
         <div class="map-layout">
           <div class="map-frame">
             <EclipseVisibilityMap :geometry="response.geometry" :view="view" @update:view="setView" />
           </div>
           <aside class="map-side">
             <EclipseMapLegend :layers="availableLayers" />
+            <p v-if="isLunar" class="note" data-testid="map-horizon-note">{{ t('eclipseMap.lunarHorizonNote') }}</p>
             <p class="note">{{ isPolarView ? t('eclipseMap.map.polarNote') : t('eclipseMap.map.mercatorNote') }}</p>
             <p v-if="timeModelText" class="note">{{ timeModelText }}</p>
             <ul v-if="warningTexts.length" class="notices" data-testid="map-warnings" :aria-label="t('eclipseMap.warnings.title')">
@@ -85,7 +90,26 @@ const isPolarView = computed(() => VIEW_DEFINITIONS[view.value].basemap === 'gib
 const availableLayers = computed<VisibilityLayerId[]>(() =>
   (response.value?.layers ?? []).filter((l) => l.available).map((l) => l.layer)
 );
-const partialOnly = computed(() => response.value?.event.global_eclipse_type === 'PARTIAL');
+const isLunar = computed(() => response.value?.event.kind === 'lunar');
+const partialOnly = computed(() => !isLunar.value && response.value?.event.global_eclipse_type === 'PARTIAL');
+
+// Only lunar layers explain why they are missing; solar behaviour is unchanged.
+const reasonTexts = computed(() => {
+  if (!isLunar.value) return [];
+  const reasons = (response.value?.layers ?? [])
+    .filter((l) => !l.available && l.reason && te(`eclipseMap.layerReasons.${l.reason}`))
+    .map((l) => t(`eclipseMap.layerReasons.${l.reason}`));
+  return [...new Set(reasons)];
+});
+
+const magnitudeText = computed(() => {
+  const event = response.value?.event;
+  if (!isLunar.value || event?.umbral_magnitude == null || event.penumbral_magnitude == null) return '';
+  return t('eclipseMap.lunarMagnitudes', {
+    umbral: event.umbral_magnitude.toFixed(3),
+    penumbral: event.penumbral_magnitude.toFixed(3),
+  });
+});
 
 const summaryText = computed(() => {
   const event = response.value?.event;
@@ -98,11 +122,11 @@ const summaryText = computed(() => {
     ? new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' }).format(parsed) + ' UTC'
     : '';
   const place = event.greatest_eclipse
-    ? ' ' + t('eclipseMap.greatestLocation', {
+    ? ' ' + t(isLunar.value ? 'eclipseMap.lunarGreatestLocation' : 'eclipseMap.greatestLocation', {
         location: formatCoordinates(event.greatest_eclipse.lat, event.greatest_eclipse.lon, locale.value, t),
       })
     : '';
-  return t('eclipseMap.summary', { type, time }) + place;
+  return t(isLunar.value ? 'eclipseMap.lunarSummary' : 'eclipseMap.summary', { type, time }) + place;
 });
 
 const timeModelText = computed(() => {
@@ -189,6 +213,11 @@ function onSelectMode(mode: 'solarSystem' | 'eclipses') {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+.reasons {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
 }
 
 .note {

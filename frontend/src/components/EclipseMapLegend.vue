@@ -23,7 +23,13 @@ import { LAYER_COLORS } from '@/utils/eclipseMapStyles';
 defineProps<{ layers: VisibilityLayerId[] }>();
 const { t } = useI18n();
 
-const LINES: VisibilityLayerId[] = ['central_line', 'northern_limit', 'southern_limit'];
+const LINES: VisibilityLayerId[] = [
+  'central_line',
+  'northern_limit',
+  'southern_limit',
+  'moonrise_moonset_at_contacts',
+  'sublunar_track',
+];
 const isLine = (layer: VisibilityLayerId) => LINES.includes(layer);
 
 function swatchStyle(layer: VisibilityLayerId) {

@@ -5,6 +5,7 @@ import { ref } from 'vue';
 import EclipseMapLegend from '@/components/EclipseMapLegend.vue';
 import EclipseMapView from './EclipseMapView.vue';
 import SolarEclipseDetails from '@/components/events/SolarEclipseDetails.vue';
+import LunarEclipseDetails from '@/components/events/LunarEclipseDetails.vue';
 import { getFixtureMapResponse } from '@/data/eclipseMapFixtures';
 import type { AstronomicalEvent } from '@/types/api.types';
 
@@ -47,10 +48,11 @@ function state(overrides: Record<string, unknown>) {
 describe('EclipseMapLegend', () => {
   it('lists the given layers and has no a11y violations', async () => {
     const wrapper = mount(EclipseMapLegend, {
-      props: { layers: ['central_line', 'umbral_path', 'greatest_eclipse'] },
+      props: { layers: ['central_line', 'umbral_path', 'greatest_eclipse', 'lunar_any_visible', 'moonrise_moonset_at_contacts', 'sublunar_track'] },
       attachTo: document.body,
     });
-    expect(wrapper.findAll('li')).toHaveLength(3);
+    expect(wrapper.findAll('li')).toHaveLength(6);
+    expect(wrapper.findAll('.swatch.line')).toHaveLength(3);
     expect((await axe(wrapper.element as HTMLElement)).violations).toHaveLength(0);
     wrapper.unmount();
   });
@@ -191,6 +193,54 @@ describe('EclipseMapView', () => {
     expect(wrapper.find('[role="alert"]').text()).toContain('Too many');
     await wrapper.find('[role="alert"] button').trigger('click');
     expect(reload).toHaveBeenCalled();
+  });
+});
+
+describe('EclipseMapView lunar', () => {
+  it('shows the lunar summary, magnitudes and horizon note without solar notices', async () => {
+    state({ response: getFixtureMapResponse('lunar-2025-03-14') });
+    const wrapper = mount(EclipseMapView, { global: { stubs }, attachTo: document.body });
+    await flushPromises();
+    expect(wrapper.find('.summary').text()).toContain('Total lunar eclipse');
+    expect(wrapper.find('.summary').text()).toContain('Moon is overhead');
+    expect(wrapper.find('[data-testid="map-magnitudes"]').text()).toContain('1.178');
+    expect(wrapper.find('[data-testid="map-horizon-note"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="map-partial-only"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="map-layer-reasons"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="map"]').attributes('data-view')).toBe('world');
+    expect((await axe(wrapper.element as HTMLElement)).violations).toHaveLength(0);
+    wrapper.unmount();
+  });
+
+  it('explains unavailable umbral layers once for a penumbral eclipse', async () => {
+    state({ response: getFixtureMapResponse('lunar-2025-09-07') });
+    const wrapper = mount(EclipseMapView, { global: { stubs } });
+    await flushPromises();
+    const reasons = wrapper.findAll('[data-testid="map-layer-reasons"] li');
+    expect(reasons).toHaveLength(1);
+    expect(reasons[0].text()).toContain('Penumbral eclipse');
+  });
+
+  it('keeps the solar partial-only notice for solar events only', async () => {
+    state({ response: getFixtureMapResponse('solar-2025-03-29') });
+    const wrapper = mount(EclipseMapView, { global: { stubs } });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="map-horizon-note"]').exists()).toBe(false);
+  });
+});
+
+describe('LunarEclipseDetails map link', () => {
+  it('links to the lunar map with event id and revision', () => {
+    const event = {
+      event_type: 'Full Moon', is_lunar: true, date: '2025-03-14 06:55:00.000', julian_date: 1,
+      moon_ecl_lat_deg: 0, eclipse_occurs: true, eclipse_type: 'Total', greatest_eclipse_time: null,
+      umbral_magnitude: null, penumbral_magnitude: null, size_ratio: null, classification_revision: 'lunar-rev',
+    } as AstronomicalEvent;
+    const wrapper = mount(LunarEclipseDetails, { props: { event } });
+    const link = wrapper.find('[data-testid="show-map-link"]');
+    expect(link.attributes('href')).toMatch(/\/events\/lunar-2025-03-14\/map\?revision=lunar-rev$/);
+    expect(link.attributes('target')).toBe('_blank');
+    expect(link.attributes('rel')).toContain('noopener');
   });
 });
 

@@ -13,6 +13,25 @@ export const LAYER_COLORS: Record<VisibilityLayerId, { stroke: string; fill?: st
   southern_limit: { stroke: '#1e90ff', dash: [8, 6], width: 2 },
   central_line: { stroke: '#d00000', width: 2.5 },
   greatest_eclipse: { stroke: '#000000', fill: '#ffffff', width: 2 },
+  lunar_any_visible: { stroke: 'rgba(30, 110, 200, 0.9)', fill: 'rgba(30, 110, 200, 0.18)', width: 1.5 },
+  lunar_all_visible: { stroke: 'rgba(20, 130, 60, 0.9)', fill: 'rgba(20, 150, 70, 0.3)', width: 1.5 },
+  lunar_umbral_visible: { stroke: 'rgba(110, 50, 170, 0.9)', fill: 'rgba(120, 60, 180, 0.3)', width: 1.5 },
+  lunar_totality_visible: { stroke: 'rgba(130, 0, 90, 0.95)', fill: 'rgba(150, 0, 100, 0.4)', width: 1.5 },
+  moonrise_moonset_at_contacts: { stroke: '#555555', dash: [4, 4], width: 1.5 },
+  sublunar_track: { stroke: '#111111', fill: '#ffd54a', width: 2 },
+};
+
+const LAYER_Z_INDEX: Partial<Record<VisibilityLayerId, number>> = {
+  lunar_any_visible: 1,
+  lunar_all_visible: 2,
+  lunar_umbral_visible: 3,
+  lunar_totality_visible: 4,
+  moonrise_moonset_at_contacts: 4,
+  sublunar_track: 6,
+  northern_limit: 4,
+  southern_limit: 4,
+  central_line: 5,
+  greatest_eclipse: 10,
 };
 
 type Part = 'full' | 'fill' | 'outline';
@@ -27,12 +46,12 @@ function styleFor(layer: VisibilityLayerId, part: Part): Style {
     stroke: part === 'fill' ? undefined : new Stroke({ color: c.stroke, width: c.width, lineDash: c.dash }),
     fill: c.fill && part !== 'outline' ? new Fill({ color: c.fill }) : undefined,
     image: new CircleStyle({
-      radius: 7,
+      radius: layer === 'sublunar_track' ? 4 : 7,
       fill: new Fill({ color: c.fill ?? '#ffffff' }),
       stroke: new Stroke({ color: c.stroke, width: c.width }),
     }),
     // Greatest-eclipse mark draws above lines; polygons below.
-    zIndex: layer === 'greatest_eclipse' ? 10 : layer === 'central_line' ? 5 : layer.endsWith('limit') ? 4 : 1,
+    zIndex: LAYER_Z_INDEX[layer] ?? 1,
   });
   styleCache.set(key, style);
   return style;

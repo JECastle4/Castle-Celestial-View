@@ -11,9 +11,9 @@ export type VisibilityMapErrorKind = 'rateLimited' | 'unavailable' | 'notFound' 
 // Set VITE_ECLIPSE_MAP_MOCK=true to serve fixture data without the backend endpoint.
 const useMock = () => import.meta.env.VITE_ECLIPSE_MAP_MOCK === 'true';
 
-/** Backend event id: "solar-" plus the UTC date of the new moon event. */
-export function eventMapId(event: Pick<AstronomicalEvent, 'date'>): string {
-  return `solar-${event.date.slice(0, 10)}`;
+/** Backend event id: "solar-" or "lunar-" plus the UTC date of the new or full moon event. */
+export function eventMapId(event: Pick<AstronomicalEvent, 'date'> & { is_lunar?: boolean }): string {
+  return `${event.is_lunar ? 'lunar' : 'solar'}-${event.date.slice(0, 10)}`;
 }
 
 function errorDetail(error: ApiError): { code?: string; current_revision?: string } {

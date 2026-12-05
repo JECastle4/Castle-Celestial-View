@@ -97,7 +97,86 @@ function ready(
     geometry: { type: 'FeatureCollection', features },
   };
 }
+const LUNAR_LAYERS: VisibilityLayerId[] = [
+  'lunar_any_visible', 'lunar_all_visible', 'lunar_umbral_visible', 'lunar_totality_visible',
+  'moonrise_moonset_at_contacts', 'sublunar_track', 'greatest_eclipse',
+];
+
+function lunarReady(
+  date: string,
+  type: 'TOTAL' | 'PARTIAL' | 'PENUMBRAL',
+  time: string,
+  features: VisibilityFeature[]
+): EclipseVisibilityMapResponse {
+  const mark = features.find((f) => f.properties.layer === 'greatest_eclipse');
+  const coords = mark?.geometry?.type === 'Point' ? mark.geometry.coordinates : null;
+  const present = new Set(features.map((f) => f.properties.layer));
+  const reasonFor = (layer: VisibilityLayerId) => {
+    if (type === 'PENUMBRAL' && (layer === 'lunar_umbral_visible' || layer === 'lunar_totality_visible')) {
+      return 'no_umbral_phase' as const;
+    }
+    return layer === 'lunar_totality_visible' && type === 'PARTIAL' ? ('no_totality' as const) : ('never_visible' as const);
+  };
+  return {
+    schema_version: 1,
+    map_status: 'ready',
+    unsupported_reason: null,
+    revision: 'fixture-1',
+    event: {
+      event_id: `lunar-${date}`,
+      kind: 'lunar',
+      syzygy_utc: `${date} 00:00:00.000`,
+      global_eclipse_type: type,
+      maximum_phase: type,
+      central: false,
+      greatest_eclipse_utc: time,
+      greatest_eclipse: coords ? { lon: coords[0], lat: coords[1] } : null,
+      umbral_magnitude: type === 'PENUMBRAL' ? -0.28 : 1.178,
+      penumbral_magnitude: type === 'PENUMBRAL' ? 0.83 : 2.26,
+    },
+    time_model: timeModel,
+    layers: LUNAR_LAYERS.map((layer) => ({
+      layer,
+      available: present.has(layer),
+      reason: present.has(layer) ? null : reasonFor(layer),
+    })),
+    horizon_model: {
+      shadow_model: 'herald-sinnott-2014',
+      horizon: 'moon_centre_geometric',
+      refraction: 'none',
+      limb_profile: 'none',
+    },
+    view_hints: { focus: coords ? { lon: coords[0], lat: coords[1] } : null, extents: [], polar: null, contains_north_pole: false, contains_south_pole: false },
+    warnings: [],
+    geometry: { type: 'FeatureCollection', features },
+  };
+}
+
 export const ECLIPSE_MAP_FIXTURES: Record<string, EclipseVisibilityMapResponse> = {
+  // Lunar fixtures: nested visibility polygons, horizon lines and a sub-lunar track.
+  'lunar-2025-03-14': lunarReady('2025-03-14', 'TOTAL', '2025-03-14 06:58:47.000', [
+    feature('lunar_any_visible', { type: 'Polygon', coordinates: [closed([[-170, -60], [-60, -80], [30, -60], [30, 60], [-60, 80], [-170, 60]])] }),
+    feature('lunar_all_visible', { type: 'Polygon', coordinates: [closed([[-120, -40], [-60, -50], [-20, -30], [-20, 30], [-60, 50], [-120, 40]])] }),
+    feature('lunar_umbral_visible', { type: 'Polygon', coordinates: [closed([[-150, -55], [-60, -70], [10, -50], [10, 50], [-60, 70], [-150, 55]])] }),
+    feature('lunar_totality_visible', { type: 'Polygon', coordinates: [closed([[-130, -45], [-60, -60], [-5, -40], [-5, 40], [-60, 60], [-130, 45]])] }),
+    feature('moonrise_moonset_at_contacts', {
+      type: 'MultiLineString',
+      coordinates: [[[-170, -60], [-170, 0], [-170, 60]], [[30, -60], [30, 0], [30, 60]]],
+    }),
+    feature('sublunar_track', { type: 'LineString', coordinates: [[-100, 2], [-70, 3], [-40, 4]] }),
+    feature('greatest_eclipse', { type: 'Point', coordinates: [-69.2, 3.1] }),
+  ]),
+  // Penumbral: the umbral and totality layers are unavailable.
+  'lunar-2025-09-07': lunarReady('2025-09-07', 'PENUMBRAL', '2025-09-07 18:11:47.000', [
+    feature('lunar_any_visible', { type: 'Polygon', coordinates: [closed([[-20, -60], [60, -80], [150, -60], [150, 60], [60, 80], [-20, 60]])] }),
+    feature('lunar_all_visible', { type: 'Polygon', coordinates: [closed([[20, -40], [60, -50], [100, -30], [100, 30], [60, 50], [20, 40]])] }),
+    feature('moonrise_moonset_at_contacts', {
+      type: 'MultiLineString',
+      coordinates: [[[-20, -60], [-20, 0], [-20, 60]], [[150, -60], [150, 0], [150, 60]]],
+    }),
+    feature('sublunar_track', { type: 'LineString', coordinates: [[40, 6], [64, 6.4], [90, 7]] }),
+    feature('greatest_eclipse', { type: 'Point', coordinates: [63.8, 6.4] }),
+  ]),
   'solar-2024-04-08': ready('2024-04-08', 'TOTAL', '2024-04-08 18:17:16.000', buildPath(
     [[[-106.4, 23.2], [-103.4, 25.5], [-97, 32.8], [-92.3, 34.7], [-86.2, 39.8], [-81.7, 41.5], [-73.6, 45.5], [-66.6, 45.9], [-55, 47.5]]],
     0.9,

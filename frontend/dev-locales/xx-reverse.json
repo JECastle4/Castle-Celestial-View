@@ -226,6 +226,7 @@
   "eclipseMap": {
     "title": "elbisiv si espilce eht erehW",
     "showMap": "espilce fo pam wohS",
+    "showLunarMap": "espilce ranul fo pam wohS",
     "opensNewTab": ")bat wen a ni snepo(",
     "backToEvents": "stneve ot kcaB",
     "loading": "...pam espilce gnidaoL",
@@ -240,6 +241,16 @@
     "revisionRefreshed": ".nwohs si noitaluclac tsetal eht os ,etad fo tuo saw yrtne radnelac ehT",
     "summary": ".{time} :espilce tsetaerG .espilce ralos {type}",
     "greatestLocation": ".{location} raen espilce tsetaerG",
+    "lunarSummary": ".}emit{ :espilce tsetaerG .espilce ranul }epyt{",
+    "lunarGreatestLocation": ".}noitacol{ raen daehrevo si nooM eht espilce tsetaerg tA",
+    "lunarMagnitudes": ".}larbmunep{ edutingam larbmunep ,}larbmu{ edutingam larbmU",
+    "lunarHorizonNote": ".pu si nooM eht reverehw emas eht skool espilce ranul A .segde rieht raen wol yrev si nooM eht os ,noitcarfer cirehpsomta gnirongi ,noziroh cirtemoeg eht evoba si nooM eht erehw wohs snoiger dedahS",
+    "layerReasons": {
+      "no_umbral_phase": ".snoiger ytilatot ro larbmu on era ereht os ,arbmu s'htraE sretne reven nooM eht :espilce larbmuneP",
+      "no_totality": ".noiger ytilatot on si ereht os ,arbmu eht edisni yletelpmoc reven si nooM eht :espilce laitraP",
+      "never_visible": ".esahp siht gnirud noziroh eht evoba nooM eht sees ecalp oN",
+      "no_common_visibility": ".espilce elohw eht rof noziroh eht evoba nooM eht sees ecalp oN"
+    },
     "coordinates": {
       "north": "N °{value}",
       "south": "S °{value}",
@@ -249,8 +260,10 @@
     "metadata": {
       "title": "weiV laitselaC elstaC | {date} ,pam espilce ralos",
       "description": ".{date} fo espilce ralos eht erehw fo pam",
-      "fallbackTitle": "weiV laitselaC elstaC | pam espilce ralos",
-      "fallbackDescription": ".elbisiv si espilce ralos a erehw fo pam"
+      "lunarTitle": "weiV laitseleC eltsaC | }etad{ ,pam espilce ranuL",
+      "lunarDescription": ".esahp hcae gnirud noziroh eht evoba si nooM eht erehw gniwohs ,elbisiv si }etad{ fo espilce ranul eht erehw fo paM",
+      "fallbackTitle": "weiV laitseleC eltsaC | pam espilcE",
+      "fallbackDescription": ".elbisiv si espilce na erehw fo paM"
     },
     "timeModel": ".){source}( s {uncertainty} ytniatrecnu ,s {deltaT} T atleD .{ephemeris} htiw detaluclaC",
     "deltaTSource": {
@@ -278,7 +291,7 @@
     },
     "map": {
       "ariaLabel": "pam ytilibisiv espilcE",
-      "description": ".spam citcratnA dna citcrA ,dlrow neewteb hctiws ot snottub weiv eht esU .nap ot syek worra esu ro gard dna ,mooz ot llorcs ro slortnoc mooz eht esU .elbisiv si espilce ralos eht erehw fo paM",
+      "description": ".spam citcratnA dna citcrA ,dlrow neewteb hctiws ot snottub weiv eht esU .nap ot syek worra esu ro gard dna ,mooz ot llorcs ro slortnoc mooz eht esU .elbisiv si espilce eht erehw fo paM",
       "viewAnnounce": ".weiv {view} eht gniwohS",
       "polarNote": ".atad ton si dnoyeb dnuorgkcab nialp eht ;elop eht dnuora mk 000,4 tuoba srevoc pamesab etilletas ehT .elop eht no dertnec spam talf era sweiv raloP",
       "mercatorNote": ".sedutital hgih ta sezis setareggaxe dna selop eht wohs tonnac rotacreM beW"
@@ -296,7 +309,13 @@
       "southern_limit": "arbmu eht fo timil nrehtuoS",
       "umbral_path": ")ralunna ro latot( noiger larbmU",
       "partial_envelope": "noiger espilce laitraP",
-      "greatest_eclipse": "espilce tsetaerG"
+      "greatest_eclipse": "espilce tsetaerG",
+      "lunar_any_visible": "espilce eht gnirud emit emos ta noziroh eht evoba nooM",
+      "lunar_all_visible": "espilce eht tuohguorht noziroh eht evoba nooM",
+      "lunar_umbral_visible": "esahp latot ro laitrap eht gnirud emit emos ta noziroh eht evoba nooM",
+      "lunar_totality_visible": "ytilatot gnirud emit emos ta noziroh eht evoba nooM",
+      "moonrise_moonset_at_contacts": "tcatnoc hcae ta noziroh eht no nooM",
+      "sublunar_track": "daehrevo si nooM eht erehw tniop eht fo kcarT"
     }
   },
   "ui": {
