@@ -1,0 +1,119 @@
+# Lunar shadow model research (issue #323, Phase 0)
+
+## Question
+
+Which lunar shadow model should the API use so that eclipse types, magnitudes, contact times and durations match published references, and how closely?
+
+## Two published references, two conventions
+
+The two catalogs below are both Fred Espenak's, but they use different shadow rules.
+
+- **NASA Five Millennium Canon/Catalog** (eclipse.gsfc.nasa.gov, LEcat5) uses the **Danjon** rule.
+  - Rp = 1.01·πm + πs + Ss
+  - Ru = 1.01·πm + πs − Ss
+  - The 1.01 factor already folds in the 45° oblateness term (1 + 1/85 − 1/594).
+  - The shadows are circular.
+- **EclipseWise / 21st Century Canon of Lunar Eclipses** (Espenak 2014) uses **Herald & Sinnott (2014)**, abbreviated H&S below.
+  - ru = R⊕·πm − Ss + πs
+  - R⊕ = 1 + h − 0.003353·sin²ψ·cos²(δs + f·sinψ)
+  - h = 87 km / 6378.137 km is the height of a notional eclipse-forming layer.
+  - ψ is the position angle of the contact point, measured from east–west and positive to the north. This makes the shadow elliptical.
+  - H&S fitted this model to 22,539 crater timings from 94 eclipses. It is the most observation-based model available.
+- The issue's "1.015 matches NASA" finding was really the proof of concept matching **EclipseWise** durations. Its factor was inflated because it applied the oblateness correction twice (1.01·0.99834·πm).
+
+## Method
+
+- Scripts live in this folder (research only; nothing here is imported by `api/`):
+  - `fetch_sources.py` downloads the NASA and EclipseWise pages into `raw/` (git-ignored).
+  - `parse_catalog.py` and `parse_eclipsewise.py` extract them into `data/nasa_catalog.json` and `data/eclipsewise_contacts.json`. These parsed files are committed, so the analysis can run without re-downloading.
+  - `analyze_shadow_models.py` compares against NASA and writes `data/variants_report.json`.
+  - `analyze_eclipsewise.py` compares against EclipseWise and writes `data/eclipsewise_report.json`. It holds the reference H&S implementation (`geometry`, `hs_factory`, `planar`, `evaluate`).
+- To reproduce, from the repo root with the venv active (a full run takes a few minutes):
+
+  ```powershell
+  python scripts/fetch_de440s.py            # once, if no kernel is available
+  $env:PYTHONPATH="." ; $env:CCV_DE440S_PATH="<path to de440s.bsp>"
+  python -W ignore scripts/research/lunar_shadow_model/analyze_eclipsewise.py
+  python -W ignore scripts/research/lunar_shadow_model/analyze_shadow_models.py
+  ```
+
+  Pass an integer argument to limit the number of eclipses for a quick check.
+- Geometry comes from the app's own DE440s vectors (`eclipse_ephemeris_kernel.sun()`/`moon()`), in TT.
+  - Every quantity compared here (TD contacts, durations, magnitudes, gamma) is independent of ΔT.
+- Each eclipse is sampled every 60 s across ±4.5 h. Contacts are cubic-spline roots, and greatest eclipse is the minimum axis distance.
+- Reference data:
+  - NASA catalog, 1901–2100: 457 eclipses with durations rounded to 0.1 min.
+  - EclipseWise prime pages, 2001–2100: 228 eclipses with every contact to 0.1 s TD, magnitudes to 1e-5 and position angles. They used DE430.
+- For 2001–2100 the two catalogs list the same 228 eclipses with the same types.
+
+## Results
+
+### Against NASA (Danjon), 457 eclipses
+
+Residual = computed − catalog.
+
+| Model | Penumbral duration | Partial duration | Total duration | Magnitudes | Type errors |
+|---|---|---|---|---|---|
+| App today (6371 km sphere, no enlargement) | −251 s mean | −267 s | −290 s | −0.025 | 21 |
+| Proof of concept (double oblateness) | −30 s | −34 s | −40 s | −0.003 | 2 |
+| **Danjon + Moon light-time** | +2.5 s mean, 4.8 RMS | +0.8 s, 2.0 RMS, 4.3 max | −0.6 s, 1.9 RMS, 6.6 max | ±0.0003 | **0** |
+| Chauvenet (Astronomical Almanac) | +263 s | +59 s | +64 s | +0.025 penumbral | 2 |
+
+- For Danjon, greatest eclipse is −0.03 s mean (0.64 RMS) with Moon light-time, against −1.40 s without it.
+- The durations sit within the catalog's ±3 s rounding.
+- The largest penumbral miss (50 s) is 2027-07-18, a grazing penumbral eclipse with magnitude 0.0014. There, duration varies roughly as √magnitude, so a 1e-4 magnitude difference moves the contacts by tens of seconds.
+
+### Against EclipseWise (Herald & Sinnott), 228 eclipses, per-contact residuals (s)
+
+| Model | Greatest | P1/P4 RMS (max) | U1/U4 RMS (max) | U2/U3 RMS (max) | Magnitudes |
+|---|---|---|---|---|---|
+| Danjon | −1.38 | 28 (213) | 24 (72) | 25 (94) | −0.0017 |
+| H&S, elliptical umbra only | −1.38 | 32 (315) | 1.2–1.6 (2.6) | 1.3–1.5 (2.3) | penumbral +0.005 |
+| H&S, both elliptical, + Moon light-time | −0.02 (max 0.09) | 2.1 (17) | 0.27–0.29 (1.2) | 0.17–0.20 (1.1) | ±0.0003 |
+| **H&S, both elliptical, + light-time + planar distance** | **−0.02 (max 0.09)** | **0.70 (7.6)** | **0.39–0.42 (1.6)** | **0.10–0.12 (0.7)** | **±0.0002** |
+
+- Gamma matches to 1e-4, and the position angle at greatest eclipse to 0.03°.
+- Our ψ = 0 penumbral and umbral radii match EclipseWise's listed radii to within 0.03″ on average.
+- With the planar model, the only penumbral contacts off by more than 2 s are on grazing penumbral eclipses: 2027-07-18 (magnitude 0.0014), 2096-06-06 (0.0047) and 2060-11-08.
+
+## Findings that the implementation must reproduce
+
+1. **Moon light-time.** Both catalogs use the apparent Moon (its position at t − d/c, about 1.28 s earlier). The app's `moon()` is geometric, which explains a uniform −1.4 s offset in greatest eclipse and contacts. Fix: evaluate the Moon at t − |r|/c, or equivalently shift the times. The Sun is already light-time corrected.
+2. **Planar axis distance (EclipseWise only).** EclipseWise measures the Moon's offset from the shadow axis as sin θ, an orthographic projection onto the fundamental plane, rather than the true angle θ. At P1 and P4 (θ ≈ 1.5°) this makes a 0.66″ difference (θ³/6), about 1.5 s. The NASA Canon appears to use the angle: planar distance makes its penumbral durations worse (+6 s mean).
+3. **Elliptical penumbra.** For H&S, the penumbra also needs the ψ-dependent R⊕; a circular penumbra misses by up to 5 minutes on grazing events. The sign of the small tilt term f = ±(Ss ± R⊕πs) is immaterial (below 0.1 s).
+4. **Moon radius.** k = 0.2725076 for both shadows; it reproduces EclipseWise's Moon semi-diameter.
+5. **Constants.**
+   - Earth equatorial radius A = 6378.137 km; flattening term 0.003353.
+   - πs = 8.794148″·(AU/ds) and Ss = 959.63″·(AU/ds).
+   - πm = asin(A/dm), where dm is the Moon's geocentric distance.
+   - ψ and δs are measured in the true equator of date (ERFA `pnm06a` rotation from GCRS).
+
+## Fixture corrections found
+
+- `lunar-penumbral-tiny-2016-08-18` is not an eclipse. Neither catalog lists it, and both models give a penumbral magnitude of about −0.008 with gamma 1.559. The case should become a NONE near-miss (or be removed), not have its `known_failure` cleared.
+- `lunar-total-marginal-2015-04-04` comes out total under both models: umbral magnitude 1.0008 (NASA) and 1.0019 (EclipseWise). The fixture's 1.0001 comes from an older EclipseWise statistics page; prefer the catalog values.
+
+## Recommendation
+
+Adopt **Herald & Sinnott with an elliptical umbra and penumbra, Moon light-time and planar axis distance**, validated against EclipseWise. Reasons:
+
+- It is the best observationally supported model, and the one the current Espenak canon (EclipseWise) uses.
+- Every contact reproduces to about 0.5 s RMS. Magnitudes match to 2e-4, and types agree with both NASA and EclipseWise for all 228 eclipses in 2001–2100.
+- Its magnitudes differ from the NASA Canon (Danjon) by only about 0.0017, and its contacts by about 20 s. We can document that difference rather than chase both references.
+- The cost is a ψ-dependent radius. Contacts are still one-dimensional root finds; the radius simply varies with the Moon's direction. The map overlay can draw the shadow as an ellipse, or as a circle at the mean radius.
+
+The alternative is **Danjon with Moon light-time**: circular shadows, simpler code, and an exact match to the NASA Canon (within its 0.1-minute rounding). Its contacts are about 20 s from EclipseWise, which is not observationally preferred.
+
+## Proposed tolerances against EclipseWise, for the Phase 1 tests
+
+| Quantity | Tolerance |
+|---|---|
+| Greatest eclipse | ≤ 1 s |
+| U1–U4 contacts | ≤ 3 s |
+| P1/P4 contacts, penumbral magnitude ≥ 0.05 | ≤ 3 s |
+| P1/P4 contacts, grazing events | ≤ 15 s |
+| Umbral and penumbral magnitude | ≤ 0.0005 |
+| Gamma | ≤ 0.0003 |
+| Type | Exact |
+
+Fixture: a sample of about 15–20 EclipseWise events in a new file `tests/fixtures/eclipsewise_lunar_contacts.json`, recording its source, DE430 and the H&S rule. It should cover total, partial and penumbral cases, the 2006-03-14 total penumbral, the marginal total 2015-04-04, one grazing penumbral (2027-07-18), and 2025-09-07 and 2026-08-28.
