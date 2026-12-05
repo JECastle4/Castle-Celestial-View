@@ -9,7 +9,7 @@ Key Reference: research/verify_eclipse_approach.py (validated implementation)
 import threading
 from collections import OrderedDict
 import numpy as np
-from astropy.coordinates import EarthLocation, SkyCoord
+from astropy.coordinates import EarthLocation
 from astropy.coordinates import GeocentricMeanEcliptic
 import astropy.units as u
 import astropy.constants as const
@@ -19,13 +19,13 @@ from api.services.eclipse_ephemeris import (
 )
 from api.services import eclipse_classification
 from api.services import eclipse_ephemeris_kernel as eclipse_kernel
+from api.services.lunar_shadow import lunar_shadow_geometry
 
 
 # Physical constants (IAU standard)
 R_SUN_KM = const.R_sun.to(u.km).value        # ~695,700 km
 R_MOON_KM = 1737.4                            # km
-R_EARTH_KM = 6371.0                           # km
-LUNAR_MODEL_REVISION = "lunar-shadow-v2-de440s"
+LUNAR_MODEL_REVISION = "lunar-shadow-v3-herald-sinnott-de440s"
 
 # True geocentric location (Earth's center, radius 0). get_body() applies topocentric
 # parallax correction (up to ~1° for the Moon) when given a surface-based location such
@@ -221,17 +221,9 @@ def get_antisolar_separation_deg(time_obj):
 
     This is the relevant separation for lunar eclipse geometry: Earth's umbral/penumbral
     shadow axis points toward the antisolar point, so the Moon must pass near it for a
-    lunar eclipse to occur.
+    lunar eclipse to occur. The Moon is light-time corrected, as in the published canons.
     """
-    sun = eclipse_kernel.sun(time_obj)
-    moon = eclipse_kernel.moon(time_obj)
-    antisolar = SkyCoord(
-        ra=(sun.ra + 180 * u.deg) % (360 * u.deg),
-        dec=-sun.dec,
-        frame='gcrs',
-        obstime=time_obj,
-    )
-    return antisolar.separation(moon).degree
+    return float(np.degrees(lunar_shadow_geometry(time_obj).separation))
 
 
 def find_greatest_eclipse_time(approx_time, is_lunar, search_window_hours=24, iterations=40):
@@ -307,15 +299,6 @@ def get_sun_moon_parameters(time_obj):
     # Sun-Moon separation (used for solar eclipse geometry)
     sun_moon_separation_deg = sun.separation(moon).degree
 
-    # Moon-antisolar separation (used for lunar eclipse geometry)
-    antisolar = SkyCoord(
-        ra=(sun.ra + 180 * u.deg) % (360 * u.deg),
-        dec=-sun.dec,
-        frame='gcrs',
-        obstime=time_obj,
-    )
-    antisolar_separation_deg = antisolar.separation(moon).degree
-
     return {
         'sun_dist_km': sun_dist_km,
         'moon_dist_km': moon_dist_km,
@@ -326,43 +309,6 @@ def get_sun_moon_parameters(time_obj):
         'moon_ecl_lat_deg': moon_ecl.lat.degree,
         'moon_ecl_lon_deg': moon_ecl.lon.degree % 360,
         'sun_moon_separation_deg': sun_moon_separation_deg,
-        'antisolar_separation_deg': antisolar_separation_deg,
-    }
-
-
-def calculate_earth_shadow_cone(time_obj, params=None):
-    """
-    Calculate Earth's shadow cone at Moon distance (for lunar eclipses).
-
-    Meeus Algorithm:
-        umbral_radius = R_earth - (R_sun * d_moon) / d_sun
-        penumbral_radius = R_earth + (R_sun * d_moon) / d_sun
-
-    Args:
-        time_obj: astropy Time object (should be at full moon)
-        params: Optional result from get_sun_moon_parameters(time_obj)
-
-    Returns:
-        dict with umbral and penumbral radii (km and angular)
-    """
-    if params is None:
-        params = get_sun_moon_parameters(time_obj)
-    sun_dist = params['sun_dist_km']
-    moon_dist = params['moon_dist_km']
-
-    # Umbral radius at Moon distance (dark shadow)
-    umbral_radius_km = R_EARTH_KM - (R_SUN_KM * moon_dist) / sun_dist
-    umbral_radius_ang = np.degrees(np.arctan(umbral_radius_km / moon_dist))
-
-    # Penumbral radius at Moon distance (faint shadow)
-    penumbral_radius_km = R_EARTH_KM + (R_SUN_KM * moon_dist) / sun_dist
-    penumbral_radius_ang = np.degrees(np.arctan(penumbral_radius_km / moon_dist))
-
-    return {
-        'umbral_radius_km': umbral_radius_km,
-        'penumbral_radius_km': penumbral_radius_km,
-        'umbral_radius_ang': umbral_radius_ang,
-        'penumbral_radius_ang': penumbral_radius_ang,
     }
 
 
@@ -407,30 +353,28 @@ def calculate_moon_shadow_cone(time_obj, params=None):
 
 def classify_lunar_eclipse_type(time_obj):
     """
-    Classify lunar eclipse type using magnitude calculations.
+    Classify lunar eclipse type from the Herald & Sinnott shadow model.
 
-    Magnitude = (shadow_radius + moon_radius - separation) / (2 * moon_radius)
+    Magnitude = (shadow_radius + moon_radius - axis_distance) / (2 * moon_radius)
 
-    This is the standard astronomical definition: it properly accounts for the actual
-    angular separation between the Moon and the shadow axis (antisolar point), rather
-    than assuming the Moon passes exactly through the shadow axis (separation = 0), which
-    would significantly overestimate the magnitude. Best accuracy requires time_obj to be
-    the instant of greatest eclipse (see find_greatest_eclipse_time), not just any full
-    moon instant.
+    The shadow radii are elliptical (they depend on the Moon's position angle) and the
+    Moon is light-time corrected; see api.services.lunar_shadow. Best accuracy requires
+    time_obj to be the instant of greatest eclipse (see find_greatest_eclipse_time),
+    not just any full moon instant.
 
     Classification:
         mag > 1.0  → TOTAL (moon fully in dark umbra)
         mag 0-1.0  → PARTIAL (moon partially in umbra)
         mag < 0, penumbral > 0 → PENUMBRAL (penumbra only)
 
-    Phase 2.2 Optimization: Results are cached to avoid redundant parameter calculations
-    and shadow-cone computations when the same lunar eclipse is analyzed multiple times.
+    Phase 2.2 Optimization: Results are cached to avoid redundant shadow computations
+    when the same lunar eclipse is analyzed multiple times.
 
     Args:
         time_obj: astropy Time object
 
     Returns:
-        dict with eclipse type and magnitude values
+        dict with eclipse type, magnitudes, true axis separation and signed gamma
     """
     # Cache key for lunar eclipse classification (Phase 2.2 optimization)
     cache_key = time_obj.iso
@@ -440,16 +384,9 @@ def classify_lunar_eclipse_type(time_obj):
     if cached_result is not None:
         return cached_result
 
-    params = get_sun_moon_parameters(time_obj)
-    shadow = calculate_earth_shadow_cone(time_obj)
-
-    moon_ang_radius = params['moon_ang_radius_deg']
-    separation = params['antisolar_separation_deg']
-    umbral_radius_ang = shadow['umbral_radius_ang']
-    penumbral_radius_ang = shadow['penumbral_radius_ang']
-
-    umbral_mag = (umbral_radius_ang + moon_ang_radius - separation) / (2 * moon_ang_radius)
-    penumbral_mag = (penumbral_radius_ang + moon_ang_radius - separation) / (2 * moon_ang_radius)
+    shadow = lunar_shadow_geometry(time_obj)
+    umbral_mag = shadow.umbral_magnitude
+    penumbral_mag = shadow.penumbral_magnitude
 
     # Classification
     if umbral_mag > 1.0:
@@ -465,7 +402,8 @@ def classify_lunar_eclipse_type(time_obj):
         'eclipse_type': eclipse_type,
         'umbral_magnitude': round(umbral_mag, 4),
         'penumbral_magnitude': round(penumbral_mag, 4),
-        'angular_separation_deg': round(separation, 4),
+        'angular_separation_deg': round(float(np.degrees(shadow.separation)), 4),
+        'gamma': round(shadow.gamma, 4),
     }
 
     # Cache the result (Phase 2.2 optimization)

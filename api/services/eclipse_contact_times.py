@@ -13,10 +13,7 @@ Global, not observer-specific. Solar footprints use the canonical WGS84 model.
 
 import astropy.units as u
 
-from api.services.eclipse_detection import (
-    get_sun_moon_parameters,
-    calculate_earth_shadow_cone,
-)
+from api.services.lunar_shadow import lunar_shadow_geometry
 from api.services import eclipse_classification
 
 
@@ -78,27 +75,14 @@ def calculate_lunar_contact_times(greatest_eclipse_time, search_window_hours=6):
         dict with ISO datetime strings for p1, u1, u2, u3, u4, p4 (None if that
         contact does not occur, e.g. u2/u3 are None unless the eclipse is TOTAL)
     """
-    def shadow_params(t):
-        params = get_sun_moon_parameters(t)
-        shadow = calculate_earth_shadow_cone(t, params)
-        return (
-            params['moon_ang_radius_deg'],
-            params['antisolar_separation_deg'],
-            shadow['umbral_radius_ang'],
-            shadow['penumbral_radius_ang'],
-        )
-
     def penumbral_margin(t):
-        moon_r, sep, _umbral_r, penumbral_r = shadow_params(t)
-        return (penumbral_r + moon_r) - sep
+        return lunar_shadow_geometry(t).penumbral_margin
 
     def umbral_margin(t):
-        moon_r, sep, umbral_r, _penumbral_r = shadow_params(t)
-        return (umbral_r + moon_r) - sep
+        return lunar_shadow_geometry(t).umbral_margin
 
     def total_margin(t):
-        moon_r, sep, umbral_r, _penumbral_r = shadow_params(t)
-        return (umbral_r - moon_r) - sep
+        return lunar_shadow_geometry(t).total_margin
 
     t0 = greatest_eclipse_time
     window = search_window_hours * u.hour
