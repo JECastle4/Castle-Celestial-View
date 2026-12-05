@@ -19,6 +19,7 @@ from api.models_visibility_map import (
 )
 from api.services import eclipse_surface_geometry as sg
 from api.services.eclipse_classification import MODEL_REVISION, classify_solar_eclipse
+from api.services.eclipse_detection import LUNAR_MODEL_REVISION
 from api.services.eclipse_ephemeris_kernel import verify_kernel
 from api.services.eclipse_time_model import (
     SUPPORTED_END_ISO, SUPPORTED_START_ISO, delta_t, support_status,
@@ -57,8 +58,15 @@ def parse_event_id(event_id):
     return f"{match[1]}-{match[2]}-{match[3]}"
 
 
-def current_revision():
+def event_kind(event_id):
+    """``lunar`` for ``lunar-...`` ids, otherwise ``solar`` (malformed ids fail later)."""
+    return "lunar" if (event_id or "").startswith("lunar-") else "solar"
+
+
+def current_revision(kind="solar"):
     """Classification revision shared with the event calendar."""
+    if kind == "lunar":
+        return LUNAR_MODEL_REVISION
     return MODEL_REVISION
 
 
@@ -314,10 +322,14 @@ def _calendar_type(new_moon):
 
 
 def compute_visibility_map(event_id):
-    """Build the visibility-map response for an event id.
+    """Build the visibility-map response for a solar or lunar event id.
 
     Raises EventIdError, EventNotFoundError, EphemerisUnavailableError.
     """
+    if event_kind(event_id) == "lunar":
+        # Imported lazily: the lunar module builds on this one.
+        from api.services.lunar_visibility_map import compute_lunar_visibility_map  # pylint: disable=import-outside-toplevel
+        return compute_lunar_visibility_map(event_id)
     date_str = parse_event_id(event_id)
     if support_status(Time(date_str, scale="utc")) != "supported":
         return _unsupported(event_id, date_str)
@@ -454,4 +466,4 @@ def central_pieces_shapely(geometry):
 
 
 __all__ = ["compute_visibility_map", "EventIdError", "EventNotFoundError", "current_revision",
-           "parse_event_id", "GEOMETRY_REVISION"]
+           "event_kind", "parse_event_id", "GEOMETRY_REVISION"]

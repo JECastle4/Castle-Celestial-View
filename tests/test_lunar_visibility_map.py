@@ -1,15 +1,23 @@
-"""Lunar visibility geometry (issue #323, phase 2)."""
+"""Lunar visibility geometry and endpoint contract (issue #323)."""
 import numpy as np
 import pytest
 import shapely
 from astropy import units as u
 from astropy.time import Time
 from erfa import gd2gc
-from shapely.geometry import Point
+from fastapi.testclient import TestClient
+from shapely.geometry import Point, shape
 
+from api.cache import clear_response_cache
+from api.main import app
 from api.services import eclipse_surface_geometry as sg
+from api.services import eclipse_visibility_map as visibility_map
 from api.services import lunar_visibility_map as lvm
+from api.services.eclipse_detection import LUNAR_MODEL_REVISION
 from api.services.eclipse_time_model import delta_t
+
+client = TestClient(app)
+PATH = "/api/v1/astronomical-events/{}/visibility-map"
 
 
 @pytest.fixture(scope="module")
@@ -145,3 +153,63 @@ def test_window_sampling_includes_end_points():
     times = lvm._window_times(start, start + 1000 * u.s, 60.0)  # pylint: disable=protected-access
     assert times[0] == start and (times[-1] - start).to_value(u.s) == pytest.approx(1000.0)
     assert np.max(np.diff(times.jd) * 86400) <= 60.0 + 1e-6
+
+
+class TestEndpoint:
+    @pytest.fixture(autouse=True)
+    def _clean(self):
+        clear_response_cache()
+        yield
+        clear_response_cache()
+
+    def test_total_eclipse_contract(self):
+        body = client.get(PATH.format("lunar-2025-09-07")).json()
+        assert body["map_status"] == "ready" and body["revision"] == LUNAR_MODEL_REVISION
+        event = body["event"]
+        assert event["kind"] == "lunar" and event["global_eclipse_type"] == "TOTAL"
+        assert set(event["contacts"]) == {"p1", "u1", "u2", "u3", "u4", "p4"}
+        assert event["umbral_magnitude"] > 1 and event["greatest_eclipse"]["lon"] == pytest.approx(86.6, abs=0.5)
+        assert body["horizon_model"] == {
+            "shadow_model": "herald-sinnott-2014", "horizon": "moon_centre_geometric",
+            "refraction": "none", "limb_profile": "none"}
+        assert all(layer["available"] for layer in body["layers"])
+        features = body["geometry"]["features"]
+        assert {f["properties"]["layer"] for f in features} == set(lvm.LAYERS)
+        horizons = [f for f in features if f["properties"]["layer"] == "moonrise_moonset_at_contacts"]
+        assert [f["properties"]["contact"] for f in horizons] == ["p1", "u1", "u2", "u3", "u4", "p4"]
+        assert all(shape(f["geometry"]).is_valid for f in features)
+
+    def test_partial_eclipse_reports_missing_totality(self):
+        body = client.get(PATH.format("lunar-2026-08-28")).json()
+        layers = {item["layer"]: item for item in body["layers"]}
+        assert layers["lunar_totality_visible"] == {
+            "layer": "lunar_totality_visible", "available": False, "reason": "no_totality"}
+        assert body["event"]["contacts"]["u2"] is None
+
+    def test_penumbral_eclipse_is_a_ready_map(self):
+        body = client.get(PATH.format("lunar-2016-09-16")).json()
+        assert body["map_status"] == "ready" and body["event"]["global_eclipse_type"] == "PENUMBRAL"
+        layers = {item["layer"]: item for item in body["layers"]}
+        assert layers["lunar_umbral_visible"]["reason"] == "no_umbral_phase"
+        assert layers["lunar_any_visible"]["available"]
+
+    def test_ordinary_full_moon_and_unsupported(self):
+        quiet = client.get(PATH.format("lunar-2026-09-26")).json()
+        assert quiet["map_status"] == "not_eclipse" and quiet["geometry"] is None
+        early = client.get(PATH.format("lunar-1850-01-01")).json()
+        assert early["map_status"] == "unsupported" and early["unsupported_reason"] == "before_supported_range"
+        assert early["event"]["kind"] == "lunar"
+
+    def test_revision_check_is_per_kind(self):
+        stale = client.get(PATH.format("lunar-2026-08-28"), params={"revision": "old"})
+        assert stale.status_code == 409
+        assert stale.json()["detail"]["current_revision"] == LUNAR_MODEL_REVISION
+        assert client.get(PATH.format("lunar-2026-08-28"),
+                          params={"revision": LUNAR_MODEL_REVISION}).status_code == 200
+        solar_stale = client.get(PATH.format("solar-2024-04-08"), params={"revision": LUNAR_MODEL_REVISION})
+        assert solar_stale.status_code == 409
+        assert solar_stale.json()["detail"]["current_revision"] == visibility_map.current_revision()
+
+    def test_errors(self):
+        assert client.get(PATH.format("lunar-2026-13-01")).status_code == 422
+        assert client.get(PATH.format("lunar-2026-08-20")).status_code == 404

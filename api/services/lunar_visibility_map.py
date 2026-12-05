@@ -24,8 +24,12 @@ import numpy as np
 import shapely
 from astropy import units as u
 from astropy.time import Time
-from shapely.geometry import MultiLineString
+from shapely.geometry import MultiLineString, Point
 
+from api.models_visibility_map import (
+    EclipseVisibilityMapResponse, HorizonModelInfo, LayerAvailability, MapWarning, ViewHints,
+    VisibilityEvent, VisibilitySummary,
+)
 from api.services import eclipse_surface_geometry as sg
 from api.services.eclipse_contact_times import calculate_lunar_contact_instants
 from api.services.eclipse_detection import (
@@ -33,12 +37,17 @@ from api.services.eclipse_detection import (
 )
 from api.services.eclipse_ephemeris_kernel import moon_light_time, verify_kernel
 from api.services.eclipse_time_model import delta_t, support_status
-from api.services.eclipse_visibility_map import EventIdError, EventNotFoundError
+from api.services.eclipse_visibility_map import (
+    EventIdError, EventNotFoundError, _extents, _feature, _iso_z, _lon_lat, _time_model,
+    _touches_pole,
+)
 from api.services.lunar_shadow import SHADOW_MODEL_ID
 
+GEOMETRY_REVISION = "lunar-visibility-map-v1"
 EVENT_ID_PATTERN = re.compile(r"^lunar-(\d{4})-(\d{2})-(\d{2})$")
-LAYERS = ("lunar_any_visible", "lunar_all_visible", "lunar_umbral_visible",
-          "lunar_totality_visible", "moonrise_moonset_at_contacts", "sublunar_track")
+FEATURE_LAYERS = ("lunar_any_visible", "lunar_all_visible", "lunar_umbral_visible",
+                  "lunar_totality_visible")
+LAYERS = FEATURE_LAYERS + ("moonrise_moonset_at_contacts", "sublunar_track", "greatest_eclipse")
 CONTACT_NAMES = ("p1", "u1", "u2", "u3", "u4", "p4")
 SAMPLE_STEP_S = 60.0
 CAP_VERTICES = 180
@@ -289,8 +298,6 @@ def _add_contact_layers(geometry, contacts, dt_seconds):
     track = _track_line(track_lon, track_lat)
     if track is not None:
         geometry.layers["sublunar_track"] = track
-    geometry.layers["moonrise_moonset_at_contacts"] = shapely.GeometryCollection(
-        [h["geometry"] for h in geometry.contact_horizons])
 
 
 def compute_lunar_geometry(event_id):
@@ -311,6 +318,96 @@ def compute_lunar_geometry(event_id):
     return _build(geometry, full_moon)
 
 
-__all__ = ["compute_lunar_geometry", "LunarVisibilityGeometry", "parse_event_id",
-           "find_full_moon", "horizon_caps", "moon_fixed", "sublunar_points",
-           "EventIdError", "EventNotFoundError", "LAYERS", "HORIZON"]
+def _lunar_event(geometry, **extra):
+    return VisibilityEvent(
+        event_id=geometry.event_id, kind="lunar",
+        syzygy_utc=_iso_z(geometry.syzygy) if geometry.syzygy is not None else None, **extra)
+
+
+def _lunar_response(source, status, **extra):
+    return EclipseVisibilityMapResponse(
+        map_status=status, revision=LUNAR_MODEL_REVISION, geometry_revision=GEOMETRY_REVISION,
+        event=extra.pop("event", None) or _lunar_event(source), **extra)
+
+
+def _lunar_features(geometry, greatest_utc):
+    features = [_feature(geometry.layers[layer], layer)
+                for layer in FEATURE_LAYERS if layer in geometry.layers]
+    features.extend(
+        _feature(h["geometry"], "moonrise_moonset_at_contacts",
+                 contact=h["contact"], time_utc=_iso_z(h["time"]))
+        for h in geometry.contact_horizons)
+    if "sublunar_track" in geometry.layers:
+        features.append(_feature(geometry.layers["sublunar_track"], "sublunar_track"))
+    features.extend(
+        _feature(Point(m["lon"], m["lat"]), "sublunar_track",
+                 contact=m["contact"], time_utc=_iso_z(m["time"]))
+        for m in geometry.track_markers)
+    features.append(_feature(Point(*geometry.sublunar_greatest), "greatest_eclipse",
+                             time_utc=greatest_utc))
+    return features
+
+
+def _lunar_availability(geometry, features):
+    present = {f["properties"]["layer"] for f in features}
+    return [LayerAvailability(layer=name, available=name in present,
+                              reason=None if name in present else geometry.reasons.get(name))
+            for name in LAYERS]
+
+
+def _lunar_view_hints(geometry, greatest_lonlat):
+    visible = geometry.layers.get("lunar_any_visible")
+    north = _touches_pole(visible, 90.0)
+    south = _touches_pole(visible, -90.0)
+    return ViewHints(focus=greatest_lonlat, extents=_extents([visible]),
+                     polar=None, contains_north_pole=north, contains_south_pole=south)
+
+
+def _lunar_ready(geometry):
+    greatest_utc = _iso_z(geometry.greatest)
+    greatest_lonlat = _lon_lat(*geometry.sublunar_greatest)
+    features = _lunar_features(geometry, greatest_utc)
+    dt = geometry.delta_t
+    warnings = []
+    if dt.source != "observed":
+        warnings.append(MapWarning(code=f"delta_t_{dt.source}",
+                                   detail={"uncertainty_seconds": dt.uncertainty_seconds}))
+    event = _lunar_event(
+        geometry, global_eclipse_type=geometry.eclipse_type, maximum_phase=geometry.eclipse_type,
+        greatest_eclipse_utc=greatest_utc, greatest_eclipse=greatest_lonlat,
+        umbral_magnitude=geometry.umbral_magnitude,
+        penumbral_magnitude=geometry.penumbral_magnitude, gamma=geometry.gamma,
+        contacts={name: _iso_z(t) if t is not None else None
+                  for name, t in geometry.contacts.items()})
+    return _lunar_response(
+        geometry, "ready", event=event, time_model=_time_model(dt, geometry.kernel),
+        horizon_model=HorizonModelInfo(
+            shadow_model=geometry.shadow_model, horizon=HORIZON, refraction="none",
+            limb_profile="none"),
+        layers=_lunar_availability(geometry, features),
+        view_hints=_lunar_view_hints(geometry, greatest_lonlat),
+        summary=VisibilitySummary(), warnings=warnings,
+        geometry={"type": "FeatureCollection", "features": features})
+
+
+def compute_lunar_visibility_map(event_id):
+    """Build the lunar visibility-map response for a ``lunar-YYYY-MM-DD`` id.
+
+    Raises EventIdError, EventNotFoundError, EphemerisUnavailableError.
+    """
+    geometry = compute_lunar_geometry(event_id)
+    if geometry.status == "unsupported":
+        status = support_status(Time(geometry.unsupported_date, scale="utc"))
+        reason = "before_supported_range" if status == "unsupported_before" \
+            else "after_supported_range"
+        return _lunar_response(geometry, "unsupported", unsupported_reason=reason,
+                               warnings=[MapWarning(code="outside_supported_range")])
+    if geometry.status == "not_eclipse":
+        return _lunar_response(geometry, "not_eclipse", event=_lunar_event(
+            geometry, global_eclipse_type="NONE", maximum_phase="NONE"))
+    return _lunar_ready(geometry)
+
+
+__all__ = ["compute_lunar_geometry", "compute_lunar_visibility_map", "LunarVisibilityGeometry",
+           "parse_event_id", "find_full_moon", "horizon_caps", "moon_fixed", "sublunar_points",
+           "EventIdError", "EventNotFoundError", "LAYERS", "HORIZON", "GEOMETRY_REVISION"]

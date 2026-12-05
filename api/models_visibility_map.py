@@ -1,4 +1,4 @@
-"""Response models for the solar eclipse visibility-map endpoint (issue #245)."""
+﻿"""Response models for the solar and lunar eclipse visibility-map endpoint (issues #245, #323)."""
 from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
@@ -7,8 +7,14 @@ MapStatus = Literal["ready", "not_eclipse", "unsupported"]
 LayerName = Literal[
     "central_line", "northern_limit", "southern_limit",
     "umbral_path", "partial_envelope", "greatest_eclipse",
+    "lunar_any_visible", "lunar_all_visible", "lunar_umbral_visible",
+    "lunar_totality_visible", "moonrise_moonset_at_contacts", "sublunar_track",
 ]
-LayerReason = Literal["no_central_path", "no_umbra", "limit_not_reached"]
+LayerReason = Literal[
+    "no_central_path", "no_umbra", "limit_not_reached",
+    "no_umbral_phase", "no_totality", "never_visible", "no_common_visibility",
+]
+ContactName = Literal["p1", "u1", "u2", "u3", "u4", "p4"]
 
 
 class LonLat(BaseModel):
@@ -17,16 +23,34 @@ class LonLat(BaseModel):
     lat: float
 
 
-class VisibilityEvent(BaseModel):
-    """Event summary. Fields are null when the event cannot be described."""
-    event_id: str = Field(examples=["solar-2024-04-08"])
-    kind: Literal["solar"] = "solar"
-    syzygy_utc: Optional[str] = Field(None, description="New moon instant, ISO 8601 UTC")
-    global_eclipse_type: Optional[Literal["TOTAL", "ANNULAR", "PARTIAL", "HYBRID", "NONE"]] = None
-    maximum_phase: Optional[Literal["TOTAL", "ANNULAR", "PARTIAL", "NONE"]] = None
+class VisibilityEvent(BaseModel):  # pylint: disable=too-many-instance-attributes
+    """Event summary. Fields are null when the event cannot be described.
+
+    For a lunar event ``greatest_eclipse`` is the sub-lunar point (Moon at the zenith)
+    at greatest eclipse, and the magnitudes, gamma and contacts are filled in.
+    """
+    event_id: str = Field(examples=["solar-2024-04-08", "lunar-2025-09-07"])
+    kind: Literal["solar", "lunar"] = "solar"
+    syzygy_utc: Optional[str] = Field(None, description="New or full moon instant, ISO 8601 UTC")
+    global_eclipse_type: Optional[
+        Literal["TOTAL", "ANNULAR", "PARTIAL", "HYBRID", "PENUMBRAL", "NONE"]] = None
+    maximum_phase: Optional[Literal["TOTAL", "ANNULAR", "PARTIAL", "PENUMBRAL", "NONE"]] = None
     central: Optional[bool] = None
     greatest_eclipse_utc: Optional[str] = None
     greatest_eclipse: Optional[LonLat] = None
+    umbral_magnitude: Optional[float] = None
+    penumbral_magnitude: Optional[float] = None
+    gamma: Optional[float] = None
+    contacts: Optional[dict[ContactName, Optional[str]]] = Field(
+        None, description="Lunar contact instants (ISO 8601 UTC); null where a contact does not occur")
+
+
+class HorizonModelInfo(BaseModel):
+    """Lunar visibility assumptions: what 'Moon above the horizon' means."""
+    shadow_model: str
+    horizon: Literal["moon_centre_geometric"]
+    refraction: Literal["none"]
+    limb_profile: Literal["none"]
 
 
 class TimeModelInfo(BaseModel):
@@ -74,8 +98,11 @@ class FeatureProperties(BaseModel):
     layer: LayerName
     side: Optional[Literal["left", "right"]] = Field(
         None, description="Side of the shadow's direction of motion (limit layers only)")
-    time_utc: Optional[str] = Field(None, description="Greatest-eclipse instant")
+    time_utc: Optional[str] = Field(
+        None, description="Greatest-eclipse instant, or the contact instant for lunar features")
     central: Optional[bool] = None
+    contact: Optional[ContactName] = Field(
+        None, description="Lunar contact a feature belongs to (horizon lines, track markers)")
 
 
 class VisibilityFeature(BaseModel):
@@ -108,6 +135,8 @@ class EclipseVisibilityMapResponse(BaseModel):
     geometry_revision: str
     event: VisibilityEvent
     time_model: Optional[TimeModelInfo] = None
+    horizon_model: Optional[HorizonModelInfo] = Field(
+        None, description="Lunar events only: horizon, refraction and shadow-model assumptions")
     layers: list[LayerAvailability] = Field(default_factory=list)
     view_hints: Optional[ViewHints] = None
     summary: Optional[VisibilitySummary] = None
