@@ -47,7 +47,11 @@ GEOCENTRIC = EarthLocation.from_geocentric(0 * u.km, 0 * u.km, 0 * u.km)
 # impossible and the expensive greatest-eclipse search/shadow geometry can be
 # skipped entirely.
 SOLAR_ECLIPSE_NODE_LIMIT_DEG = 18.5167   # 18°31' major limit - solar eclipse impossible beyond this
-LUNAR_ECLIPSE_NODE_LIMIT_DEG = 12.25     # 12°15' major limit - lunar eclipse impossible beyond this
+# Penumbral-only eclipses (gamma up to ~1.55) reach ~17° from the node. The mean node
+# used here differs from the true node by up to ~1.7°, so 18.8° keeps every catalogued
+# penumbral eclipse in 1900-2100 (the largest sits at 18.42°). The older 12.25° umbral
+# limit silently dropped about a fifth of them.
+LUNAR_ECLIPSE_NODE_LIMIT_DEG = 18.8
 
 # Mean lunar ascending node longitude at J2000.0 and its (retrograde) regression
 # rate - low-order term of Meeus Ch. 47, full regression every ~18.6 years.

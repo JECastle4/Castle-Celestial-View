@@ -223,13 +223,19 @@ def footprint_rings(frame, polygons, limbs):
 
 
 
-def ring_polygons(lon, lat):
-    """Antimeridian- and pole-safe polygons for one surface ring."""
+def ring_polygons(lon, lat, pole=None):
+    """Antimeridian- and pole-safe polygons for one surface ring.
+
+    A ring that circles a pole is closed through that pole. By default the pole is
+    guessed from the mean latitude, which suits small footprints; pass ``pole`` (+90 or
+    -90) when the ring is a near-great circle whose mean latitude says nothing.
+    """
     lon_u = np.degrees(np.unwrap(np.radians(np.append(lon, lon[0]))))
     lat_c = np.append(lat, lat[0])
     winding = int(np.round((lon_u[-1] - lon_u[0]) / 360.0))
     if winding:
-        pole = 90.0 if lat.mean() >= 0 else -90.0
+        if pole is None:
+            pole = 90.0 if lat.mean() >= 0 else -90.0
         coords = list(zip(lon_u, lat_c)) + [(lon_u[-1], pole), (lon_u[0], pole)]
     else:
         coords = list(zip(lon_u[:-1], lat_c[:-1]))
