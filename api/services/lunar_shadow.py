@@ -45,7 +45,7 @@ SOLAR_SEMI_DIAMETER_1AU_RAD = 959.63 * ARCSEC_RAD
 class LunarShadowGeometry:
     """Shadow radii and the Moon's offset from the shadow axis at one instant."""
 
-    axis_distance: float          # sin(theta), radians-equivalent planar distance
+    axis_distance: float          # sin(theta) (2 - sin(theta) sunward of 90 deg), planar distance
     separation: float             # theta, true Moon-to-axis angle (radians)
     penumbral_radius: float
     umbral_radius: float
@@ -118,7 +118,9 @@ def lunar_shadow_geometry(time_obj):
 
     umbral_earth = _earth_radius(psi, sun_dec, 1, -1, solar_semi_diameter, solar_parallax)
     penumbral_earth = _earth_radius(psi, sun_dec, -1, 1, solar_semi_diameter, solar_parallax)
-    axis_distance = math.sin(separation)
+    # sin(theta) is also near zero at new moon; on the sunward side continue it as
+    # 2 - sin(theta), which stays continuous and monotonic and never re-enters the shadow.
+    axis_distance = math.sin(separation) if separation <= math.pi / 2 else 2 - math.sin(separation)
 
     return LunarShadowGeometry(
         axis_distance=axis_distance,

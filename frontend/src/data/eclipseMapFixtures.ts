@@ -189,6 +189,15 @@ export const ECLIPSE_MAP_FIXTURES: Record<string, EclipseVisibilityMapResponse> 
     feature('lunar_any_visible', { type: 'Polygon', coordinates: [closed([[-150, -60], [-60, -80], [20, -60], [20, 60], [-60, 80], [-150, 60]])] }),
     feature('lunar_all_visible', { type: 'Polygon', coordinates: [closed([[-100, -40], [-60, -50], [-30, -30], [-30, 30], [-60, 50], [-100, 40]])] }),
     feature('lunar_umbral_visible', { type: 'Polygon', coordinates: [closed([[-130, -55], [-60, -70], [0, -50], [0, 50], [-60, 70], [-130, 55]])] }),
+    feature('moonrise_moonset_at_contacts', {
+      type: 'MultiLineString',
+      coordinates: [[[-150, -60], [-150, 0], [-150, 60]], [[20, -60], [20, 0], [20, 60]]],
+    }),
+    feature('sublunar_track', { type: 'LineString', coordinates: [[-105, -10.6], [-63, -9.8], [-20, -9]] }),
+    contactMarker('p1', '2026-08-28T01:23:28Z', [-20, -9]),
+    contactMarker('u1', '2026-08-28T02:33:30Z', [-37, -9.3]),
+    contactMarker('u4', '2026-08-28T05:52:12Z', [-88, -10.3]),
+    contactMarker('p4', '2026-08-28T07:02:12Z', [-105, -10.6]),
     feature('greatest_eclipse', { type: 'Point', coordinates: [-63.1, -9.8] }),
   ]),
   // Penumbral: the umbral and totality layers are unavailable.

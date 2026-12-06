@@ -73,3 +73,13 @@ def test_contact_times(computed):
             tolerance = UMBRAL_TOL_S
         actual = Time(contacts[name], scale=greatest.scale)
         assert _seconds_apart(actual, _tt(expected)) <= tolerance, name
+
+
+def test_new_moon_on_shadow_line_is_not_a_lunar_eclipse():
+    """A new moon has sin(theta) near 0 too; the Moon must be on the antisolar side."""
+    new_moon = Time("2024-04-08 18:17:16", scale="utc")  # greatest total solar eclipse
+    result = classify_lunar_eclipse_type(new_moon)
+    assert result["angular_separation_deg"] > 179
+    assert result["eclipse_type"] == "NONE"
+    assert result["umbral_magnitude"] < 0
+    assert result["penumbral_magnitude"] < 0

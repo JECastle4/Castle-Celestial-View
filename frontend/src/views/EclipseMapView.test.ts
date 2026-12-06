@@ -254,6 +254,9 @@ describe('EclipseMapView lunar', () => {
     expect(wrapper.find('.summary').text()).toContain('Partial lunar eclipse');
     const reasons = wrapper.findAll('[data-testid="map-layer-reasons"] li');
     expect(reasons.map((r) => r.text())).toEqual([expect.stringContaining('Partial eclipse')]);
+    const response = getFixtureMapResponse('lunar-2026-08-28')!;
+    expect(response.layers.filter((l) => !l.available).map((l) => l.layer)).toEqual(['lunar_totality_visible']);
+    expect(wrapper.findAll('.contact-list li').map((r) => r.attributes('data-contact'))).toEqual(['p1', 'u1', 'u4', 'p4']);
   });
 
   it('keeps the solar partial-only notice for solar events only', async () => {
