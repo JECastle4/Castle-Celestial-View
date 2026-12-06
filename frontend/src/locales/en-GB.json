@@ -316,7 +316,26 @@
 			"lunar_totality_visible": "Moon above the horizon at some time during totality",
 			"moonrise_moonset_at_contacts": "Moon on the horizon at each contact",
 			"sublunar_track": "Track of the point where the Moon is overhead",
-			"sublunar_contacts": "Where the Moon is overhead at each contact time (P1 to P4)"
+			"sublunar_contacts": "Where the Moon is overhead at each contact, labelled on the map"
+		},
+		"contacts": {
+			"labels": {
+				"p1": "P1",
+				"u1": "U1",
+				"u2": "U2",
+				"u3": "U3",
+				"u4": "U4",
+				"p4": "P4"
+			},
+			"meanings": {
+				"p1": "Penumbral eclipse begins",
+				"u1": "Partial eclipse begins",
+				"u2": "Total eclipse begins",
+				"u3": "Total eclipse ends",
+				"u4": "Partial eclipse ends",
+				"p4": "Penumbral eclipse ends"
+			},
+			"entry": "{meaning}, {time} UTC"
 		}
 	},
 	"ui": {

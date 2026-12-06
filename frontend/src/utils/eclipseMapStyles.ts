@@ -2,8 +2,11 @@ import Style from 'ol/style/Style';
 import Stroke from 'ol/style/Stroke';
 import Fill from 'ol/style/Fill';
 import CircleStyle from 'ol/style/Circle';
+import Text from 'ol/style/Text';
 import type { FeatureLike } from 'ol/Feature';
-import type { VisibilityLayerId } from '@/types/eclipseMap.types';
+import type { LunarContactName, VisibilityLayerId } from '@/types/eclipseMap.types';
+
+export const LUNAR_CONTACT_ORDER: LunarContactName[] = ['p1', 'u1', 'u2', 'u3', 'u4', 'p4'];
 
 // Shared with the legend so swatches always match the map.
 export const LAYER_COLORS: Record<VisibilityLayerId, { stroke: string; fill?: string; dash?: number[]; width: number }> = {
@@ -67,4 +70,41 @@ export function visibilityStyle(feature: FeatureLike): Style | undefined {
   const type = feature.getGeometry()?.getType();
   const isPolygon = type === 'Polygon' || type === 'MultiPolygon';
   return styleFor(layer, feature.get('outline') ? 'outline' : isPolygon ? 'fill' : 'full');
+}
+
+export type ContactLabelResolver = (contact: string) => string | undefined;
+
+const labelCache = new Map<string, Style>();
+
+// Consecutive contacts alternate above and below the track so close pairs (such as a short totality's U2 and U3) do not overlap.
+function contactLabelStyle(text: string, below: boolean): Style {
+  const key = `${below ? 'below' : 'above'}:${text}`;
+  const cached = labelCache.get(key);
+  if (cached) return cached;
+  const style = new Style({
+    text: new Text({
+      text,
+      font: 'bold 12px system-ui, sans-serif',
+      fill: new Fill({ color: '#111111' }),
+      stroke: new Stroke({ color: '#ffffff', width: 3 }),
+      offsetY: below ? 12 : -12,
+    }),
+    zIndex: (LAYER_Z_INDEX.sublunar_track ?? 1) + 1,
+  });
+  labelCache.set(key, style);
+  return style;
+}
+
+/** Like visibilityStyle, but also labels the sub-lunar contact markers (P1, U1, ...) using `labelFor`. */
+export function createVisibilityStyle(labelFor: ContactLabelResolver) {
+  return (feature: FeatureLike): Style | Style[] | undefined => {
+    const base = visibilityStyle(feature);
+    const contact = feature.get('contact');
+    const isMarker = feature.get('layer') === 'sublunar_track' && feature.getGeometry()?.getType() === 'Point';
+    if (!base || !isMarker || typeof contact !== 'string') return base;
+    const text = labelFor(contact);
+    if (!text) return base;
+    const order = LUNAR_CONTACT_ORDER.indexOf(contact as LunarContactName);
+    return [base, contactLabelStyle(text, order % 2 === 1)];
+  };
 }

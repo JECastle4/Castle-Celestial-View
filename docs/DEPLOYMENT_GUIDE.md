@@ -209,8 +209,9 @@ Deploy generated `robots.txt`, `sitemap.xml` and both versioned PNG files under
 `social/`. Discovery files revalidate; versioned sharing images are cached for a
 year. Explicit nginx locations return **404** when these files are absent,
 never a successful SPA document, and inherit the server's security headers.
-The sitemap contains four Home/Events URLs, not About, development locales or
-date/location/filter combinations. Robots permits public crawling; it is not
+The sitemap contains the Home, Events and body information pages in each
+production locale, not About, development locales, per-event eclipse map deep
+links or date/location/filter combinations. Robots permits public crawling; it is not
 access control. Protect non-production deployments separately (authentication
 and/or an appropriate indexing policy), rather than changing the public sitemap.
 

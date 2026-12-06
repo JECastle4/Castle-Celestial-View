@@ -3,6 +3,7 @@
 // (standard, polar and antimeridian cases) until the backend endpoint is live.
 import type {
   EclipseVisibilityMapResponse,
+  LunarContactName,
   Position,
   VisibilityFeature,
   VisibilityLayerId,
@@ -12,6 +13,13 @@ const feature = (layer: VisibilityLayerId, geometry: VisibilityFeature['geometry
   type: 'Feature',
   geometry,
   properties: { layer },
+});
+
+// A sub-lunar contact marker, as the API emits it on the sublunar_track layer.
+const contactMarker = (contact: LunarContactName, time: string, coordinates: Position): VisibilityFeature => ({
+  type: 'Feature',
+  geometry: { type: 'Point', coordinates },
+  properties: { layer: 'sublunar_track', contact, time_utc: time },
 });
 
 const offset = (line: Position[], dLat: number): Position[] =>
@@ -106,6 +114,7 @@ function lunarReady(
   date: string,
   type: 'TOTAL' | 'PARTIAL' | 'PENUMBRAL',
   time: string,
+  contacts: Partial<Record<LunarContactName, string | null>>,
   features: VisibilityFeature[]
 ): EclipseVisibilityMapResponse {
   const mark = features.find((f) => f.properties.layer === 'greatest_eclipse');
@@ -129,6 +138,7 @@ function lunarReady(
       greatest_eclipse: coords ? { lon: coords[0], lat: coords[1] } : null,
       umbral_magnitude: { TOTAL: 1.178, PARTIAL: 0.93, PENUMBRAL: -0.28 }[type],
       penumbral_magnitude: { TOTAL: 2.26, PARTIAL: 1.96, PENUMBRAL: 0.83 }[type],
+      contacts,
     },
     time_model: timeModel,
     layers: LUNAR_LAYERS.map((layer) => ({
@@ -150,7 +160,10 @@ function lunarReady(
 
 export const ECLIPSE_MAP_FIXTURES: Record<string, EclipseVisibilityMapResponse> = {
   // Lunar fixtures: nested visibility polygons, horizon lines and a sub-lunar track.
-  'lunar-2025-03-14': lunarReady('2025-03-14', 'TOTAL', '2025-03-14 06:58:47.000', [
+  'lunar-2025-03-14': lunarReady('2025-03-14', 'TOTAL', '2025-03-14 06:58:47.000', {
+    p1: '2025-03-14T03:57:28Z', u1: '2025-03-14T05:09:40Z', u2: '2025-03-14T06:26:06Z',
+    u3: '2025-03-14T07:31:26Z', u4: '2025-03-14T08:47:52Z', p4: '2025-03-14T10:00:09Z',
+  }, [
     feature('lunar_any_visible', { type: 'Polygon', coordinates: [closed([[-170, -60], [-60, -80], [30, -60], [30, 60], [-60, 80], [-170, 60]])] }),
     feature('lunar_all_visible', { type: 'Polygon', coordinates: [closed([[-120, -40], [-60, -50], [-20, -30], [-20, 30], [-60, 50], [-120, 40]])] }),
     feature('lunar_umbral_visible', { type: 'Polygon', coordinates: [closed([[-150, -55], [-60, -70], [10, -50], [10, 50], [-60, 70], [-150, 55]])] }),
@@ -160,17 +173,28 @@ export const ECLIPSE_MAP_FIXTURES: Record<string, EclipseVisibilityMapResponse> 
       coordinates: [[[-170, -60], [-170, 0], [-170, 60]], [[30, -60], [30, 0], [30, 60]]],
     }),
     feature('sublunar_track', { type: 'LineString', coordinates: [[-100, 2], [-70, 3], [-40, 4]] }),
+    contactMarker('p1', '2025-03-14T03:57:28Z', [-40, 4]),
+    contactMarker('u1', '2025-03-14T05:09:40Z', [-52, 3.6]),
+    contactMarker('u2', '2025-03-14T06:26:06Z', [-63, 3.2]),
+    contactMarker('u3', '2025-03-14T07:31:26Z', [-76, 2.8]),
+    contactMarker('u4', '2025-03-14T08:47:52Z', [-88, 2.4]),
+    contactMarker('p4', '2025-03-14T10:00:09Z', [-100, 2]),
     feature('greatest_eclipse', { type: 'Point', coordinates: [-69.2, 3.1] }),
   ]),
   // Partial: the totality layer is unavailable.
-  'lunar-2026-08-28': lunarReady('2026-08-28', 'PARTIAL', '2026-08-28 04:12:57.000', [
+  'lunar-2026-08-28': lunarReady('2026-08-28', 'PARTIAL', '2026-08-28 04:12:57.000', {
+    p1: '2026-08-28T01:23:28Z', u1: '2026-08-28T02:33:30Z', u2: null,
+    u3: null, u4: '2026-08-28T05:52:12Z', p4: '2026-08-28T07:02:12Z',
+  }, [
     feature('lunar_any_visible', { type: 'Polygon', coordinates: [closed([[-150, -60], [-60, -80], [20, -60], [20, 60], [-60, 80], [-150, 60]])] }),
     feature('lunar_all_visible', { type: 'Polygon', coordinates: [closed([[-100, -40], [-60, -50], [-30, -30], [-30, 30], [-60, 50], [-100, 40]])] }),
     feature('lunar_umbral_visible', { type: 'Polygon', coordinates: [closed([[-130, -55], [-60, -70], [0, -50], [0, 50], [-60, 70], [-130, 55]])] }),
     feature('greatest_eclipse', { type: 'Point', coordinates: [-63.1, -9.8] }),
   ]),
   // Penumbral: the umbral and totality layers are unavailable.
-  'lunar-2027-02-20': lunarReady('2027-02-20', 'PENUMBRAL', '2027-02-20 23:13:00.000', [
+  'lunar-2027-02-20': lunarReady('2027-02-20', 'PENUMBRAL', '2027-02-20 23:13:00.000', {
+    p1: '2027-02-20T21:13:00Z', u1: null, u2: null, u3: null, u4: null, p4: '2027-02-21T01:13:00Z',
+  }, [
     feature('lunar_any_visible', { type: 'Polygon', coordinates: [closed([[-20, -60], [60, -80], [150, -60], [150, 60], [60, 80], [-20, 60]])] }),
     feature('lunar_all_visible', { type: 'Polygon', coordinates: [closed([[20, -40], [60, -50], [100, -30], [100, 30], [60, 50], [20, 40]])] }),
     feature('moonrise_moonset_at_contacts', {
@@ -178,6 +202,8 @@ export const ECLIPSE_MAP_FIXTURES: Record<string, EclipseVisibilityMapResponse> 
       coordinates: [[[-20, -60], [-20, 0], [-20, 60]], [[150, -60], [150, 0], [150, 60]]],
     }),
     feature('sublunar_track', { type: 'LineString', coordinates: [[40, 6], [64, 6.4], [90, 7]] }),
+    contactMarker('p1', '2027-02-20T21:13:00Z', [90, 7]),
+    contactMarker('p4', '2027-02-21T01:13:00Z', [40, 6]),
     feature('greatest_eclipse', { type: 'Point', coordinates: [63.8, 6.4] }),
   ]),
   'solar-2024-04-08': ready('2024-04-08', 'TOTAL', '2024-04-08 18:17:16.000', buildPath(

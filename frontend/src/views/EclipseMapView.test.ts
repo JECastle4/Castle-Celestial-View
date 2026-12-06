@@ -53,9 +53,32 @@ describe('EclipseMapLegend', () => {
     });
     expect(wrapper.findAll('li')).toHaveLength(7);
     expect(wrapper.findAll('.swatch.line')).toHaveLength(3);
-    expect(wrapper.find('[data-testid="legend-sublunar-contacts"]').text()).toContain('contact time');
+    expect(wrapper.find('[data-testid="legend-sublunar-contacts"]').text()).toContain('labelled on the map');
+    expect(wrapper.find('.contact-list').exists()).toBe(false);
     expect((await axe(wrapper.element as HTMLElement)).violations).toHaveLength(0);
     wrapper.unmount();
+  });
+
+  it('explains only the contacts the eclipse has, with their UTC times', async () => {
+    const contacts = getFixtureMapResponse('lunar-2027-02-20')!.event.contacts;
+    const wrapper = mount(EclipseMapLegend, { props: { layers: ['sublunar_track'], contacts }, attachTo: document.body });
+    const rows = wrapper.findAll('.contact-list li');
+    expect(rows.map((r) => r.attributes('data-contact'))).toEqual(['p1', 'p4']);
+    expect(rows[0].find('strong').text()).toBe('P1');
+    expect(rows[0].text()).toContain('Penumbral eclipse begins');
+    expect(rows[0].text()).toMatch(/20 Feb.*21:13 UTC/);
+    expect(rows[1].text()).toMatch(/Penumbral eclipse ends, 21 Feb.*01:13 UTC/);
+    expect((await axe(wrapper.element as HTMLElement)).violations).toHaveLength(0);
+    wrapper.unmount();
+  });
+
+  it('lists all six contacts of a total eclipse and omits a time it cannot read', () => {
+    const contacts = { ...getFixtureMapResponse('lunar-2025-03-14')!.event.contacts, u3: 'not a time' };
+    const wrapper = mount(EclipseMapLegend, { props: { layers: ['sublunar_track'], contacts } });
+    const rows = wrapper.findAll('.contact-list li');
+    expect(rows.map((r) => r.find('strong').text())).toEqual(['P1', 'U1', 'U2', 'U3', 'U4', 'P4']);
+    expect(rows[2].text()).toContain('Total eclipse begins');
+    expect(rows[3].text()).toBe('U3 Total eclipse ends');
   });
 });
 
@@ -210,6 +233,7 @@ describe('EclipseMapView lunar', () => {
     expect(wrapper.find('[data-testid="map-partial-only"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="map-layer-reasons"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="map"]').attributes('data-view')).toBe('world');
+    expect(wrapper.findAll('.contact-list li')).toHaveLength(6);
     expect((await axe(wrapper.element as HTMLElement)).violations).toHaveLength(0);
     wrapper.unmount();
   });

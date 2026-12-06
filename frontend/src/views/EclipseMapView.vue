@@ -41,7 +41,7 @@
             <EclipseVisibilityMap :geometry="response.geometry" :view="view" @update:view="setView" />
           </div>
           <aside class="map-side">
-            <EclipseMapLegend :layers="availableLayers" />
+            <EclipseMapLegend :layers="availableLayers" :contacts="response.event.contacts" />
             <p v-if="isLunar" class="note" data-testid="map-horizon-note">{{ t('eclipseMap.lunarHorizonNote') }}</p>
             <p class="note">{{ isPolarView ? t('eclipseMap.map.polarNote') : t('eclipseMap.map.mercatorNote') }}</p>
             <p v-if="timeModelText" class="note">{{ timeModelText }}</p>
