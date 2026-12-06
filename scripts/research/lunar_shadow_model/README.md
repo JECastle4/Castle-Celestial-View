@@ -69,7 +69,7 @@ Residual = computed − catalog.
 
 - For Danjon, greatest eclipse is −0.03 s mean (0.64 RMS) with Moon light-time, against −1.40 s without it.
 - The durations sit within the catalog's ±3 s rounding.
-- The largest penumbral miss (50 s) is 2027-07-18, a grazing penumbral eclipse with magnitude 0.0014. There, duration varies roughly as √magnitude, so a 1e-4 magnitude difference moves the contacts by tens of seconds.
+- The largest penumbral miss (50 s) is 2027-07-18, a grazing penumbral eclipse with NASA (Danjon) penumbral magnitude 0.0014 (EclipseWise, H&S: 0.0032). There, duration varies roughly as √magnitude, so a 1e-4 magnitude difference moves the contacts by tens of seconds.
 
 ### Against EclipseWise (Herald & Sinnott), 228 eclipses, per-contact residuals (s)
 
@@ -82,7 +82,7 @@ Residual = computed − catalog.
 
 - Gamma matches to 1e-4, and the position angle at greatest eclipse to 0.03°.
 - Our ψ = 0 penumbral and umbral radii match EclipseWise's listed radii to within 0.03″ on average.
-- With the planar model, the only penumbral contacts off by more than 2 s are on grazing penumbral eclipses: 2027-07-18 (magnitude 0.0014), 2096-06-06 (0.0047) and 2060-11-08.
+- With the planar model, the only penumbral contacts off by more than 2 s are on grazing penumbral eclipses (EclipseWise penumbral magnitudes): 2027-07-18 (0.0032), 2096-06-06 (0.0064) and 2060-11-08 (0.029).
 
 ## Findings that the implementation must reproduce
 
@@ -99,7 +99,7 @@ Residual = computed − catalog.
 ## Fixture corrections found
 
 - `lunar-penumbral-tiny-2016-08-18` is not an eclipse. Neither catalog lists it, and both models give a penumbral magnitude of about −0.008 with gamma 1.559. The case should become a NONE near-miss (or be removed), not have its `known_failure` cleared.
-- `lunar-total-marginal-2015-04-04` comes out total under both models: umbral magnitude 1.0008 (NASA) and 1.0019 (EclipseWise). The fixture's 1.0001 comes from an older EclipseWise statistics page; prefer the catalog values.
+- `lunar-total-marginal-2015-04-04` comes out total under both models: umbral magnitude 1.0008 (NASA, Danjon) and 1.0019 (EclipseWise, H&S). The fixture's 1.0001 came from an older EclipseWise statistics page; it now uses the catalog value 1.0019.
 
 ## Recommendation
 
@@ -147,7 +147,7 @@ Results (residual = production − EclipseWise):
 | Gamma | 0.0001 | 0.0001 |
 
 - Types, the set of contacts that occur, and the sign of gamma agree for all 228 eclipses.
-- The grazing outliers are 2027-07-18 (penumbral magnitude 0.0032) and 2096-06-06 (0.0064). The Moon only just touches the penumbra, so a magnitude difference of about 1e-5 moves P1 and P4 by seconds. The tests allow 15 s for these.
+- The grazing outliers are 2027-07-18 (EclipseWise penumbral magnitude 0.0032) and 2096-06-06 (0.0064). The Moon only just touches the penumbra, so a magnitude difference of about 1e-5 moves P1 and P4 by seconds. The tests allow 15 s for these.
 - Gamma is the planar axis distance in Earth radii. It is physical only near full moon; on the sunward side the axis distance is continued as 2 − sin θ, so gamma is large there (about 112 at new moon) and the type is NONE.
 
 ## Visibility-map sweep (production audit)
