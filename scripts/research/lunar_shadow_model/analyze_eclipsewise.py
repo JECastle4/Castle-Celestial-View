@@ -102,8 +102,9 @@ def evaluate(g, radii):
     sm = np.arcsin(K_MOON * A_KM / g["dm"])
     at = lambda arr: float(CubicSpline(t, arr)(tg))
     sep_g = float(sp(tg))
+    axis_distance = sep_g if getattr(radii, "planar", False) else math.sin(sep_g)
     out = {"greatest_s": tg, "pa_greatest": at(np.unwrap(np.radians(g["pa"]))) * 180 / math.pi % 360,
-           "gamma": math.copysign(math.sin(sep_g) * at(g["dm"]) / A_KM, at(g["north"])),
+           "gamma": math.copysign(axis_distance * at(g["dm"]) / A_KM, at(g["north"])),
            "pen_mag": (at(rp) + at(sm) - sep_g) / (2 * at(sm)),
            "umb_mag": (at(ru) + at(sm) - sep_g) / (2 * at(sm)), "contacts": {}}
     for (c1, c2), y in ((("P1", "P4"), sep - (rp + sm)), (("U1", "U4"), sep - (ru + sm)), (("U2", "U3"), sep - (ru - sm))):

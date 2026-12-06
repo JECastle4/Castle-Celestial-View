@@ -121,7 +121,7 @@ The alternative is **Danjon with Moon light-time**: circular shadows, simpler co
 | P1/P4 contacts, penumbral magnitude ≥ 0.05 | ≤ 3 s |
 | P1/P4 contacts, grazing events | ≤ 15 s |
 | Umbral and penumbral magnitude | ≤ 0.0005 |
-| Gamma | ≤ 0.0003 |
+| Gamma | ≤ 0.0002 |
 | Type | Exact |
 
 Fixture: a sample of about 15–20 EclipseWise events in a new file `tests/fixtures/eclipsewise_lunar_contacts.json`, recording its source, DE430 and the H&S rule. It should cover total, partial and penumbral cases, the 2006-03-14 total penumbral, the marginal total 2015-04-04, one grazing penumbral (2027-07-18), and 2025-09-07 and 2026-08-28.

@@ -101,9 +101,10 @@ def evaluate(g, radii):
     rp, ru, smp, smu = radii(g)
     at = lambda arr: float(CubicSpline(t, arr)(tg))
     sep_g = float(sp(tg))
+    axis_distance = sep_g if getattr(radii, "planar", False) else math.sin(sep_g)
     out = {
         "greatest_s": tg,
-        "gamma": at(g["north"]) and math.copysign(math.sin(sep_g) * at(g["dm"]) / A_KM, at(g["north"])),
+        "gamma": at(g["north"]) and math.copysign(axis_distance * at(g["dm"]) / A_KM, at(g["north"])),
         "pen_mag": (at(rp) + at(smp) - sep_g) / (2 * at(smp)),
         "umb_mag": (at(ru) + at(smu) - sep_g) / (2 * at(smu)),
     }
