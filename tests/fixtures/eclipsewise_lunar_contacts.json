@@ -3,6 +3,7 @@
   "source_url": "https://www.eclipsewise.com/lunar/LEprime/2001-2100/",
   "ephemeris": "JPL DE430",
   "shadow_rule": "Herald & Sinnott (2014)",
+  "acknowledgment": "Eclipse Predictions by Fred Espenak, www.EclipseWise.com",
   "time_scale": "TD (equal to TT); delta_t_s is TD - UT",
   "notes": "Subset of the 228 eclipses parsed by scripts/research/lunar_shadow_model. Contacts are listed to 0.1 s.",
   "events": [

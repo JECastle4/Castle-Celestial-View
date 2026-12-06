@@ -21,6 +21,14 @@ The two catalogs below are both Fred Espenak's, but they use different shadow ru
   - H&S fitted this model to 22,539 crater timings from 94 eclipses. It is the most observation-based model available.
 - The issue's "1.015 matches NASA" finding was really the proof of concept matching **EclipseWise** durations. Its factor was inflated because it applied the oblateness correction twice (1.01·0.99834·πm).
 
+## Sources and acknowledgements
+
+Both sites allow their predictions to be reproduced only with an acknowledgement. The lines below must stay with the data files (they are also in the repository `NOTICE` and on the About page).
+
+- `data/nasa_catalog.json` comes from the NASA Five Millennium Catalog of Lunar Eclipses (https://eclipse.gsfc.nasa.gov/LEcat5/LEcatalog.html): "Eclipse Predictions by Fred Espenak and Jean Meeus (NASA's GSFC)".
+- `data/eclipsewise_contacts.json` and `tests/fixtures/eclipsewise_lunar_contacts.json` come from the EclipseWise prime pages (https://www.eclipsewise.com/): "Eclipse Predictions by Fred Espenak, www.EclipseWise.com".
+- Shadow model: David Herald and Roger W. Sinnott, "Analysis of lunar crater timings, 1842–2011", *Journal of the British Astronomical Association* 124, 247 (2014), https://britastro.org/journal_contents_ite/analysis-of-lunar-crater-timings-1842-2011.
+
 ## Method
 
 - Scripts live in this folder (research only; nothing here is imported by `api/`):

@@ -45,6 +45,27 @@ Copyright (c) 2010-present three.js authors
 Licensed under the MIT
 https://github.com/mrdoob/three.js/blob/dev/LICENSE
 
+---
+
+proj4js (proj4)
+Copyright (c) 2014, Mike Adair, Richard Greenwood, Didier Richard, Stephen Irons, Olivier Terral and Calvin Metcalf
+Licensed under the MIT
+https://github.com/proj4js/proj4js/blob/master/LICENSE.md
+
+---
+
+Font Awesome Free
+Copyright (c) Fonticons, Inc.
+Icons licensed under CC-BY-4.0, fonts under OFL-1.1, code under MIT
+https://github.com/FortAwesome/Font-Awesome/blob/7.x/LICENSE.txt
+
+---
+
+Flag Icons (flag-icons)
+Copyright (c) 2013 Panayiotis Lipiridis
+Licensed under the MIT
+https://github.com/lipis/flag-icons/blob/main/LICENSE
+
 --- Backend (requirements.txt — runtime dependencies only; build/test tools are in requirements-dev.txt) ---
 
 Astropy
@@ -54,10 +75,27 @@ https://github.com/astropy/astropy/blob/main/LICENSE.rst
 
 ---
 
+PyERFA (Python wrapper for ERFA, used directly and via Astropy)
+Copyright (c) 2011-2023, PyERFA Developers
+Licensed under the BSD-3-Clause
+https://github.com/liberfa/pyerfa/blob/main/LICENSE.rst
+The bundled ERFA library is derived, with permission, from the International
+Astronomical Union's Standards of Fundamental Astronomy (SOFA) library
+(https://www.iausofa.org/).
+
+---
+
 NumPy
 Copyright (c) 2005-present NumPy Developers
 Licensed under the BSD-3-Clause
 https://github.com/numpy/numpy/blob/main/LICENSE.txt
+
+---
+
+SciPy
+Copyright (c) 2001-2002 Enthought, Inc. 2003, SciPy Developers.
+Licensed under the BSD-3-Clause
+https://github.com/scipy/scipy/blob/main/LICENSE.txt
 
 ---
 
@@ -96,6 +134,13 @@ https://github.com/encode/uvicorn/blob/master/LICENSE.md
 
 ---
 
+Starlette
+Copyright (c) 2018, Encode OSS Ltd.
+Licensed under the BSD-3-Clause
+https://github.com/encode/starlette/blob/master/LICENSE.md
+
+---
+
 Pydantic
 Copyright (c) 2017-present Samuel Colvin and contributors
 Licensed under the MIT
@@ -131,6 +176,78 @@ Copyright (c) 2019 Kenneth Reitz
 Licensed under the Apache-2.0
 https://github.com/psf/requests/blob/main/LICENSE
 
+---
+
+Shapely
+Copyright (c) 2007, Sean C. Gillies. 2019, Casper van der Wel. 2007-2022, Shapely Contributors.
+Licensed under the BSD-3-Clause
+https://github.com/shapely/shapely/blob/main/LICENSE.txt
+
+---
+
+jplephem
+Copyright (c) 2012-2018 Brandon Rhodes
+Licensed under the MIT
+https://github.com/brandon-rhodes/python-jplephem/blob/master/LICENSE.txt
+
+
+--- Data, models and reference predictions ---
+
+JPL DE440s planetary and lunar ephemeris
+NASA/JPL, distributed by NAIF
+https://naif.jpl.nasa.gov/naif/data_generic.html
+
+---
+
+Lunar eclipse shadow model (api/services/lunar_shadow.py)
+David Herald and Roger W. Sinnott, "Analysis of lunar crater timings, 1842-2011",
+Journal of the British Astronomical Association 124, 247 (2014)
+https://britastro.org/journal_contents_ite/analysis-of-lunar-crater-timings-1842-2011
+
+---
+
+NASA Five Millennium Catalog of Lunar Eclipses
+Used to build scripts/research/lunar_shadow_model/data/nasa_catalog.json.
+Eclipse Predictions by Fred Espenak and Jean Meeus (NASA's GSFC)
+https://eclipse.gsfc.nasa.gov/LEcat5/LEcatalog.html
+
+---
+
+NASA Eclipse Web Site
+Solar eclipse path accuracy checks (tests/fixtures/nasa_besselian_elements.json,
+tests/fixtures/nasa_path_tables.json) and reference eclipse types in
+tests/fixtures/eclipse_reference_cases.json.
+Eclipse predictions courtesy of Fred Espenak, NASA/Goddard Space Flight Center,
+from eclipse.gsfc.nasa.gov.
+https://eclipse.gsfc.nasa.gov/
+
+---
+
+Delta T (TT-UT1) model (api/services/eclipse_time_model.py)
+Polynomial expressions by Fred Espenak and Jean Meeus, NASA Technical
+Publication TP-2006-214141.
+
+---
+
+Earth orientation and leap-second data
+International Earth Rotation and Reference Systems Service (IERS), via Astropy.
+https://www.iers.org/
+
+---
+
+EclipseWise 21st Century Canon of Lunar Eclipses
+Used to build scripts/research/lunar_shadow_model/data/eclipsewise_contacts.json
+and tests/fixtures/eclipsewise_lunar_contacts.json.
+Eclipse Predictions by Fred Espenak, www.EclipseWise.com
+https://www.eclipsewise.com/
+
+---
+
+Map data and imagery
+World map tiles and data: OpenStreetMap contributors, ODbL
+(https://www.openstreetmap.org/copyright).
+Polar map imagery: Blue Marble Shaded Relief and Bathymetry, NASA Global Imagery
+Browse Services (GIBS), NASA/GSFC ESDIS.
 
 ---
 
