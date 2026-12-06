@@ -35,3 +35,6 @@ playwright/.cache/
 *.njsproj
 *.sln
 *.sw?
+
+# Vitest JSON reporter output
+.vitest/

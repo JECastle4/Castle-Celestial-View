@@ -1,4 +1,4 @@
-﻿"""Response models for the solar and lunar eclipse visibility-map endpoint (issues #245, #323)."""
+"""Response models for the solar and lunar eclipse visibility-map endpoint (issues #245, #323)."""
 from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field

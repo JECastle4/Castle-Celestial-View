@@ -1,4 +1,6 @@
 """Lunar visibility geometry and endpoint contract (issue #323)."""
+from unittest.mock import ANY, patch
+
 import numpy as np
 import pytest
 import shapely
@@ -14,6 +16,7 @@ from api.services import eclipse_surface_geometry as sg
 from api.services import eclipse_visibility_map as visibility_map
 from api.services import lunar_visibility_map as lvm
 from api.services.eclipse_detection import LUNAR_MODEL_REVISION
+from api.services.eclipse_ephemeris_kernel import EphemerisUnavailableError
 from api.services.eclipse_time_model import delta_t
 
 client = TestClient(app)
@@ -61,6 +64,18 @@ def test_ordinary_full_moon_is_not_an_eclipse():
 
 def test_outside_supported_range():
     assert lvm.compute_lunar_geometry("lunar-1850-01-01").status == "unsupported"
+
+
+def test_greatest_eclipse_past_the_supported_range_is_unsupported():
+    """The full moon is in range but greatest eclipse is not (e.g. 2100-12-31 to 2101)."""
+    with patch.object(lvm, "support_status", side_effect=["supported", "unsupported_after"]):
+        geometry = lvm.compute_lunar_geometry("lunar-2026-03-03")
+    assert (geometry.status, geometry.unsupported_date) == ("unsupported", "2026-03-03")
+
+
+def test_near_miss_rejected_by_the_precise_classifier_is_not_an_eclipse():
+    with patch.object(lvm, "classify_lunar_eclipse_type", return_value={"eclipse_type": "NONE"}):
+        assert lvm.compute_lunar_geometry("lunar-2026-03-03").status == "not_eclipse"
 
 
 def test_horizon_cap_matches_geodetic_altitude(partial):
@@ -148,6 +163,35 @@ def test_polar_cap_is_closed_through_the_pole():
     assert not geometry.covers(Point(0.0, -89.9))
 
 
+def _pole_drops(geometry, pole):
+    """Longitudes of boundary edges that run from the pole down into the map."""
+    drops = []
+    for ring in shapely.get_parts(shapely.boundary(geometry)):
+        coords = shapely.get_coordinates(ring)
+        for (x0, y0), (x1, y1) in zip(coords[:-1], coords[1:]):
+            if (y0 == pole) != (y1 == pole):
+                drops.append(x1 if y0 == pole else x0)
+    return drops
+
+
+def test_polar_cap_closure_lies_on_the_antimeridian():
+    """Closing the cap elsewhere leaves a seam the frontend strokes (issue #323)."""
+    for east in (20000.0, -150000.0, 290000.0):
+        fixed = np.array([[300000.0, east, 230000.0]])
+        caps = lvm.horizon_caps(fixed)
+        pieces = sg.ring_polygons(caps["lon"][0], caps["lat"][0], 90.0)
+        merged = shapely.unary_union(pieces)
+        assert merged.geom_type == "Polygon"
+        assert all(abs(lon) == 180.0 for lon in _pole_drops(merged, 90.0))
+
+
+def test_simplifying_keeps_pole_closures_on_the_antimeridian():
+    """Simplify can drop the edge vertex beside a pole closure (2040-05-26 totality)."""
+    sliver = shapely.Polygon([(170, -90), (180, -90), (180, 67.5), (179.99, 67.6), (170, 67.6)])
+    merged = sg.union_polygons([sliver], 0.02)
+    assert sorted(_pole_drops(merged, -90.0)) == [170.0, 180.0]
+
+
 def test_window_sampling_includes_end_points():
     start = Time("2026-08-28T00:00:00", scale="utc")
     times = lvm._window_times(start, start + 1000 * u.s, 60.0)  # pylint: disable=protected-access
@@ -193,12 +237,29 @@ class TestEndpoint:
         assert layers["lunar_umbral_visible"]["reason"] == "no_umbral_phase"
         assert layers["lunar_any_visible"]["available"]
 
-    def test_ordinary_full_moon_and_unsupported(self):
-        quiet = client.get(PATH.format("lunar-2026-09-26")).json()
+    def test_ordinary_full_moon_is_cached_and_metered_as_lunar(self):
+        with patch("api.routes.events.record_visibility_map_compute_safe") as record:
+            quiet = client.get(PATH.format("lunar-2026-09-26")).json()
+            again = client.get(PATH.format("lunar-2026-09-26")).json()
         assert quiet["map_status"] == "not_eclipse" and quiet["geometry"] is None
-        early = client.get(PATH.format("lunar-1850-01-01")).json()
-        assert early["map_status"] == "unsupported" and early["unsupported_reason"] == "before_supported_range"
-        assert early["event"]["kind"] == "lunar"
+        assert again == quiet
+        record.assert_called_once_with("not_eclipse", ANY, "lunar")
+
+    @pytest.mark.parametrize("event_id, reason", [
+        ("lunar-1850-01-01", "before_supported_range"),
+        ("lunar-2150-01-01", "after_supported_range"),
+    ])
+    def test_out_of_range_dates_are_unsupported(self, event_id, reason):
+        body = client.get(PATH.format(event_id)).json()
+        assert body["map_status"] == "unsupported" and body["unsupported_reason"] == reason
+        assert body["event"]["kind"] == "lunar" and body["geometry"] is None
+
+    def test_ephemeris_outage_maps_to_503(self):
+        with patch("api.services.lunar_visibility_map.verify_kernel",
+                   side_effect=EphemerisUnavailableError("x")):
+            response = client.get(PATH.format("lunar-2026-08-28"))
+        assert response.status_code == 503
+        assert response.json()["detail"]["code"] == "ephemeris_unavailable"
 
     def test_revision_check_is_per_kind(self):
         stale = client.get(PATH.format("lunar-2026-08-28"), params={"revision": "old"})

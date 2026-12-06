@@ -117,3 +117,30 @@ The alternative is **Danjon with Moon light-time**: circular shadows, simpler co
 | Type | Exact |
 
 Fixture: a sample of about 15–20 EclipseWise events in a new file `tests/fixtures/eclipsewise_lunar_contacts.json`, recording its source, DE430 and the H&S rule. It should cover total, partial and penumbral cases, the 2006-03-14 total penumbral, the marginal total 2015-04-04, one grazing penumbral (2027-07-18), and 2025-09-07 and 2026-08-28.
+
+## Visibility-map sweep (production audit)
+
+`sweep_visibility_maps.py` builds the map for every NASA catalog eclipse from 1901 to 2100 (457) and checks:
+
+- the type matches the catalog;
+- every layer is a valid geometry inside the map, with no edge dropping from a pole away from the antimeridian;
+- layers nest: all-visible within totality within umbral within any-visible;
+- each event has 2, 4 or 6 contact markers and horizon lines (penumbral, partial, total);
+- each contact marker is inside any-visible, the greatest-eclipse sub-lunar point is inside all-visible, and its antipode is outside any-visible.
+
+Run it from the repo root (arguments: worker count, then an optional eclipse limit):
+
+```powershell
+$env:PYTHONPATH="." ; $env:CCV_DE440S_PATH="<path to de440s.bsp>"
+python -W ignore scripts/research/lunar_shadow_model/sweep_visibility_maps.py 4
+```
+
+It writes `data/visibility_sweep_report.json`. Each map takes about 4 s (8 s at most).
+
+Results:
+
+- The first run found pole seams on 2040-05-26, 2046-01-22 and 2086-05-28. Simplifying dropped the antimeridian vertex beside a pole closure. `union_polygons` now snaps vertices within the simplification tolerance back onto ±180°.
+- One expected type difference remains:
+  - 1988-03-03 is PENUMBRAL in NASA (Danjon umbral magnitude −0.0017), but PARTIAL in H&S (+0.0004).
+  - The gap matches the 0.0017 Danjon/H&S offset above.
+  - The date is outside EclipseWise's range, so there is no H&S reference to check against.

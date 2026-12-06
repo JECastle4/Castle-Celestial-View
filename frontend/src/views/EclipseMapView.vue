@@ -129,13 +129,19 @@ const summaryText = computed(() => {
   return t(isLunar.value ? 'eclipseMap.lunarSummary' : 'eclipseMap.summary', { type, time }) + place;
 });
 
+// Two significant figures: an uncertainty is only an estimate.
+function formatUncertainty(value: unknown): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '';
+  return new Intl.NumberFormat(normalizeLocaleForIntl(locale.value), { maximumSignificantDigits: 2 }).format(value);
+}
+
 const timeModelText = computed(() => {
   const model = response.value?.time_model;
   if (!model) return '';
   return t('eclipseMap.timeModel', {
     ephemeris: model.ephemeris,
     deltaT: model.delta_t_seconds,
-    uncertainty: model.delta_t_uncertainty_seconds,
+    uncertainty: formatUncertainty(model.delta_t_uncertainty_seconds),
     source: t(`eclipseMap.deltaTSource.${model.delta_t_source}`),
   });
 });
@@ -146,7 +152,7 @@ const warningTexts = computed(() =>
     const d = w.detail ?? {};
     return te(key)
       ? t(key, {
-          uncertainty: d.uncertainty_seconds ?? '',
+          uncertainty: formatUncertainty(d.uncertainty_seconds),
           sequence: Array.isArray(d.sequence) ? d.sequence.join(' → ') : String(d.sequence ?? ''),
         })
       : t('eclipseMap.warnings.unknown', { code: w.code });

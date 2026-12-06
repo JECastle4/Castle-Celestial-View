@@ -51,8 +51,9 @@ describe('EclipseMapLegend', () => {
       props: { layers: ['central_line', 'umbral_path', 'greatest_eclipse', 'lunar_any_visible', 'moonrise_moonset_at_contacts', 'sublunar_track'] },
       attachTo: document.body,
     });
-    expect(wrapper.findAll('li')).toHaveLength(6);
+    expect(wrapper.findAll('li')).toHaveLength(7);
     expect(wrapper.findAll('.swatch.line')).toHaveLength(3);
+    expect(wrapper.find('[data-testid="legend-sublunar-contacts"]').text()).toContain('contact time');
     expect((await axe(wrapper.element as HTMLElement)).violations).toHaveLength(0);
     wrapper.unmount();
   });
@@ -91,7 +92,7 @@ describe('EclipseMapView', () => {
     const response = {
       ...getFixtureMapResponse('solar-2026-08-12')!,
       warnings: [
-        { code: 'delta_t_predicted', detail: { uncertainty_seconds: 1.2 } },
+        { code: 'delta_t_predicted', detail: { uncertainty_seconds: 0.10011907516773394 } },
         { code: 'something_new' },
       ],
     };
@@ -100,7 +101,8 @@ describe('EclipseMapView', () => {
     await flushPromises();
     const items = wrapper.findAll('[data-testid="map-warnings"] li');
     expect(items).toHaveLength(2);
-    expect(items[0].text()).toContain('1.2');
+    expect(items[0].text()).toContain('0.1 s');
+    expect(items[0].text()).not.toContain('0.1001');
     expect(items[1].text()).toContain('something_new');
   });
 
@@ -213,12 +215,21 @@ describe('EclipseMapView lunar', () => {
   });
 
   it('explains unavailable umbral layers once for a penumbral eclipse', async () => {
-    state({ response: getFixtureMapResponse('lunar-2025-09-07') });
+    state({ response: getFixtureMapResponse('lunar-2027-02-20') });
     const wrapper = mount(EclipseMapView, { global: { stubs } });
     await flushPromises();
     const reasons = wrapper.findAll('[data-testid="map-layer-reasons"] li');
     expect(reasons).toHaveLength(1);
     expect(reasons[0].text()).toContain('Penumbral eclipse');
+  });
+
+  it('explains the missing totality layer for a partial eclipse', async () => {
+    state({ response: getFixtureMapResponse('lunar-2026-08-28') });
+    const wrapper = mount(EclipseMapView, { global: { stubs } });
+    await flushPromises();
+    expect(wrapper.find('.summary').text()).toContain('Partial lunar eclipse');
+    const reasons = wrapper.findAll('[data-testid="map-layer-reasons"] li');
+    expect(reasons.map((r) => r.text())).toEqual([expect.stringContaining('Partial eclipse')]);
   });
 
   it('keeps the solar partial-only notice for solar events only', async () => {

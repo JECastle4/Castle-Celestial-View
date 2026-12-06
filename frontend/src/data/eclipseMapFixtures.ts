@@ -111,12 +111,8 @@ function lunarReady(
   const mark = features.find((f) => f.properties.layer === 'greatest_eclipse');
   const coords = mark?.geometry?.type === 'Point' ? mark.geometry.coordinates : null;
   const present = new Set(features.map((f) => f.properties.layer));
-  const reasonFor = (layer: VisibilityLayerId) => {
-    if (type === 'PENUMBRAL' && (layer === 'lunar_umbral_visible' || layer === 'lunar_totality_visible')) {
-      return 'no_umbral_phase' as const;
-    }
-    return layer === 'lunar_totality_visible' && type === 'PARTIAL' ? ('no_totality' as const) : ('never_visible' as const);
-  };
+  // Fixtures only omit the umbral and totality layers.
+  const missingReason = type === 'PENUMBRAL' ? 'no_umbral_phase' as const : 'no_totality' as const;
   return {
     schema_version: 1,
     map_status: 'ready',
@@ -131,14 +127,14 @@ function lunarReady(
       central: false,
       greatest_eclipse_utc: time,
       greatest_eclipse: coords ? { lon: coords[0], lat: coords[1] } : null,
-      umbral_magnitude: type === 'PENUMBRAL' ? -0.28 : 1.178,
-      penumbral_magnitude: type === 'PENUMBRAL' ? 0.83 : 2.26,
+      umbral_magnitude: { TOTAL: 1.178, PARTIAL: 0.93, PENUMBRAL: -0.28 }[type],
+      penumbral_magnitude: { TOTAL: 2.26, PARTIAL: 1.96, PENUMBRAL: 0.83 }[type],
     },
     time_model: timeModel,
     layers: LUNAR_LAYERS.map((layer) => ({
       layer,
       available: present.has(layer),
-      reason: present.has(layer) ? null : reasonFor(layer),
+      reason: present.has(layer) ? null : missingReason,
     })),
     horizon_model: {
       shadow_model: 'herald-sinnott-2014',
@@ -166,8 +162,15 @@ export const ECLIPSE_MAP_FIXTURES: Record<string, EclipseVisibilityMapResponse> 
     feature('sublunar_track', { type: 'LineString', coordinates: [[-100, 2], [-70, 3], [-40, 4]] }),
     feature('greatest_eclipse', { type: 'Point', coordinates: [-69.2, 3.1] }),
   ]),
+  // Partial: the totality layer is unavailable.
+  'lunar-2026-08-28': lunarReady('2026-08-28', 'PARTIAL', '2026-08-28 04:12:57.000', [
+    feature('lunar_any_visible', { type: 'Polygon', coordinates: [closed([[-150, -60], [-60, -80], [20, -60], [20, 60], [-60, 80], [-150, 60]])] }),
+    feature('lunar_all_visible', { type: 'Polygon', coordinates: [closed([[-100, -40], [-60, -50], [-30, -30], [-30, 30], [-60, 50], [-100, 40]])] }),
+    feature('lunar_umbral_visible', { type: 'Polygon', coordinates: [closed([[-130, -55], [-60, -70], [0, -50], [0, 50], [-60, 70], [-130, 55]])] }),
+    feature('greatest_eclipse', { type: 'Point', coordinates: [-63.1, -9.8] }),
+  ]),
   // Penumbral: the umbral and totality layers are unavailable.
-  'lunar-2025-09-07': lunarReady('2025-09-07', 'PENUMBRAL', '2025-09-07 18:11:47.000', [
+  'lunar-2027-02-20': lunarReady('2027-02-20', 'PENUMBRAL', '2027-02-20 23:13:00.000', [
     feature('lunar_any_visible', { type: 'Polygon', coordinates: [closed([[-20, -60], [60, -80], [150, -60], [150, 60], [60, 80], [-20, 60]])] }),
     feature('lunar_all_visible', { type: 'Polygon', coordinates: [closed([[20, -40], [60, -50], [100, -30], [100, 30], [60, 50], [20, 40]])] }),
     feature('moonrise_moonset_at_contacts', {

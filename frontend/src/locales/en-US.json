@@ -315,7 +315,8 @@
 			"lunar_umbral_visible": "Moon above the horizon at some time during the partial or total phase",
 			"lunar_totality_visible": "Moon above the horizon at some time during totality",
 			"moonrise_moonset_at_contacts": "Moon on the horizon at each contact",
-			"sublunar_track": "Track of the point where the Moon is overhead"
+			"sublunar_track": "Track of the point where the Moon is overhead",
+			"sublunar_contacts": "Where the Moon is overhead at each contact time (P1 to P4)"
 		}
 	},
 	"ui": {

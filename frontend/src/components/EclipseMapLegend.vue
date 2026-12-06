@@ -11,6 +11,10 @@
         ></span>
         {{ t(`eclipseMap.legend.${layer}`) }}
       </li>
+      <li v-if="layers.includes('sublunar_track')" data-testid="legend-sublunar-contacts">
+        <span class="swatch point small" :style="contactMarkerStyle" aria-hidden="true"></span>
+        {{ t('eclipseMap.legend.sublunar_contacts') }}
+      </li>
     </ul>
   </section>
 </template>
@@ -39,6 +43,12 @@ function swatchStyle(layer: VisibilityLayerId) {
   }
   return { background: c.fill ?? 'transparent', border: `${Math.max(1, c.width)}px solid ${c.stroke}` };
 }
+
+// The track's contact markers share its colours (see eclipseMapStyles).
+const contactMarkerStyle = {
+  background: LAYER_COLORS.sublunar_track.fill,
+  border: `${LAYER_COLORS.sublunar_track.width}px solid ${LAYER_COLORS.sublunar_track.stroke}`,
+};
 </script>
 
 <style scoped>
@@ -76,5 +86,11 @@ function swatchStyle(layer: VisibilityLayerId) {
 .swatch.point {
   width: 14px;
   border-radius: 50%;
+}
+
+.swatch.point.small {
+  width: 10px;
+  height: 10px;
+  margin: 0 2px;
 }
 </style>
