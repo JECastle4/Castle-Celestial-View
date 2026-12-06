@@ -106,7 +106,7 @@ Residual = computed − catalog.
 Adopt **Herald & Sinnott with an elliptical umbra and penumbra, Moon light-time and planar axis distance**, validated against EclipseWise. Reasons:
 
 - It is the best observationally supported model, and the one the current Espenak canon (EclipseWise) uses.
-- Every contact reproduces to about 0.5 s RMS. Magnitudes match to 2e-4, and types agree with both NASA and EclipseWise for all 228 eclipses in 2001–2100.
+- Contacts reproduce to 0.1–0.7 s RMS (within 1.6 s, except P1/P4 on grazing penumbral eclipses, up to 7.6 s). Magnitudes match to 2e-4, and types agree with both NASA and EclipseWise for all 228 eclipses in 2001–2100.
 - Its magnitudes differ from the NASA Canon (Danjon) by only about 0.0017, and its contacts by about 20 s. We can document that difference rather than chase both references.
 - The cost is a ψ-dependent radius. Contacts are still one-dimensional root finds; the radius simply varies with the Moon's direction. The map overlay can draw the shadow as an ellipse, or as a circle at the mean radius.
 
@@ -125,6 +125,30 @@ The alternative is **Danjon with Moon light-time**: circular shadows, simpler co
 | Type | Exact |
 
 Fixture: a sample of about 15–20 EclipseWise events in a new file `tests/fixtures/eclipsewise_lunar_contacts.json`, recording its source, DE430 and the H&S rule. It should cover total, partial and penumbral cases, the 2006-03-14 total penumbral, the marginal total 2015-04-04, one grazing penumbral (2027-07-18), and 2025-09-07 and 2026-08-28.
+
+## Production validation against EclipseWise, 228 eclipses
+
+`analyze_eclipsewise.py` uses its own reference implementation. `validate_production.py` runs the code the API serves (`eclipse_detection` and `eclipse_contact_times`) over every EclipseWise prime page for 2001–2100 and writes `data/production_eclipsewise_report.json`:
+
+```powershell
+$env:PYTHONPATH="." ; $env:CCV_DE440S_PATH="<path to de440s.bsp>"
+python -W ignore scripts/research/lunar_shadow_model/validate_production.py 4
+```
+
+Results (residual = production − EclipseWise):
+
+| Quantity | RMS | Max |
+|---|---|---|
+| Greatest eclipse | 0.03 s | 0.09 s |
+| U1–U4 contacts (454) | 0.33 s | 1.6 s |
+| P1/P4 contacts, penumbral magnitude ≥ 0.05 (448) | 0.30 s | 1.4 s |
+| P1/P4 contacts, grazing (8, four eclipses) | 4.8 s | 7.6 s (2027-07-18) |
+| Umbral and penumbral magnitude | 0.0001 | 0.0002 |
+| Gamma | 0.0001 | 0.0001 |
+
+- Types, the set of contacts that occur, and the sign of gamma agree for all 228 eclipses.
+- The grazing outliers are 2027-07-18 (penumbral magnitude 0.0032) and 2096-06-06 (0.0064). The Moon only just touches the penumbra, so a magnitude difference of about 1e-5 moves P1 and P4 by seconds. The tests allow 15 s for these.
+- Gamma is the planar axis distance in Earth radii. It is physical only near full moon; on the sunward side the axis distance is continued as 2 − sin θ, so gamma is large there (about 112 at new moon) and the type is NONE.
 
 ## Visibility-map sweep (production audit)
 

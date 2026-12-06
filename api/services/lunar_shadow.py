@@ -50,7 +50,7 @@ class LunarShadowGeometry:
     penumbral_radius: float
     umbral_radius: float
     moon_semi_diameter: float
-    gamma: float                  # signed axis distance in Earth equatorial radii
+    gamma: float                  # signed axis distance in Earth radii; physical only near full moon
     position_angle_deg: float     # Moon's position angle from the axis, from north through east
 
     @property

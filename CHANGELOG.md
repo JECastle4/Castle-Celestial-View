@@ -9,7 +9,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Changed
-- Lunar eclipse magnitudes and contact times now use the Herald & Sinnott shadow model, validated against 228 EclipseWise pages (contacts within 3 s, magnitudes within 0.0005), with Moon light-time added. Values on lunar event cards change slightly, and the lunar classification revision is now `lunar-shadow-v3-herald-sinnott-de440s` (#323).
+- Lunar eclipse magnitudes and contact times now use the Herald & Sinnott shadow model, validated against 228 EclipseWise pages (contacts within 1.6 s, or 7.6 s for grazing penumbral eclipses; magnitudes within 0.0002), with Moon light-time added. Values on lunar event cards change slightly, and the lunar classification revision is now `lunar-shadow-v3-herald-sinnott-de440s` (#323).
 - Node.js: the minimum supported version is now 22.22.2 (`vue-i18n` and its dependencies require Node 22+) and CI and release builds use Node 24 LTS. Validated the frontend type-check, a11y lint, unit tests and build on Node 22 and 24 (#321).
 - Gunicorn: validated 27.0.1 (UvicornWorker behind nginx in Docker: routes, SSE streams, chunked bodies, `TimeoutMiddleware` 503 and stream cut-off) with the same results as 26.0.0, so production can move to 27. The requirement is now capped at `<28` (floor stays `>=23.0.0`) until newer majors are validated (#321).
 

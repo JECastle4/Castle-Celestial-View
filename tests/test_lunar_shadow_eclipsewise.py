@@ -83,3 +83,5 @@ def test_new_moon_on_shadow_line_is_not_a_lunar_eclipse():
     assert result["eclipse_type"] == "NONE"
     assert result["umbral_magnitude"] < 0
     assert result["penumbral_magnitude"] < 0
+    # Gamma is only meaningful near full moon; sunward it must stay far outside the shadow.
+    assert abs(result["gamma"]) > 1

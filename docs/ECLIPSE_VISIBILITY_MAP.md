@@ -92,7 +92,9 @@ moon that is not an eclipse.
 
 A lunar eclipse looks the same everywhere the Moon is up, so the map shows *where the Moon is above
 the horizon*, not a shadow path. The shadow comes from the Herald & Sinnott (2014) enlargement model,
-validated against 228 EclipseWise pages (contacts within 3 s, magnitudes within 0.0005); the
+validated against 228 EclipseWise pages (contacts within 1.6 s, or 7.6 s for grazing penumbral
+eclipses with penumbral magnitude below 0.05; magnitudes within 0.0002; see
+`scripts/research/lunar_shadow_model/data/production_eclipsewise_report.json`); the
 Moon is evaluated with light-time. `horizon_model` states the assumptions:
 `{shadow_model: "herald-sinnott-2014", horizon: "moon_centre_geometric", refraction: "none", limb_profile: "none"}`.
 Near the edges of a region the Moon is therefore very low (refraction would extend it slightly).
@@ -109,7 +111,7 @@ Near the edges of a region the Moon is therefore very low (refraction would exte
 | `lunar_umbral_visible` | Polygon / MultiPolygon | Above the horizon at some time during the umbral phase (U1 to U4). |
 | `lunar_totality_visible` | Polygon / MultiPolygon | Above the horizon at some time during totality (U2 to U3). |
 | `moonrise_moonset_at_contacts` | MultiLineString | One feature per contact (`properties.contact`): where the Moon is on the horizon at that instant. |
-| `sublunar_track` | LineString and Point | Path of the point where the Moon is overhead; the markers carry `properties.contact`. |
+| `sublunar_track` | LineString or MultiLineString, and Point | Path of the point where the Moon is overhead from P1 to P4, split into parts where it crosses the antimeridian. Point markers at each contact carry `properties.contact`. |
 | `greatest_eclipse` | Point | The sub-lunar point at greatest eclipse. |
 
 The horizon is a circle of about 90° radius on the globe, so the regions are very large and often
