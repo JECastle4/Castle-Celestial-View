@@ -4,17 +4,18 @@ import { applyMetadata, getPageMetadata, PRODUCTION_LOCALES, SITE_ORIGIN } from 
 import type { ProductionLocale } from './metadata'
 
 const messages = { 'en-GB': enGB, 'en-US': enUS }
-const SOLAR_EVENT_ID = /^solar-(\d{4})-(\d{2})-(\d{2})$/
+const EVENT_ID = /^(solar|lunar)-(\d{4})-(\d{2})-(\d{2})$/
 
 export const getEclipseMapPath = (eventId: string, locale: string) => `/${locale}/events/${eventId}/map`
 
-/** The UTC date of a `solar-YYYY-MM-DD` event id, or null when the id is not a real calendar date. */
-function parseEventDate(eventId: string): Date | null {
-  const match = SOLAR_EVENT_ID.exec(eventId)
+/** The kind and UTC date of a `solar-` or `lunar-YYYY-MM-DD` event id, or null when the id is not a real calendar date. */
+function parseEventId(eventId: string): { kind: 'solar' | 'lunar'; date: Date } | null {
+  const match = EVENT_ID.exec(eventId)
   if (!match) return null
-  const [year, month, day] = match.slice(1).map(Number)
+  const kind = match[1] as 'solar' | 'lunar'
+  const [year, month, day] = match.slice(2).map(Number)
   const date = new Date(Date.UTC(year, month - 1, day))
-  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : null
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? { kind, date } : null
 }
 
 const fill = (template: string, values: Record<string, string>) =>
@@ -27,12 +28,16 @@ const fill = (template: string, values: Record<string, string>) =>
 export function getEclipseMapMetadata(eventId: string, locale: ProductionLocale) {
   const copy = messages[locale].eclipseMap.metadata
   const base = getPageMetadata('events', locale)
-  const eventDate = parseEventDate(eventId)
+  const parsed = parseEventId(eventId)
+  const eventDate = parsed?.date ?? null
   const date = eventDate
     ? new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(eventDate)
     : ''
-  const title = eventDate ? fill(copy.title, { date }) : copy.fallbackTitle
-  const description = eventDate ? fill(copy.description, { date }) : copy.fallbackDescription
+  const lunar = parsed?.kind === 'lunar'
+  const title = eventDate ? fill(lunar ? copy.lunarTitle : copy.title, { date }) : copy.fallbackTitle
+  const description = eventDate
+    ? fill(lunar ? copy.lunarDescription : copy.description, { date })
+    : copy.fallbackDescription
   const urlFor = (language: string) => `${SITE_ORIGIN}${getEclipseMapPath(eventId, language)}`
   const overrides: Record<string, string> = {
     'og:title': title, 'twitter:title': title,

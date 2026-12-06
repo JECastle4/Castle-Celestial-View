@@ -9,6 +9,7 @@ import { test, expect, Page, BrowserContext } from '@playwright/test';
  *
  * 2026-08-12 (total, crosses the Arctic) covers the World and Arctic views;
  * 2027-02-06 (annular, southern hemisphere) covers the World and Antarctic views.
+ * Lunar maps (Issue 323) reuse the same views for 2026-03-03 (total) and 2026-08-28 (partial).
  */
 
 const FLAT_TILE = Buffer.from(
@@ -47,6 +48,10 @@ const cases = [
   { eventId: 'solar-2026-08-12', view: 'arctic', label: 'Arctic' },
   { eventId: 'solar-2027-02-06', view: 'world', label: 'World' },
   { eventId: 'solar-2027-02-06', view: 'antarctic', label: 'Antarctic' },
+  // Lunar: 2026-03-03 is total, 2026-08-28 is partial (no totality layer).
+  { eventId: 'lunar-2026-03-03', view: 'world', label: 'World' },
+  { eventId: 'lunar-2026-08-28', view: 'world', label: 'World' },
+  { eventId: 'lunar-2026-08-28', view: 'arctic', label: 'Arctic' },
 ];
 
 test.describe('Eclipse visibility map', () => {
@@ -80,6 +85,27 @@ test.describe('Eclipse visibility map', () => {
     const [popup] = await Promise.all([context.waitForEvent('page'), link.click()]);
     await expect(popup).toHaveURL(/\/events\/solar-2026-08-12\/map/);
     await expect(popup.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+  });
+
+  test('the lunar Details panel link opens the lunar map in a new tab', async ({ page, context }) => {
+    await page.goto('/en-GB/events');
+    await page.locator('.date-range-picker input[type="date"]').first().fill('2026-08-01');
+    await page.locator('.date-range-picker input[type="date"]').nth(1).fill('2026-09-30');
+    await page.getByRole('button', { name: /Apply/i }).click();
+    await page.locator('.search-btn').click();
+
+    const lunarItem = page.locator('.event-item').filter({ hasText: 'Lunar' }).filter({ hasText: 'Partial' });
+    await expect(lunarItem).toBeVisible({ timeout: 90000 });
+    await lunarItem.getByRole('button').first().click();
+
+    const link = lunarItem.getByRole('link', { name: /map of lunar eclipse/i });
+    await expect(link).toHaveAttribute('target', '_blank');
+
+    await mockBasemaps(context);
+    const [popup] = await Promise.all([context.waitForEvent('page'), link.click()]);
+    await expect(popup).toHaveURL(/\/events\/lunar-2026-08-28\/map/);
+    await expect(popup.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(popup.getByTestId('map-horizon-note')).toBeVisible({ timeout: 90000 });
   });
 });
 

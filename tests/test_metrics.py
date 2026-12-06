@@ -548,7 +548,10 @@ class TestEphemerisAndVisibilityMapMetrics:
         metrics.record_delta_t('observed')
         assert delta_t._value.get() == before + 1
         metrics.record_visibility_map_compute('ready', 1.5)
-        assert 'visibility_map_compute_seconds' in metrics.get_metrics_text().decode()
+        metrics.record_visibility_map_compute('ready', 1.5, 'lunar')
+        text = metrics.get_metrics_text().decode()
+        assert 'visibility_map_compute_seconds_count{kind="solar",map_status="ready"}' in text
+        assert 'visibility_map_compute_seconds_count{kind="lunar",map_status="ready"}' in text
 
     def test_safe_wrappers_record_outside_test_mode(self, monkeypatch):
         from api import metrics as metrics_module
@@ -558,8 +561,12 @@ class TestEphemerisAndVisibilityMapMetrics:
         before = delta_t._value.get()
         metrics_module.record_delta_t_safe('predicted')
         metrics_module.record_ephemeris_kernel_safe(True, 0.01)
-        metrics_module.record_visibility_map_compute_safe('ready', 0.5)
+        lunar_map = get_metrics().visibility_map_compute_seconds.labels(
+            map_status='ready', kind='lunar')
+        map_before = lunar_map._sum.get()
+        metrics_module.record_visibility_map_compute_safe('ready', 0.5, 'lunar')
         assert delta_t._value.get() == before + 1
+        assert lunar_map._sum.get() == pytest.approx(map_before + 0.5)
 
     def test_safe_wrappers_are_noops_in_test_mode(self):
         from api import metrics as metrics_module

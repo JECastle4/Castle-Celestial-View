@@ -49,6 +49,9 @@
     "dataNasaPaths": ".)CFSG/ASAN( kanepsE derF ,etiS beW espilcE ASAN :skcehc ycarucca htap espilcE",
     "dataIers": ".yportsA aiv ,)SREI( ecivreS smetsyS ecnerefeR dna noitatoR htraE lanoitanretnI :atad dnoces-pael dna noitatneiro htraE",
     "dataDeltaT": ".)141412-6002-PT noitacilbuP lacinhceT ASAN( sueeM naeJ dna kanepsE derF yb snoisserpxe laimonylop :ledom )1TU-TT( T atleD",
+    "dataHeraldSinnott": ".)4102( 421 noitaicossA lacimonortsA hsitirB eht fo lanruoJ ,’1102–2481 ,sgnimit retarc ranul fo sisylanA‘ ,ttonniS .W regoR dna dlareH divaD :ledom wodahs espilce ranuL",
+    "dataNasaLunar": ".)CFSG s'ASAN( sueeM naeJ dna kanepsE derF yb snoitciderP espilcE :skcehc eugolatac espilce ranuL",
+    "dataEclipseWise": ".moc.esiWespilcE.www ,kanepsE derF yb snoitciderP espilcE :skcehc emit tcatnoc espilce ranuL",
     "sourceCode": "buHtiG no edoC ecruoS",
     "reportIssue": "eussI na tropeR",
     "close": "esolC"
@@ -101,7 +104,7 @@
     "latitudeRange": "°09 dna °09- neewteb eb tsum edutitaL",
     "longitudeRange": "°081 dna °081- neewteb eb tsum edutignoL",
     "startBeforeEnd": "etad dne erofeb eb tsum etad tratS",
-    "dateOutOfRange": "{min} dna {max} neewteb eb tsum setaD",
+    "dateOutOfRange": "{max} dna {min} neewteb eb tsum setaD",
     "latitudeOutOfRange": "seerged 09 dna 09- neewteb eb tsum edutitaL",
     "longitudeOutOfRange": "seerged 081 dna 081- neewteb eb tsum edutignoL",
     "frameCountMinimum": "2 tsael ta eb tsum tnuoc emarF",
@@ -226,6 +229,7 @@
   "eclipseMap": {
     "title": "elbisiv si espilce eht erehW",
     "showMap": "espilce fo pam wohS",
+    "showLunarMap": "espilce ranul fo pam wohS",
     "opensNewTab": ")bat wen a ni snepo(",
     "backToEvents": "stneve ot kcaB",
     "loading": "...pam espilce gnidaoL",
@@ -240,6 +244,16 @@
     "revisionRefreshed": ".nwohs si noitaluclac tsetal eht os ,etad fo tuo saw yrtne radnelac ehT",
     "summary": ".{time} :espilce tsetaerG .espilce ralos {type}",
     "greatestLocation": ".{location} raen espilce tsetaerG",
+    "lunarSummary": ".{time} :espilce tsetaerG .espilce ranul {type}",
+    "lunarGreatestLocation": ".{location} raen daehrevo si nooM eht espilce tsetaerg tA",
+    "lunarMagnitudes": ".{penumbral} edutingam larbmunep ,{umbral} edutingam larbmU",
+    "lunarHorizonNote": ".pu si nooM eht reverehw emas eht skool espilce ranul A .segde rieht raen wol yrev si nooM eht os ,noitcarfer cirehpsomta gnirongi ,noziroh cirtemoeg eht evoba si nooM eht erehw wohs snoiger dedahS",
+    "layerReasons": {
+      "no_umbral_phase": ".snoiger ytilatot ro larbmu on era ereht os ,arbmu s'htraE sretne reven nooM eht :espilce larbmuneP",
+      "no_totality": ".noiger ytilatot on si ereht os ,arbmu eht edisni yletelpmoc reven si nooM eht :espilce laitraP",
+      "never_visible": ".esahp siht gnirud noziroh eht evoba nooM eht sees ecalp oN",
+      "no_common_visibility": ".espilce elohw eht rof noziroh eht evoba nooM eht sees ecalp oN"
+    },
     "coordinates": {
       "north": "N °{value}",
       "south": "S °{value}",
@@ -247,10 +261,12 @@
       "west": "W °{value}"
     },
     "metadata": {
-      "title": "weiV laitselaC elstaC | {date} ,pam espilce ralos",
-      "description": ".{date} fo espilce ralos eht erehw fo pam",
-      "fallbackTitle": "weiV laitselaC elstaC | pam espilce ralos",
-      "fallbackDescription": ".elbisiv si espilce ralos a erehw fo pam"
+      "title": "weiV laitseleC eltsaC | {date} ,pam espilce raloS",
+      "description": ".noiger espilce laitrap dna htap larbmu ,enil lartnec eht htiw ,elbisiv si {date} fo espilce ralos eht erehw fo paM",
+      "lunarTitle": "weiV laitseleC eltsaC | {date} ,pam espilce ranuL",
+      "lunarDescription": ".esahp hcae gnirud noziroh eht evoba si nooM eht erehw gniwohs ,elbisiv si {date} fo espilce ranul eht erehw fo paM",
+      "fallbackTitle": "weiV laitseleC eltsaC | pam espilcE",
+      "fallbackDescription": ".elbisiv si espilce na erehw fo paM"
     },
     "timeModel": ".){source}( s {uncertainty} ytniatrecnu ,s {deltaT} T atleD .{ephemeris} htiw detaluclaC",
     "deltaTSource": {
@@ -278,7 +294,7 @@
     },
     "map": {
       "ariaLabel": "pam ytilibisiv espilcE",
-      "description": ".spam citcratnA dna citcrA ,dlrow neewteb hctiws ot snottub weiv eht esU .nap ot syek worra esu ro gard dna ,mooz ot llorcs ro slortnoc mooz eht esU .elbisiv si espilce ralos eht erehw fo paM",
+      "description": ".spam citcratnA dna citcrA ,dlrow neewteb hctiws ot snottub weiv eht esU .nap ot syek worra esu ro gard dna ,mooz ot llorcs ro slortnoc mooz eht esU .elbisiv si espilce eht erehw fo paM",
       "viewAnnounce": ".weiv {view} eht gniwohS",
       "polarNote": ".atad ton si dnoyeb dnuorgkcab nialp eht ;elop eht dnuora mk 000,4 tuoba srevoc pamesab etilletas ehT .elop eht no dertnec spam talf era sweiv raloP",
       "mercatorNote": ".sedutital hgih ta sezis setareggaxe dna selop eht wohs tonnac rotacreM beW"
@@ -296,7 +312,33 @@
       "southern_limit": "arbmu eht fo timil nrehtuoS",
       "umbral_path": ")ralunna ro latot( noiger larbmU",
       "partial_envelope": "noiger espilce laitraP",
-      "greatest_eclipse": "espilce tsetaerG"
+      "greatest_eclipse": "espilce tsetaerG",
+      "lunar_any_visible": "espilce eht gnirud emit emos ta noziroh eht evoba nooM",
+      "lunar_all_visible": "espilce eht tuohguorht noziroh eht evoba nooM",
+      "lunar_umbral_visible": "esahp latot ro laitrap eht gnirud emit emos ta noziroh eht evoba nooM",
+      "lunar_totality_visible": "ytilatot gnirud emit emos ta noziroh eht evoba nooM",
+      "moonrise_moonset_at_contacts": "tcatnoc hcae ta noziroh eht no nooM",
+      "sublunar_track": "daehrevo si nooM eht erehw tniop eht fo kcarT",
+      "sublunar_contacts": "pam eht no dellebal ,tcatnoc hcae ta daehrevo si nooM eht erehW"
+    },
+    "contacts": {
+      "labels": {
+        "p1": "1P",
+        "u1": "1U",
+        "u2": "2U",
+        "u3": "3U",
+        "u4": "4U",
+        "p4": "4P"
+      },
+      "meanings": {
+        "p1": "snigeb espilce larbmuneP",
+        "u1": "snigeb espilce laitraP",
+        "u2": "snigeb espilce latoT",
+        "u3": "sdne espilce latoT",
+        "u4": "sdne espilce laitraP",
+        "p4": "sdne espilce larbmuneP"
+      },
+      "entry": "CTU {time} ,{meaning}"
     }
   },
   "ui": {

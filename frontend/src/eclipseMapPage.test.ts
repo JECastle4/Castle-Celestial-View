@@ -21,12 +21,19 @@ describe('eclipse map metadata', () => {
     expect(document.head.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(document.title)
   })
 
-  it.each(['solar-2026-02-30', 'solar-nonsense', 'lunar-2026-08-12'])('marks %s noindex with generic copy', (id) => {
+  it.each(['solar-2026-02-30', 'solar-nonsense', 'lunar-2026-02-30', 'other-2026-08-12'])('marks %s noindex with generic copy', (id) => {
     const { metadata, noindex } = getEclipseMapMetadata(id, 'en-GB')
     expect(noindex).toBe(true)
-    expect(metadata.title).toBe('Solar eclipse map | Castle Celestial View')
+    expect(metadata.title).toBe('Eclipse map | Castle Celestial View')
     updateEclipseMapMetadata(id, 'en-GB')
     expect(robots()).toBe('noindex')
+  })
+
+  it('names lunar eclipse pages by date and indexes them', () => {
+    const { metadata, noindex } = getEclipseMapMetadata('lunar-2025-09-07', 'en-GB')
+    expect(noindex).toBe(false)
+    expect(metadata.title).toBe('Lunar eclipse map, 7 September 2025 | Castle Celestial View')
+    expect(metadata.canonical).toBe('https://castlecelestialview.net/en-GB/events/lunar-2025-09-07/map')
   })
 
   it('does not advertise production URLs for non-production locales', () => {

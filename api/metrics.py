@@ -143,7 +143,7 @@ class MetricsCollector:  # pylint: disable=too-many-instance-attributes
         self.visibility_map_compute_seconds = Histogram(
             'visibility_map_compute_seconds',
             'Eclipse visibility-map computation time on cache miss',
-            labelnames=['map_status'],
+            labelnames=['map_status', 'kind'],
             buckets=(0.5, 1, 2, 3, 4, 5, 7.5, 10, 20, 60),
         )
 
@@ -250,9 +250,11 @@ class MetricsCollector:  # pylint: disable=too-many-instance-attributes
         """Record a Delta T evaluation source or unsupported status."""
         self.delta_t_evaluations_total.labels(source=source).inc()
 
-    def record_visibility_map_compute(self, map_status: str, seconds: float) -> None:
-        """Record visibility-map compute time by bounded map status."""
-        self.visibility_map_compute_seconds.labels(map_status=map_status).observe(seconds)
+    def record_visibility_map_compute(self, map_status: str, seconds: float,
+                                      kind: str = 'solar') -> None:
+        """Record visibility-map compute time by bounded map status and event kind."""
+        self.visibility_map_compute_seconds.labels(
+            map_status=map_status, kind=kind).observe(seconds)
 
     def record_event_processed(self, endpoint: str, event_type: str, count: int = 1) -> None:
         """Record event processing."""
@@ -363,12 +365,13 @@ def record_ephemeris_kernel_safe(ready: bool, seconds: float) -> None:
         pass
 
 
-def record_visibility_map_compute_safe(map_status: str, seconds: float) -> None:
+def record_visibility_map_compute_safe(map_status: str, seconds: float,
+                                       kind: str = 'solar') -> None:
     """Safely record visibility-map compute time."""
     if _is_test_mode():
         return
     try:
-        get_metrics().record_visibility_map_compute(map_status, seconds)
+        get_metrics().record_visibility_map_compute(map_status, seconds, kind)
     except ImportError:
         pass
 
