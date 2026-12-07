@@ -54,7 +54,7 @@
     "eslint-plugin-vuejs-accessibility": "^2.6.3",
     "happy-dom": "^21.0.4",
     "jest-axe": "^11.0.0",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2",
     "vue-eslint-parser": "^10.5.1",
