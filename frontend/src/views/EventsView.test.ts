@@ -1787,6 +1787,7 @@ describe('EventsView', () => {
       
       // Test that guard prevents date changes when isPreparingExport is true
       component.isPreparingExport = true;
+      component.startDate = '2026-01-01';
       const originalStartDate = component.startDate;
       
       // Call guard function with new dates
@@ -1857,6 +1858,8 @@ describe('EventsView', () => {
       
       // Ensure export is not preparing
       component.isPreparingExport = false;
+      component.startDate = '2026-01-01';
+      component.endDate = '2026-06-01';
       
       const newStartDate = new Date('2027-01-01');
       const newEndDate = new Date('2027-06-01');
