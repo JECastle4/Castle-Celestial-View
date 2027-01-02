@@ -12,6 +12,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - Lunar eclipse magnitudes and contact times now use the Herald & Sinnott shadow model, validated against 228 EclipseWise pages (contacts within 1.6 s, or 7.6 s for grazing penumbral eclipses; magnitudes within 0.0002), with Moon light-time added. Values on lunar event cards change slightly, and the lunar classification revision is now `lunar-shadow-v3-herald-sinnott-de440s` (#323).
 - Node.js: the minimum supported version is now 22.22.2 (`vue-i18n` and its dependencies require Node 22+) and CI and release builds use Node 24 LTS. Validated the frontend type-check, a11y lint, unit tests and build on Node 22 and 24 (#321).
 - Gunicorn: validated 27.0.1 (UvicornWorker behind nginx in Docker: routes, SSE streams, chunked bodies, `TimeoutMiddleware` 503 and stream cut-off) with the same results as 26.0.0, so production can move to 27. The requirement is now capped at `<28` (floor stays `>=23.0.0`) until newer majors are validated (#321).
+- Updated frontend dependencies, including Vue, Vue Router, vue-i18n, Three.js and flag-icons, plus Playwright, TypeScript tooling and other development dependencies.
+- Raised Python dependency floors for Pillow, idna, Starlette and the pip development tool.
+- CI now caches Playwright browsers by version and retries timed-out browser installation (#328).
+- Refactored request metrics and timeout middleware to reduce complexity without intentionally changing their behavior.
 
 ### Fixed
 - Penumbral lunar eclipses were missing from the Events calendar (for example 2016-09-16): the node pre-filter used the umbral limit (12.25°) and hid 99 of the 457 catalogued eclipses. It is now 18.8°, so the calendar lists more penumbral eclipses (#323).
@@ -24,6 +28,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - Visibility-map rate limit (8/min/IP) is now shared across event ids; previously each distinct `event_id` URL got its own bucket, so varying the id bypassed the limit.
 - The API again reports version 0.2.0 in `/docs`, `/openapi.json` and the `/` endpoint (the metadata had fallen back to FastAPI's default 0.1.0), and the World map can now zoom out far enough to fit the whole eclipse footprint on a phone-width screen.
 - An unreadable DE440s kernel is now reported as `ephemeris_unavailable` and counted in the failed-verification metric; the README quick start and deployment guide now include the kernel download (with an explicit path and permissions for manual or wheel-only installs).
+- Importing pytest outside an active test no longer suppresses API metrics.
 
 ### Added
 - Lunar eclipse visibility map (#323): a "Show map of lunar eclipse" link on lunar eclipse details opens a map of where the Moon is above the horizon (any time, the whole eclipse, the umbral phase and totality), with the Moon-on-the-horizon line at each contact, the sub-lunar track and the greatest-eclipse point, in the World, Arctic and Antarctic views. The map page also lists the umbral and penumbral magnitudes and states the geometric-horizon assumption.
