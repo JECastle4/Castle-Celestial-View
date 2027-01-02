@@ -21,9 +21,25 @@ def test_unittest_import_does_not_disable_runtime_metrics(monkeypatch):
     import unittest
     from api.metrics import _is_test_mode
 
-    monkeypatch.delitem(sys.modules, "pytest")
+    monkeypatch.delenv("PYTEST_CURRENT_TEST")
+    assert sys.modules["pytest"] is pytest
     assert sys.modules["unittest"] is unittest
     assert not _is_test_mode()
+
+
+def test_safe_cache_metrics_recorded_when_pytest_is_only_imported(monkeypatch):
+    from api.metrics import record_cache_miss_safe
+
+    metrics = get_metrics()
+    endpoint = "test_imported_pytest"
+    counter = metrics.cache_misses_total.labels(endpoint=endpoint)
+    before = counter._value.get()
+    record_cache_miss_safe(endpoint)
+    assert counter._value.get() == before
+
+    monkeypatch.delenv("PYTEST_CURRENT_TEST")
+    record_cache_miss_safe(endpoint)
+    assert counter._value.get() == before + 1
 
 
 class TestMetricsCollector:

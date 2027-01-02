@@ -12,6 +12,7 @@ Provides MetricsCollector singleton that tracks:
 Metrics are process-local; duration measurements are wall-clock time, not CPU time.
 """
 
+import os
 from typing import Optional
 from prometheus_client import (
     Counter, Histogram, Gauge, REGISTRY, generate_latest
@@ -296,11 +297,9 @@ def get_metrics() -> MetricsCollector:
     return _METRICS_INSTANCE
 
 
-# Helper for test mode detection (consistent with rate_limiter.py)
 def _is_test_mode() -> bool:
-    """Detect pytest without treating dependency imports as test execution."""
-    import sys  # pylint: disable=import-outside-toplevel
-    return 'pytest' in sys.modules
+    """Detect active pytest execution without treating imports as test execution."""
+    return "PYTEST_CURRENT_TEST" in os.environ
 
 
 # Shared metric recording helpers to avoid code duplication
