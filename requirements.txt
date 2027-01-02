@@ -11,7 +11,8 @@ uvicorn[standard]>=0.34.0
 gunicorn>=23.0.0,<28; sys_platform != 'win32'
 # Security: CVE-2026-25990, CVE-2026-40192 fixed in 12.2.0
 # Updated to 12.3.0 per pip-audit PYSEC-2026-2253,2254,2255,2256,2257,3451,3452,3453,3454,3495,3496
-pillow>=12.3.0
+# Security: CVE-2026-137940 fixed in 13.1.0
+pillow>=13.1.0
 # Security: CVE-2026-4539 fixed in 2.20.0
 pygments>=2.20.0
 # Security: CVE-2026-28684 fixed in 1.2.2
