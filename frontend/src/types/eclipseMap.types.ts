@@ -1,5 +1,7 @@
 // Eclipse visibility map contract (issue #245):
 // GET /api/v1/astronomical-events/{event_id}/visibility-map?revision=
+// Solar (#245) and lunar (#323) events share one contract; the event id is
+// "solar-YYYY-MM-DD" or "lunar-YYYY-MM-DD".
 // Mirrors the backend response (schema_version 1); fields may be added, not renamed.
 import type { GlobalEclipseType } from './api.types';
 
@@ -22,9 +24,17 @@ export const VISIBILITY_LAYER_IDS = [
   'southern_limit',
   'central_line',
   'greatest_eclipse',
+  'lunar_any_visible',
+  'lunar_all_visible',
+  'lunar_umbral_visible',
+  'lunar_totality_visible',
+  'moonrise_moonset_at_contacts',
+  'sublunar_track',
 ] as const;
 
 export type VisibilityLayerId = (typeof VISIBILITY_LAYER_IDS)[number];
+export type EclipseMapKind = 'solar' | 'lunar';
+export type LunarContactName = 'p1' | 'u1' | 'u2' | 'u3' | 'u4' | 'p4';
 
 export interface LonLat {
   lon: number;
@@ -33,13 +43,26 @@ export interface LonLat {
 
 export interface EclipseMapEventSummary {
   event_id: string;
-  kind: 'solar';
+  kind: EclipseMapKind;
   syzygy_utc: string;
   global_eclipse_type: GlobalEclipseType | null;
-  maximum_phase: 'TOTAL' | 'ANNULAR' | 'PARTIAL' | 'NONE' | null;
+  maximum_phase: 'TOTAL' | 'ANNULAR' | 'PARTIAL' | 'PENUMBRAL' | 'NONE' | null;
   central: boolean | null;
   greatest_eclipse_utc: string | null;
+  // Lunar events: the sub-lunar point at greatest eclipse (Moon at the zenith).
   greatest_eclipse: LonLat | null;
+  // Lunar events only.
+  umbral_magnitude?: number | null;
+  penumbral_magnitude?: number | null;
+  gamma?: number | null;
+  contacts?: Partial<Record<LunarContactName, string | null>> | null;
+}
+
+export interface EclipseMapHorizonModel {
+  shadow_model: string;
+  horizon: string;
+  refraction: string;
+  limb_profile: string;
 }
 
 export interface EclipseMapTimeModel {
@@ -56,7 +79,15 @@ export interface EclipseMapTimeModel {
 export interface EclipseMapLayerInfo {
   layer: VisibilityLayerId;
   available: boolean;
-  reason: null | 'no_central_path' | 'no_umbra' | 'limit_not_reached';
+  reason:
+    | null
+    | 'no_central_path'
+    | 'no_umbra'
+    | 'limit_not_reached'
+    | 'no_umbral_phase'
+    | 'no_totality'
+    | 'never_visible'
+    | 'no_common_visibility';
 }
 
 export interface EclipseMapViewHints {
@@ -93,6 +124,8 @@ export interface EclipseVisibilityMapResponse {
   geometry_revision?: string;
   event: EclipseMapEventSummary;
   time_model: EclipseMapTimeModel | null;
+  // Lunar events only.
+  horizon_model?: EclipseMapHorizonModel | null;
   layers: EclipseMapLayerInfo[];
   view_hints: EclipseMapViewHints | null;
   summary?: Record<string, unknown>;

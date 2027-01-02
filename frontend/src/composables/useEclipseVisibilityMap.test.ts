@@ -22,6 +22,7 @@ describe('useEclipseVisibilityMap', () => {
 
   it('builds the backend event id from the UTC event date', () => {
     expect(eventMapId({ date: '2024-04-08 18:21:00.000' })).toBe('solar-2024-04-08');
+    expect(eventMapId({ date: '2025-03-14 06:55:00.000', is_lunar: true })).toBe('lunar-2025-03-14');
   });
 
   it('becomes ready with a ready response', async () => {

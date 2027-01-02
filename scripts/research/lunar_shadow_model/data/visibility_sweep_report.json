@@ -1,0 +1,26 @@
+{
+ "summary": {
+  "eclipses": 457,
+  "failures": 1,
+  "by_type": {
+   "PENUMBRAL": 168,
+   "PARTIAL": 123,
+   "TOTAL": 166
+  },
+  "max_seconds": 7.31,
+  "mean_seconds": 4.15
+ },
+ "failures": [
+  {
+   "date": "1988-03-03",
+   "catalog": "PENUMBRAL",
+   "event_id": "lunar-1988-03-03",
+   "status": "ready",
+   "type": "PARTIAL",
+   "problems": [
+    "type_mismatch"
+   ],
+   "seconds": 3.62
+  }
+ ]
+}

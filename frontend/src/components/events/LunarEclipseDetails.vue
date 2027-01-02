@@ -14,6 +14,12 @@
     </div>
   </dl>
 
+  <a :href="mapHref" class="map-link" target="_blank" rel="noopener" data-testid="show-map-link">
+    <i class="fa fa-moon" aria-hidden="true"></i>
+    {{ t('eclipseMap.showLunarMap') }}
+    <span class="sr-only">{{ t('eclipseMap.opensNewTab') }}</span>
+  </a>
+
   <div v-if="loading" class="loading-spinner">
     <i class="fa fa-spinner fa-spin" aria-hidden="true" style="margin-right: 0.5em;"></i>
     {{ t('events.loadingContactTimes') }}
@@ -37,8 +43,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import type { AstronomicalEvent } from '@/types/api.types';
 import { normalizeLocaleForIntl } from '@/utils/locale';
+import { eventMapId } from '@/composables/useEclipseVisibilityMap';
 
 const props = defineProps<{
   event: AstronomicalEvent;
@@ -47,6 +55,15 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
+
+const router = useRouter();
+
+// The events list resets on Back, so the map opens in a new tab.
+const mapHref = computed(() => {
+  const revision = props.event.classification_revision;
+  const query = revision ? `?revision=${encodeURIComponent(revision)}` : '';
+  return router.resolve(`/${locale.value}/events/${eventMapId({ ...props.event, is_lunar: true })}/map${query}`).href;
+});
 
 // Ordered so contact times display chronologically (P1 -> U1 -> U2 -> U3 -> U4 -> P4)
 const CONTACT_ORDER = ['p1', 'u1', 'u2', 'u3', 'u4', 'p4'];
@@ -95,6 +112,25 @@ function formatTime(value: string): string {
   margin: 0;
   font-weight: 600;
   color: #fff;
+}
+
+.map-link {
+  display: inline-block;
+  margin-top: 0.75rem;
+  color: #8ec5ff;
+  font-weight: 600;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .loading-spinner {

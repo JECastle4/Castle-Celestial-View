@@ -1,17 +1,12 @@
 import pytest
+from types import SimpleNamespace
 from astropy.time import Time
 
 import api.services.eclipse_contact_times as contact_times
 import api.services.eclipse_detection as eclipse_detection
 
 
-@pytest.mark.parametrize(
-    'shadow_calculator',
-    [
-        eclipse_detection.calculate_earth_shadow_cone,
-        eclipse_detection.calculate_moon_shadow_cone,
-    ],
-)
+@pytest.mark.parametrize('shadow_calculator', [eclipse_detection.calculate_moon_shadow_cone])
 def test_shadow_calculator_uses_supplied_parameters(monkeypatch, shadow_calculator):
     params = {'sun_dist_km': 150_000_000, 'moon_dist_km': 384_000}
 
@@ -26,29 +21,24 @@ def test_shadow_calculator_uses_supplied_parameters(monkeypatch, shadow_calculat
     assert 'penumbral_radius_km' in shadow
 
 
-def test_lunar_contact_search_passes_parameters_to_shadow_calculator(monkeypatch):
-    params = {'moon_ang_radius_deg': 0.3, 'antisolar_separation_deg': 0.0}
-    received_params = []
-    parameter_queries = []
+def test_lunar_contact_search_uses_one_shadow_geometry_per_instant(monkeypatch):
+    queried = []
 
-    def get_params(time):
-        parameter_queries.append(time)
-        return params
+    def geometry(time):
+        queried.append(time)
+        return SimpleNamespace(penumbral_margin=0.5, umbral_margin=0.3, total_margin=0.1)
 
-    def calculate_shadow(_time, supplied_params):
-        received_params.append(supplied_params)
-        return {'umbral_radius_ang': 0.4, 'penumbral_radius_ang': 0.5}
+    monkeypatch.setattr(contact_times, 'lunar_shadow_geometry', geometry)
 
-    monkeypatch.setattr(contact_times, 'get_sun_moon_parameters', get_params)
-    monkeypatch.setattr(contact_times, 'calculate_earth_shadow_cone', calculate_shadow)
-
-    contact_times.calculate_lunar_contact_times(
+    contacts = contact_times.calculate_lunar_contact_times(
         Time('2026-08-12 18:11:00', scale='utc'),
         search_window_hours=1,
     )
 
-    assert len(parameter_queries) == len(received_params)
-    assert all(received is params for received in received_params)
+    # Margins stay positive across the window, so no contact is bracketed. Each
+    # of the six searches evaluates its margin at the centre and at one window edge.
+    assert set(contacts.values()) == {None}
+    assert len(queried) == 12
 
 
 def test_solar_contact_search_delegates_to_canonical_geometry(monkeypatch):

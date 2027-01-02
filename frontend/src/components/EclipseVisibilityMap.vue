@@ -46,7 +46,7 @@ import {
   getViewProjection,
 } from '@/utils/eclipseMapViews';
 import { clipFeaturesToBand } from '@/utils/eclipseMapGeometry';
-import { visibilityStyle } from '@/utils/eclipseMapStyles';
+import { createVisibilityStyle } from '@/utils/eclipseMapStyles';
 
 const props = defineProps<{
   geometry: VisibilityGeometry;
@@ -54,13 +54,19 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ 'update:view': [view: MapViewId] }>();
 
-const { t } = useI18n();
+const { t, te, locale } = useI18n();
 const instanceId = `eclipse-map-${useId()}`;
 const mapContainer = ref<HTMLDivElement | null>(null);
 const announcement = ref('');
 const currentBasemap = computed(() => VIEW_DEFINITIONS[props.view].basemap);
 
+const visibilityStyle = createVisibilityStyle((contact) => {
+  const key = `eclipseMap.contacts.labels.${contact}`;
+  return te(key) ? t(key) : undefined;
+});
+
 let map: Map | null = null;
+let vectorLayer: VectorLayer | null = null;
 let viewButtons: Partial<Record<MapViewId, HTMLButtonElement>> = {};
 let viewGroup: HTMLElement | null = null;
 
@@ -135,6 +141,7 @@ function applyView(view: MapViewId) {
   );
   const source = new VectorSource({ features });
   const vector = new VectorLayer({ source, style: visibilityStyle });
+  vectorLayer = vector;
 
   const isPolar = def.basemap === 'gibs';
   const mapView = new View({
@@ -203,11 +210,14 @@ function isUntouched(): boolean {
 watch(() => props.view, (view) => applyView(view));
 watch(() => props.geometry, () => applyView(props.view));
 watch(() => t('eclipseMap.views.ariaLabel') + VIEW_IDS.map((id) => t(`eclipseMap.views.${id}`)).join(), syncViewControl);
+// Contact labels are drawn on the canvas, so redraw them when the language changes.
+watch(locale, () => vectorLayer?.changed());
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
   map?.setTarget(undefined);
   map = null;
+  vectorLayer = null;
 });
 </script>
 

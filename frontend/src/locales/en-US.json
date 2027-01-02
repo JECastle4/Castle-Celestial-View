@@ -49,6 +49,9 @@
 		"dataNasaPaths": "Eclipse path accuracy checks: NASA Eclipse Web Site, Fred Espenak (NASA/GSFC).",
 		"dataIers": "Earth orientation and leap-second data: International Earth Rotation and Reference Systems Service (IERS), via Astropy.",
 		"dataDeltaT": "Delta T (TT-UT1) model: polynomial expressions by Fred Espenak and Jean Meeus (NASA Technical Publication TP-2006-214141).",
+		"dataHeraldSinnott": "Lunar eclipse shadow model: David Herald and Roger W. Sinnott, ‘Analysis of lunar crater timings, 1842–2011’, Journal of the British Astronomical Association 124 (2014).",
+		"dataNasaLunar": "Lunar eclipse catalog checks: Eclipse Predictions by Fred Espenak and Jean Meeus (NASA's GSFC).",
+		"dataEclipseWise": "Lunar eclipse contact time checks: Eclipse Predictions by Fred Espenak, www.EclipseWise.com.",
 		"sourceCode": "Source Code on GitHub",
 		"reportIssue": "Report an Issue",
 		"close": "Close"
@@ -226,6 +229,7 @@
 	"eclipseMap": {
 		"title": "Where the eclipse is visible",
 		"showMap": "Show map of eclipse",
+		"showLunarMap": "Show map of lunar eclipse",
 		"opensNewTab": "(opens in a new tab)",
 		"backToEvents": "Back to events",
 		"loading": "Loading eclipse map...",
@@ -240,6 +244,16 @@
 		"revisionRefreshed": "The calendar entry was out of date, so the latest calculation is shown.",
 		"summary": "{type} solar eclipse. Greatest eclipse: {time}.",
 		"greatestLocation": "Greatest eclipse near {location}.",
+		"lunarSummary": "{type} lunar eclipse. Greatest eclipse: {time}.",
+		"lunarGreatestLocation": "At greatest eclipse the Moon is overhead near {location}.",
+		"lunarMagnitudes": "Umbral magnitude {umbral}, penumbral magnitude {penumbral}.",
+		"lunarHorizonNote": "Shaded regions show where the Moon is above the geometric horizon, ignoring atmospheric refraction, so the Moon is very low near their edges. A lunar eclipse looks the same wherever the Moon is up.",
+		"layerReasons": {
+			"no_umbral_phase": "Penumbral eclipse: the Moon never enters Earth's umbra, so there are no umbral or totality regions.",
+			"no_totality": "Partial eclipse: the Moon is never completely inside the umbra, so there is no totality region.",
+			"never_visible": "No place sees the Moon above the horizon during this phase.",
+			"no_common_visibility": "No place sees the Moon above the horizon for the whole eclipse."
+		},
 		"coordinates": {
 			"north": "{value}° N",
 			"south": "{value}° S",
@@ -249,8 +263,10 @@
 		"metadata": {
 			"title": "Solar eclipse map, {date} | Castle Celestial View",
 			"description": "Map of where the solar eclipse of {date} is visible, with the central line, umbral path and partial eclipse region.",
-			"fallbackTitle": "Solar eclipse map | Castle Celestial View",
-			"fallbackDescription": "Map of where a solar eclipse is visible."
+			"lunarTitle": "Lunar eclipse map, {date} | Castle Celestial View",
+			"lunarDescription": "Map of where the lunar eclipse of {date} is visible, showing where the Moon is above the horizon during each phase.",
+			"fallbackTitle": "Eclipse map | Castle Celestial View",
+			"fallbackDescription": "Map of where an eclipse is visible."
 		},
 		"timeModel": "Calculated with {ephemeris}. Delta T {deltaT} s, uncertainty {uncertainty} s ({source}).",
 		"deltaTSource": {
@@ -278,7 +294,7 @@
 		},
 		"map": {
 			"ariaLabel": "Eclipse visibility map",
-			"description": "Map of where the solar eclipse is visible. Use the zoom controls or scroll to zoom, and drag or use arrow keys to pan. Use the view buttons to switch between world, Arctic and Antarctic maps.",
+			"description": "Map of where the eclipse is visible. Use the zoom controls or scroll to zoom, and drag or use arrow keys to pan. Use the view buttons to switch between world, Arctic and Antarctic maps.",
 			"viewAnnounce": "Showing the {view} view.",
 			"polarNote": "Polar views are flat maps centered on the pole. The satellite basemap covers about 4,000 km around the pole; the plain background beyond is not data.",
 			"mercatorNote": "Web Mercator cannot show the poles and exaggerates sizes at high latitudes."
@@ -296,7 +312,33 @@
 			"southern_limit": "Southern limit of the umbra",
 			"umbral_path": "Umbral region (total or annular)",
 			"partial_envelope": "Partial eclipse region",
-			"greatest_eclipse": "Greatest eclipse"
+			"greatest_eclipse": "Greatest eclipse",
+			"lunar_any_visible": "Moon above the horizon at some time during the eclipse",
+			"lunar_all_visible": "Moon above the horizon throughout the eclipse",
+			"lunar_umbral_visible": "Moon above the horizon at some time during the partial or total phase",
+			"lunar_totality_visible": "Moon above the horizon at some time during totality",
+			"moonrise_moonset_at_contacts": "Moon on the horizon at each contact",
+			"sublunar_track": "Track of the point where the Moon is overhead",
+			"sublunar_contacts": "Where the Moon is overhead at each contact, labeled on the map"
+		},
+		"contacts": {
+			"labels": {
+				"p1": "P1",
+				"u1": "U1",
+				"u2": "U2",
+				"u3": "U3",
+				"u4": "U4",
+				"p4": "P4"
+			},
+			"meanings": {
+				"p1": "Penumbral eclipse begins",
+				"u1": "Partial eclipse begins",
+				"u2": "Total eclipse begins",
+				"u3": "Total eclipse ends",
+				"u4": "Partial eclipse ends",
+				"p4": "Penumbral eclipse ends"
+			},
+			"entry": "{meaning}, {time} UTC"
 		}
 	},
 	"ui": {

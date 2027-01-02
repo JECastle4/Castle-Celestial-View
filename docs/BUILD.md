@@ -82,7 +82,7 @@ frontend/dist/
     events.html
     about.html
   robots.txt
-  sitemap.xml            # Home/Events in both regions, not search results
+  sitemap.xml            # Home, Events and body pages in both regions, not search results
   social/
     home-v1.png          # 1200 x 630 sharing artwork
     events-v1.png
@@ -99,11 +99,16 @@ page-specific metadata, visible introductory content and real navigation links
 before JavaScript runs. Generation needs neither an API server nor WebGL.
 Keep the complete directory tree when packaging or deploying `dist/`.
 
-The same build emits `robots.txt` and a four-URL sitemap from the production
-page/locale definitions. Initial and runtime HTML share Open Graph and X/Twitter
+The same build emits `robots.txt` and a sitemap of the Home, Events and body
+information pages in each production locale, from the production page/locale
+definitions. Initial and runtime HTML share Open Graph and X/Twitter
 large-image metadata, including regional locales, image descriptions and absolute
 HTTPS URLs. About has its own metadata but reuses the Home artwork and stays
-outside the search-targeted sitemap.
+outside the search-targeted sitemap. Per-event eclipse map pages
+(`/{locale}/events/{eventId}/map`, solar and lunar) are deep links served by the
+SPA fallback with their own runtime title, description and canonical; they are
+deliberately left out of the sitemap because each one triggers a rate-limited
+API computation.
 
 Original SVG artwork is maintained in `frontend/artwork/`; checked-in PNGs in
 `frontend/public/social/` make normal builds independent of a browser renderer.

@@ -376,13 +376,23 @@ class TestEclipsePreFilter:
             assert result['within_threshold'] is True, \
                 f"Pre-filter should accept node distance {node_dist}° <= {SOLAR_ECLIPSE_NODE_LIMIT_DEG}°"
 
-    def test_node_limits_match_meeus_ecliptic_limits(self):
-        """Test that node-distance limits match Meeus's published major ecliptic limits."""
-        # Meeus, Astronomical Algorithms, Ch. 54: major limits (eclipse impossible beyond these)
-        assert LUNAR_ECLIPSE_NODE_LIMIT_DEG == pytest.approx(12.25, abs=0.01), \
-            "Lunar node-distance limit should be ~12°15' (12.25°)"
+    def test_node_limits_cover_penumbral_eclipses(self):
+        """The lunar limit must admit penumbral-only eclipses; the solar one is Meeus's."""
+        # Penumbral eclipses reach ~17 degrees from the (mean) node; the catalogued
+        # maximum for 1900-2100 is 18.42 degrees (1958-04-04).
+        assert LUNAR_ECLIPSE_NODE_LIMIT_DEG >= 18.5
         assert SOLAR_ECLIPSE_NODE_LIMIT_DEG == pytest.approx(18.5167, abs=0.01), \
             "Solar node-distance limit should be ~18°31' (18.5167°)"
+
+    def test_penumbral_eclipse_beyond_umbral_limit_is_detected(self):
+        """2016-09-16 (penumbral, gamma -1.05) lies beyond the old 12.25 degree limit."""
+        time_obj = Time('2016-09-16 18:54:00', scale='utc')
+        _, moon_lon = get_moon_ecliptic_coords(time_obj)
+        assert node_distance_deg(moon_lon, time_obj) > 12.25
+        result = check_eclipse_at_time(time_obj, is_lunar=True)
+        assert result['within_threshold'] is True
+        assert result['is_eclipse'] is True
+        assert result['eclipse_type'] == 'PENUMBRAL'
 
     def test_eclipses_occur_within_node_limit(self):
         """Test that all known eclipses occur when the relevant body is near a node."""

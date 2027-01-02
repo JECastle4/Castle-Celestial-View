@@ -13,10 +13,7 @@ Global, not observer-specific. Solar footprints use the canonical WGS84 model.
 
 import astropy.units as u
 
-from api.services.eclipse_detection import (
-    get_sun_moon_parameters,
-    calculate_earth_shadow_cone,
-)
+from api.services.lunar_shadow import lunar_shadow_geometry
 from api.services import eclipse_classification
 
 
@@ -65,6 +62,41 @@ def _find_crossing_after(margin_fn, t0, window):
     return _bisect_crossing(margin_fn, t0, t_search)
 
 
+def calculate_lunar_contact_instants(greatest_eclipse_time, search_window_hours=6):
+    """
+    Compute penumbral/umbral contact instants for a lunar eclipse.
+
+    Args:
+        greatest_eclipse_time: astropy Time at the instant of greatest eclipse
+        search_window_hours: half-width (hours) to search for each contact,
+            outward from greatest_eclipse_time
+
+    Returns:
+        dict of astropy Time (or None) for p1, u1, u2, u3, u4, p4. A contact is None
+        if it does not occur, e.g. u2/u3 are None unless the eclipse is TOTAL.
+    """
+    def penumbral_margin(t):
+        return lunar_shadow_geometry(t).penumbral_margin
+
+    def umbral_margin(t):
+        return lunar_shadow_geometry(t).umbral_margin
+
+    def total_margin(t):
+        return lunar_shadow_geometry(t).total_margin
+
+    t0 = greatest_eclipse_time
+    window = search_window_hours * u.hour
+
+    return {
+        'p1': _find_crossing_before(penumbral_margin, t0, window),
+        'u1': _find_crossing_before(umbral_margin, t0, window),
+        'u2': _find_crossing_before(total_margin, t0, window),
+        'u3': _find_crossing_after(total_margin, t0, window),
+        'u4': _find_crossing_after(umbral_margin, t0, window),
+        'p4': _find_crossing_after(penumbral_margin, t0, window),
+    }
+
+
 def calculate_lunar_contact_times(greatest_eclipse_time, search_window_hours=6):
     """
     Compute penumbral/umbral contact times for a lunar eclipse.
@@ -78,46 +110,8 @@ def calculate_lunar_contact_times(greatest_eclipse_time, search_window_hours=6):
         dict with ISO datetime strings for p1, u1, u2, u3, u4, p4 (None if that
         contact does not occur, e.g. u2/u3 are None unless the eclipse is TOTAL)
     """
-    def shadow_params(t):
-        params = get_sun_moon_parameters(t)
-        shadow = calculate_earth_shadow_cone(t, params)
-        return (
-            params['moon_ang_radius_deg'],
-            params['antisolar_separation_deg'],
-            shadow['umbral_radius_ang'],
-            shadow['penumbral_radius_ang'],
-        )
-
-    def penumbral_margin(t):
-        moon_r, sep, _umbral_r, penumbral_r = shadow_params(t)
-        return (penumbral_r + moon_r) - sep
-
-    def umbral_margin(t):
-        moon_r, sep, umbral_r, _penumbral_r = shadow_params(t)
-        return (umbral_r + moon_r) - sep
-
-    def total_margin(t):
-        moon_r, sep, umbral_r, _penumbral_r = shadow_params(t)
-        return (umbral_r - moon_r) - sep
-
-    t0 = greatest_eclipse_time
-    window = search_window_hours * u.hour
-
-    p1 = _find_crossing_before(penumbral_margin, t0, window)
-    p4 = _find_crossing_after(penumbral_margin, t0, window)
-    u1 = _find_crossing_before(umbral_margin, t0, window)
-    u4 = _find_crossing_after(umbral_margin, t0, window)
-    u2 = _find_crossing_before(total_margin, t0, window)
-    u3 = _find_crossing_after(total_margin, t0, window)
-
-    return {
-        'p1': p1.iso if p1 is not None else None,
-        'u1': u1.iso if u1 is not None else None,
-        'u2': u2.iso if u2 is not None else None,
-        'u3': u3.iso if u3 is not None else None,
-        'u4': u4.iso if u4 is not None else None,
-        'p4': p4.iso if p4 is not None else None,
-    }
+    instants = calculate_lunar_contact_instants(greatest_eclipse_time, search_window_hours)
+    return {name: t.iso if t is not None else None for name, t in instants.items()}
 
 
 def calculate_solar_contact_times(greatest_eclipse_time, search_window_hours=3):

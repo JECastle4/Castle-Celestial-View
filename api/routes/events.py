@@ -43,6 +43,7 @@ from api.services.eclipse_visibility_map import (
     EventNotFoundError,
     compute_visibility_map,
     current_revision,
+    event_kind,
 )
 
 from .helpers import handle_route_errors, validate_request_model
@@ -219,13 +220,18 @@ VISIBILITY_MAP_CACHE_TTL = 3600
 @router.get(
     "/astronomical-events/{event_id}/visibility-map",
     response_model=EclipseVisibilityMapResponse,
-    summary="Solar eclipse visibility map (GeoJSON)",
+    summary="Solar or lunar eclipse visibility map (GeoJSON)",
     description="""
-    Returns EPSG:4326 GeoJSON layers (central line, left/right limits, umbral path,
-    partial envelope, greatest eclipse point) for one solar eclipse event.
+    Returns EPSG:4326 GeoJSON layers for one eclipse event.
 
-    - **event_id**: `solar-YYYY-MM-DD` (UTC date of the new moon)
-    - **revision**: optional classification revision; 409 if it is not the current one
+    - Solar (`solar-YYYY-MM-DD`): central line, left/right limits, umbral path,
+      partial envelope, greatest eclipse point.
+    - Lunar (`lunar-YYYY-MM-DD`): where the Moon is above the horizon during the
+      eclipse (any time, throughout, umbral phase, totality), horizon lines at each
+      contact, the sub-lunar track and the greatest-eclipse sub-lunar point.
+    - **event_id**: the id's date is the UTC date of the new moon (solar) or full moon (lunar)
+    - **revision**: optional classification revision of the event's kind; 409 if it is
+      not the current one
 
     `map_status` is `ready`, `not_eclipse` or `unsupported`; `geometry` is null unless ready.
     """,
@@ -244,8 +250,9 @@ def get_visibility_map_route(
     event_id: str,
     revision: Optional[str] = Query(None, max_length=64),
 ) -> EclipseVisibilityMapResponse:
-    """Compute or fetch the cached visibility map for a solar eclipse."""
-    current = current_revision()
+    """Compute or fetch the cached visibility map for a solar or lunar eclipse."""
+    kind = event_kind(event_id)
+    current = current_revision(kind)
     if revision is not None and revision != current:
         raise HTTPException(status_code=409, detail={
             "code": "event_revision_unavailable", "current_revision": current})
@@ -269,7 +276,7 @@ def get_visibility_map_route(
         except EclipseCalculationError as exc:
             logger.error("Visibility map calculation failed", exc_info=True)
             raise HTTPException(status_code=500, detail={"code": "calculation_failed"}) from exc
-        record_visibility_map_compute_safe(result.map_status, time.perf_counter() - started)
+        record_visibility_map_compute_safe(result.map_status, time.perf_counter() - started, kind)
         _response_cache.set(key, result, ttl=VISIBILITY_MAP_CACHE_TTL,
                             endpoint="/api/v1/astronomical-events/visibility-map")
     response.headers["Cache-Control"] = f"public, max-age={VISIBILITY_MAP_CACHE_TTL}"

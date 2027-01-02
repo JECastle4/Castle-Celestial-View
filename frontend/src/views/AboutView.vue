@@ -57,7 +57,9 @@ const libraries = [
   { name: 'Font Awesome',          license: 'CC-BY-4.0, OFL-1.1, MIT', url: 'https://github.com/FortAwesome/Font-Awesome/blob/7.x/LICENSE.txt' },
   { name: 'Flag Icons',            license: 'MIT',          url: 'https://github.com/lipis/flag-icons/blob/main/LICENSE' },
   { name: 'Astropy',               license: 'BSD-3-Clause', url: 'https://github.com/astropy/astropy/blob/main/LICENSE.rst' },
+  { name: 'PyERFA',                license: 'BSD-3-Clause', url: 'https://github.com/liberfa/pyerfa/blob/main/LICENSE.rst' },
   { name: 'NumPy',                 license: 'BSD-3-Clause', url: 'https://github.com/numpy/numpy/blob/main/LICENSE.txt' },
+  { name: 'SciPy',                 license: 'BSD-3-Clause', url: 'https://github.com/scipy/scipy/blob/main/LICENSE.txt' },
   { name: 'Matplotlib',            license: 'BSD-compatible', url: 'https://github.com/matplotlib/matplotlib/blob/main/LICENSE/LICENSE' },
   { name: 'PyOpenGL',              license: 'BSD-3-Clause', url: 'https://github.com/mcfletch/pyopengl/blob/master/license.txt' },
   { name: 'PyOpenGL-accelerate',   license: 'BSD-3-Clause', url: 'https://github.com/mcfletch/pyopengl/blob/master/license.txt' },
@@ -78,9 +80,12 @@ const dataCredits = [
   { key: 'dataDe440s',     url: 'https://naif.jpl.nasa.gov/naif/data_generic.html' },
   { key: 'dataIers',      url: 'https://www.iers.org/' },
   { key: 'dataDeltaT',    url: 'https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html' },
+  { key: 'dataHeraldSinnott', url: 'https://britastro.org/journal_contents_ite/analysis-of-lunar-crater-timings-1842-2011' },
   { key: 'dataGibs',      url: 'https://earthdata.nasa.gov/eosdis/science-system-description/eosdis-components/gibs' },
   { key: 'dataOsm',       url: 'https://www.openstreetmap.org/copyright' },
   { key: 'dataNasaPaths', url: 'https://eclipse.gsfc.nasa.gov/' },
+  { key: 'dataNasaLunar', url: 'https://eclipse.gsfc.nasa.gov/LEcat5/LEcatalog.html' },
+  { key: 'dataEclipseWise', url: 'https://www.eclipsewise.com/' },
 ];
 </script>
 

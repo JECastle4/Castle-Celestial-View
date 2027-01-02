@@ -189,3 +189,18 @@ def moon(time_obj):
     path = verify_kernel().path
     return _gcrs(_barycentric_km("moon", time_obj, path)
                  - _barycentric_km("earth", time_obj, path), time_obj)
+
+
+def moon_light_time(time_obj):
+    """Geocentric Moon retarded by one light-time (~1.3 s), from DE440s.
+
+    This is the Moon position the published lunar eclipse canons use. Unlike
+    `moon()`, which solar geometry relies on, it moves greatest eclipse by ~1.4 s.
+    """
+    path = verify_kernel().path
+    distance_km = np.linalg.norm(
+        _barycentric_km("moon", time_obj, path) - _barycentric_km("earth", time_obj, path),
+        axis=0)
+    retarded = time_obj - TimeDelta(distance_km / C_KM_S, format="sec")
+    return _gcrs(_barycentric_km("moon", retarded, path)
+                 - _barycentric_km("earth", retarded, path), time_obj)

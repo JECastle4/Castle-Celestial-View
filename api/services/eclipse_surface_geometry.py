@@ -223,13 +223,20 @@ def footprint_rings(frame, polygons, limbs):
 
 
 
-def ring_polygons(lon, lat):
-    """Antimeridian- and pole-safe polygons for one surface ring."""
+def ring_polygons(lon, lat, pole=None):
+    """Antimeridian- and pole-safe polygons for one surface ring.
+
+    A ring that circles a pole is closed through that pole. By default the pole is
+    guessed from the mean latitude, which suits small footprints; pass ``pole`` (+90 or
+    -90) when the ring is a near-great circle whose mean latitude says nothing.
+    """
     lon_u = np.degrees(np.unwrap(np.radians(np.append(lon, lon[0]))))
     lat_c = np.append(lat, lat[0])
     winding = int(np.round((lon_u[-1] - lon_u[0]) / 360.0))
     if winding:
-        pole = 90.0 if lat.mean() >= 0 else -90.0
+        if pole is None:
+            pole = 90.0 if lat.mean() >= 0 else -90.0
+        lon_u, lat_c = _start_at_antimeridian(lon_u, lat_c, winding)
         coords = list(zip(lon_u, lat_c)) + [(lon_u[-1], pole), (lon_u[0], pole)]
     else:
         coords = list(zip(lon_u[:-1], lat_c[:-1]))
@@ -237,6 +244,23 @@ def ring_polygons(lon, lat):
     if not polygon.is_valid:
         polygon = shapely.make_valid(polygon)
     return _wrap_to_world(polygon)
+
+
+def _start_at_antimeridian(lon_u, lat_c, winding):
+    """Rotate a closed pole-circling ring to start and end on the antimeridian.
+
+    The pole closure then lies on the map edge. Anywhere else it becomes an interior
+    seam that the antimeridian split cannot rejoin exactly, leaving a visible crack.
+    """
+    turns = np.floor((lon_u + 180.0) / 360.0)
+    k = int(np.flatnonzero(turns[1:] != turns[:-1])[0])
+    a, b = lon_u[k], lon_u[k + 1]
+    cut = -180.0 + 360.0 * max(turns[k], turns[k + 1])
+    lat_cut = lat_c[k] + (cut - a) / (b - a) * (lat_c[k + 1] - lat_c[k])
+    shift = 360.0 * winding
+    lon_r = np.concatenate(([cut], lon_u[k + 1:], lon_u[1:k + 1] + shift, [cut + shift]))
+    lat_r = np.concatenate(([lat_cut], lat_c[k + 1:], lat_c[1:k + 1], [lat_cut]))
+    return lon_r, lat_r
 
 
 def _wrap_to_world(geometry):
@@ -266,12 +290,27 @@ def union_polygons(pieces, tolerance_deg, grid=1e-4):
         return None
     merged = shapely.unary_union(pieces)
     merged = shapely.simplify(merged, tolerance_deg)
+    merged = _snap_to_antimeridian(merged, tolerance_deg)
     merged = shapely.set_precision(merged, grid)
     parts = [orient(part, 1.0) for part in polygonal_parts(merged)]
     parts = [part for part in parts if part.area > 0]
     if not parts:
         return None
     return parts[0] if len(parts) == 1 else shapely.MultiPolygon(parts)
+
+
+def _snap_to_antimeridian(geometry, tolerance_deg):
+    """Put vertices within the simplification tolerance of the map edge back on it.
+
+    Simplifying can drop a ring's vertex on the antimeridian next to a pole closure,
+    leaving a sliver edge from the pole that renders as a seam.
+    """
+    def snap(coords):
+        x = coords[:, 0]
+        near_edge = np.abs(np.abs(x) - 180.0) <= tolerance_deg
+        coords[:, 0] = np.where(near_edge, np.copysign(180.0, x), x)
+        return coords
+    return shapely.transform(geometry, snap)
 
 
 def line_pieces(lon, lat):

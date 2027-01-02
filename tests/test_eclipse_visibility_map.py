@@ -201,7 +201,8 @@ class TestEndpoint:
 
     @pytest.mark.parametrize("event_id, status, code", [
         ("solar-2024-13-45", 422, "invalid_event_id"),
-        ("lunar-2024-04-08", 422, "invalid_event_id"),
+        ("lunar-2024-13-45", 422, "invalid_event_id"),
+        ("lunar-2024-04-08", 404, "event_not_found"),
         ("solar-2024-04-15", 404, "event_not_found"),
     ])
     def test_errors(self, event_id, status, code):

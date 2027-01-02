@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { mount, RouterLinkStub } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
-import en from '../locales/en.json';
+import en from '../locales/en-GB.json';
 import AboutView from './AboutView.vue';
 
 (globalThis as unknown as { __APP_VERSION__: string }).__APP_VERSION__ = '0.0.0-test';
@@ -14,7 +14,7 @@ function mountAbout() {
 describe('AboutView attributions', () => {
   it('credits the libraries added for the eclipse map', () => {
     const text = mountAbout().text();
-    for (const name of ['Shapely', 'jplephem', 'proj4js', 'OpenLayers']) {
+    for (const name of ['Shapely', 'jplephem', 'proj4js', 'OpenLayers', 'PyERFA', 'SciPy']) {
       expect(text).toContain(name);
     }
   });
@@ -34,9 +34,12 @@ describe('AboutView attributions', () => {
       en.about.dataDe440s,
       en.about.dataIers,
       en.about.dataDeltaT,
+      en.about.dataHeraldSinnott,
       en.about.dataGibs,
       en.about.dataOsm,
       en.about.dataNasaPaths,
+      en.about.dataNasaLunar,
+      en.about.dataEclipseWise,
     ]);
     for (const link of credits) {
       expect(link.attributes('href')).toMatch(/^https:\/\//);
